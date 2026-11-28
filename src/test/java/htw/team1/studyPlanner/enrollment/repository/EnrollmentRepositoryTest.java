@@ -2,12 +2,12 @@ package htw.team1.studyPlanner.enrollment.repository;
 
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
-import htw.team1.studyPlanner.module.entity.ModuleOffering;
+import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
 import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
 import htw.team1.studyPlanner.module.entity.StudyModule;
 import htw.team1.studyPlanner.semester.service.SemesterService;
-import htw.team1.studyPlanner.module.repository.ModuleOfferingRepository;
+import htw.team1.studyPlanner.moduleoffering.repository.ModuleOfferingRepository;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
 import org.junit.jupiter.api.AfterEach;

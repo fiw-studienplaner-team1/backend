@@ -1,6 +1,6 @@
-package htw.team1.studyPlanner.module.repository;
+package htw.team1.studyPlanner.moduleoffering.repository;
 
-import htw.team1.studyPlanner.module.entity.ModuleOffering;
+import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

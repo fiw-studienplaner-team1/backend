@@ -1,7 +1,7 @@
 package htw.team1.studyPlanner.enrollment.entity;
 
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
-import htw.team1.studyPlanner.module.entity.ModuleOffering;
+import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
