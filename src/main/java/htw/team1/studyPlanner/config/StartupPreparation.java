@@ -20,7 +20,7 @@ import java.util.List;
 //  (@Scheduled(cron = "0 0 3 1 4,10 *"), braucht @EnableScheduling), damit auch ohne Neustart
 //  immer 6 Semester vorbereitet sind.
 // TODO: Sobald es User mit Studienbeginn gibt, auch vergangene Semester ab dem fruehesten
-//  Studienbeginn vorbereiten (heute nur aktuelles + folgende).
+//  Studienbeginn vorbereiten (heute nur aktuelles + folgende Semester).
 @Component
 @ConditionalOnProperty(name = "studyplanner.startup-preparation.enabled", havingValue = "true", matchIfMissing = true)
 public class StartupPreparation

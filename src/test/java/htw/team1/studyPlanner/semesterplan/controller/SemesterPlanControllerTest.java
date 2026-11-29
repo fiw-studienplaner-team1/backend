@@ -19,6 +19,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import com.jayway.jsonpath.JsonPath;
 
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -107,6 +109,94 @@ class SemesterPlanControllerTest
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"semesterId\": 999999}"))
                 .andExpect(status().isNotFound());
+    }
+
+    // ---------- Semester hinzufuegen: POST /semesterplans ohne semesterId ----------
+
+    @Test
+    void createPlan_WhenNoBodyAndNoPlans_ShouldCreatePlanInCurrentSemester() throws Exception {
+        String currentLabel = semesterService.getOrCreateCurrentSemester().getLabel();
+
+        mockMvc.perform(post("/semesterplans"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.semesterLabel", is(currentLabel)))
+                .andExpect(jsonPath("$.modules", hasSize(0)));
+    }
+
+    @Test
+    void createPlan_WhenEmptyJsonBody_ShouldCreatePlanInCurrentSemester() throws Exception {
+        String currentLabel = semesterService.getOrCreateCurrentSemester().getLabel();
+
+        // Vorher fuehrte {} zu 500 (findById(null))
+        mockMvc.perform(post("/semesterplans")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.semesterLabel", is(currentLabel)));
+    }
+
+    @Test
+    void createPlan_WhenNoBodyAndPlanExists_ShouldCreatePlanInFollowingSemester() throws Exception {
+        createPlan(winter);
+
+        // WiSe 2030/31 -> SoSe 2031 (Jahreswechsel)
+        mockMvc.perform(post("/semesterplans"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.semesterLabel", is("SoSe 2031")));
+    }
+
+    @Test
+    void createPlan_WhenCalledTwiceWithoutBody_ShouldCreateConsecutiveSemesters() throws Exception {
+        createPlan(summer);
+
+        mockMvc.perform(post("/semesterplans"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.semesterLabel", is("WiSe 2030/31")));
+        mockMvc.perform(post("/semesterplans"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.semesterLabel", is("SoSe 2031")));
+    }
+
+    @Test
+    void createPlan_WhenSemesterIdOfGap_ShouldFillGapAndSecondTimeReturnConflict() throws Exception {
+        // Plaene im SoSe 2030 und SoSe 2031, dazwischen fehlt WiSe 2030/31
+        createPlan(summer);
+        createPlan(semesterService.getOrCreate(Cycle.SOSE, 2031));
+
+        mockMvc.perform(post("/semesterplans")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"semesterId\": " + winter.getId() + "}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.semesterLabel", is("WiSe 2030/31")));
+
+        mockMvc.perform(post("/semesterplans")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"semesterId\": " + winter.getId() + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("WiSe 2030/31")));
+    }
+
+    @Test
+    void createPlan_WhenNewPlanCreated_ModuleCanBeEnrolledThere() throws Exception {
+        // Modul ohne festen Turnus; Angebote gibt es noch keine, die legt der POST an (ensureOfferings)
+        StudyModule module = new StudyModule();
+        module.setName("Wahlpflicht");
+        module.setModuleNumber("T-SPC1");
+        module.setEcts(5);
+        module.setWeeklyHours(4);
+        module.setCycle(Cycle.SONST);
+        moduleRepository.save(module);
+
+        MvcResult created = mockMvc.perform(post("/semesterplans"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Integer planId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+
+        mockMvc.perform(post("/semesterplans/" + planId + "/enrollments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"moduleId\": " + module.getId() + "}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.moduleName", is("Wahlpflicht")));
     }
 
     // ---------- Laden: GET /semesterplans ----------

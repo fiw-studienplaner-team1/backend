@@ -4,7 +4,11 @@ import htw.team1.studyPlanner.semester.entity.Semester;
 import jakarta.persistence.*;
 
 @Entity
-                                                // TODO naming fuer user/benutzer klaeren
+// TODO naming fuer user/benutzer klaeren
+// Unique-Constraint: ein Plan pro Studentin und Semester; schuetzt auch vor Doppelklick
+// (gleichzeitige Anfragen -> 409 ueber den GlobalExceptionHandler).
+// TODO: Wenn es mehrere Modulplaene pro Studentin gibt, NICHT entfernen, sondern umstellen auf
+//  (fk_module_plan_id, fk_semester_id): ein Plan pro Modulplan und Semester.
 @Table(name = "semester_plans", uniqueConstraints = @UniqueConstraint(columnNames = {"fk_user_id", "fk_semester_id"}))
 public class SemesterPlan
 {
@@ -31,12 +35,15 @@ public class SemesterPlan
 
     // Jeder Semesterplan gehoert zu genau einem Semester (viele Plaene -> ein Semester)
     @ManyToOne
-    @JoinColumn(name ="fk_semester_id", nullable = false)
+    @JoinColumn(name = "fk_semester_id", nullable = false)
     private Semester semester;
 
-    public SemesterPlan() {}
+    public SemesterPlan()
+    {
+    }
 
-    public Long getId() {
+    public Long getId()
+    {
         return id;
     }
 

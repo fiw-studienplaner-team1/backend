@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface SemesterPlanRepository extends JpaRepository<SemesterPlan, Long> {
     // Gibt es fuer diese Studentin in diesem Semester schon einen Plan?
@@ -13,4 +14,8 @@ public interface SemesterPlanRepository extends JpaRepository<SemesterPlan, Long
     // Alle Plaene einer Studentin, sortiert nach Semesterbeginn (Semester gleich mitladen)
     @EntityGraph(attributePaths = "semester")
     List<SemesterPlan> findByUserOrderBySemesterStartDateAsc(Long userId);
+
+    // Der zeitlich letzte Plan einer Studentin (fuer "Semester hinzufuegen": das Semester danach)
+    @EntityGraph(attributePaths = "semester")
+    Optional<SemesterPlan> findFirstByUserOrderBySemesterStartDateDesc(Long userId);
 }

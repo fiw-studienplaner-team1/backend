@@ -25,11 +25,14 @@ public class SemesterPlanController
         this.semesterPlanService = semesterPlanService;
     }
 
-    // POST /semesterplans - legt einen leeren Semesterplan im angegebenen Semester an
-    // 201 Created | 404 Semester unbekannt | 409 Plan existiert schon
+    // POST /semesterplans - legt einen leeren Semesterplan an ("Semester hinzufuegen")
+    // Body optional: ohne semesterId das Semester nach dem letzten Plan (bzw. das aktuelle),
+    // mit semesterId genau dieses Semester (z. B. eine Luecke wieder fuellen).
+    // 201 Created | 404 Semester unbekannt (nur mit semesterId) | 409 Plan existiert schon
     @PostMapping
-    public ResponseEntity<SemesterPlanResponseDTO> createSemesterPlan(@RequestBody SemesterPlanRequestDTO request) {
-        LOG.info("Semesterplan fuer Semester {} wird angelegt", request.semesterId());
+    public ResponseEntity<SemesterPlanResponseDTO> createSemesterPlan(@RequestBody(required = false) SemesterPlanRequestDTO request) {
+        LOG.info("Semesterplan wird angelegt (semesterId: {})",
+                request != null && request.semesterId() != null ? request.semesterId() : "naechstes Semester");
 
         SemesterPlanResponseDTO plan = this.semesterPlanService.createSemesterPlan(request);
 
