@@ -1,19 +1,18 @@
 package htw.team1.studyPlanner.semesterplan.service;
 
-import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanFilledResponseDTO;
-import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanEmptyRequestDTO;
-import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanCreateResponseDTO;
-import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
-import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
-import htw.team1.studyPlanner.semester.entity.Semester;
-import htw.team1.studyPlanner.semester.repository.SemesterRepository;
-import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
 import htw.team1.studyPlanner.enrollment.service.EnrollmentService;
 import htw.team1.studyPlanner.exception.ConflictException;
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
+import htw.team1.studyPlanner.semester.entity.Semester;
+import htw.team1.studyPlanner.semester.repository.SemesterRepository;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanCreateResponseDTO;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanEmptyRequestDTO;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanFilledResponseDTO;
+import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
+import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -32,21 +31,24 @@ public class SemesterPlanService
 
     public SemesterPlanService(SemesterPlanRepository semesterPlanRepository,
                                SemesterRepository semesterRepository,
-                               EnrollmentRepository enrollmentRepository) {
+                               EnrollmentRepository enrollmentRepository)
+    {
         this.semesterPlanRepository = semesterPlanRepository;
         this.semesterRepository = semesterRepository;
         this.enrollmentRepository = enrollmentRepository;
     }
 
     // Legt fuer die Test-Studentin einen Semesterplan im angegebenen Semester an
-    public SemesterPlanCreateResponseDTO createSemsterPlan(SemesterPlanEmptyRequestDTO request) {
+    public SemesterPlanCreateResponseDTO createSemsterPlan(SemesterPlanEmptyRequestDTO request)
+    {
         // 1. Semester suchen, sonst 404 Not Found
         Semester semester = semesterRepository.findById(request.semesterId())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Semester " + request.semesterId() + " nicht gefunden."));
 
         // 2. Gibt es schon einen Plan in diesem Semester? Dann 409 Conflict
-        if (semesterPlanRepository.existsByUserAndSemesterId(TEST_STUDENT_ID, semester.getId())) {
+        if (semesterPlanRepository.existsByUserAndSemesterId(TEST_STUDENT_ID, semester.getId()))
+        {
             throw new ConflictException("Fuer dieses Semester gibt es bereits einen Semesterplan.");
         }
 
@@ -61,13 +63,15 @@ public class SemesterPlanService
     }
 
     // Laedt alle Semesterplaene der Test-Studentin mit ihren eingeplanten Modulen
-    public List<SemesterPlanFilledResponseDTO> getSemesterPlans() {
+    public List<SemesterPlanFilledResponseDTO> getSemesterPlans()
+    {
 
         // 1. Alle Plaene der Studentin, sortiert nach Semester (1. Abfrage)
         List<SemesterPlan> semesterPlans = semesterPlanRepository.findByUserOrderBySemesterStartDateAsc(TEST_STUDENT_ID);
 
         // 2. Keine Plaene? Dann leere Liste statt Fehler
-        if (semesterPlans.isEmpty()) {
+        if (semesterPlans.isEmpty())
+        {
             return List.of();
         }
 
@@ -76,17 +80,20 @@ public class SemesterPlanService
 
         // 4. Pro Plan die passenden Belegungen heraussuchen und das DTO bauen
         List<SemesterPlanFilledResponseDTO> result = new ArrayList<>();
-        for (SemesterPlan semesterPlan : semesterPlans) {
+        for (SemesterPlan semesterPlan : semesterPlans)
+        {
             List<EnrollmentResponseDTO> modules = new ArrayList<>();
-            for (Enrollment enrollment : enrollments) {
-                if (enrollment.getSemesterPlan().getId().equals(semesterPlan.getId())) {
+            for (Enrollment enrollment : enrollments)
+            {
+                if (enrollment.getSemesterPlan().getId().equals(semesterPlan.getId()))
+                {
                     modules.add(EnrollmentService.toResponse(enrollment));
                 }
             }
             result.add(new SemesterPlanFilledResponseDTO(
                     semesterPlan.getId(),
                     semesterPlan.getSemester().getId(),
-                    toLabel(semesterPlan.getSemester()),
+                    semesterPlan.getSemester().getLabel(),
                     modules
             ));
         }
@@ -94,22 +101,13 @@ public class SemesterPlanService
     }
 
     // Wandelt die Entity in das Response-DTO um
-    private static SemesterPlanCreateResponseDTO toResponse(SemesterPlan semesterPlan) {
+    private static SemesterPlanCreateResponseDTO toResponse(SemesterPlan semesterPlan)
+    {
         return new SemesterPlanCreateResponseDTO(
                 semesterPlan.getId(),
                 semesterPlan.getSemester().getId(),
                 semesterPlan.getSemester().getCycle(),
                 semesterPlan.getSemester().getYear()
         );
-    }
-
-
-    // Baut die Bezeichnung des Semesters, z. B. "WiSe 2026/27" oder "SoSe 2026"
-    private static String toLabel(Semester semester) {
-        if (semester.getCycle() == Cycle.SOSE) {
-            return "SoSe " + semester.getYear();
-        }
-        int nextYear = (semester.getYear() + 1) % 100;
-        return "WiSe " + semester.getYear() + "/" + String.format("%02d", nextYear);
     }
 }
