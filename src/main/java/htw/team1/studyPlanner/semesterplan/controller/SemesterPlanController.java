@@ -21,7 +21,8 @@ public class SemesterPlanController
 
     private final SemesterPlanService semesterPlanService;
 
-    public SemesterPlanController(SemesterPlanService semesterPlanService) {
+    public SemesterPlanController(SemesterPlanService semesterPlanService)
+    {
         this.semesterPlanService = semesterPlanService;
     }
 
@@ -30,7 +31,8 @@ public class SemesterPlanController
     // mit semesterId genau dieses Semester (z. B. eine Luecke wieder fuellen).
     // 201 Created | 404 Semester unbekannt (nur mit semesterId) | 409 Plan existiert schon
     @PostMapping
-    public ResponseEntity<SemesterPlanResponseDTO> createSemesterPlan(@RequestBody(required = false) SemesterPlanRequestDTO request) {
+    public ResponseEntity<SemesterPlanResponseDTO> createSemesterPlan(@RequestBody(required = false) SemesterPlanRequestDTO request)
+    {
         LOG.info("Semesterplan wird angelegt (semesterId: {})",
                 request != null && request.semesterId() != null ? request.semesterId() : "naechstes Semester");
 
@@ -41,15 +43,31 @@ public class SemesterPlanController
                 .body(plan);
 
     }
-    // GET /semesterplans - laedt alle Semesterplaene der Test-Studentin mit ihren Modulen
+
+    // GET /semesterplans - laedt alle Semesterplaene der Test-Studentin mit ihren Modulen.
+    // Fehlende Semester zwischen erstem und letztem Plan kommen als Luecke (id null, modules leer).
     // 200 OK (leere Liste, wenn es keine Plaene gibt)
     @GetMapping
-    public ResponseEntity<List<SemesterPlanResponseDTO>> getAllSemesterPlans() {
+    public ResponseEntity<List<SemesterPlanResponseDTO>> getAllSemesterPlans()
+    {
         LOG.info("Alle Semesterplaene werden abgerufen");
 
         List<SemesterPlanResponseDTO> plans = this.semesterPlanService.getSemesterPlans();
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(plans);
+    }
+
+    // DELETE /semesterplans/{semesterPlanId} - entfernt einen leeren Semesterplan (letzter oder mittlerer)
+    // 204 No Content | 404 Plan unbekannt | 409 Plan enthaelt noch Module
+    @DeleteMapping("/{semesterPlanId}")
+    public ResponseEntity<Void> deleteSemesterPlan(@PathVariable Long semesterPlanId)
+    {
+        LOG.info("Semesterplan {} wird entfernt", semesterPlanId);
+
+        this.semesterPlanService.deleteSemesterPlan(semesterPlanId);
+        return ResponseEntity
+                .noContent()
+                .build();
     }
 }

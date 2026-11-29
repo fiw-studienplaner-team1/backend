@@ -20,6 +20,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class SemesterPlanService
@@ -100,7 +103,9 @@ public class SemesterPlanService
                 .orElseGet(semesterService::getOrCreateCurrentSemester);
     }
 
-    // Laedt alle Semesterplaene der Test-Studentin mit ihren eingeplanten Modulen
+    // Laedt alle Semesterplaene der Test-Studentin mit ihren eingeplanten Modulen.
+    // Fehlende Semester zwischen erstem und letztem Plan (z. B. nach dem Entfernen eines mittleren
+    // Plans) kommen als Luecke mit id null, damit das Frontend sie anzeigen und wieder fuellen kann.
     public List<SemesterPlanResponseDTO> getSemesterPlans()
     {
 
@@ -116,21 +121,74 @@ public class SemesterPlanService
         // 3. Alle Belegungen dieser Plaene auf einmal laden (2. Abfrage, gegen N+1)
         List<Enrollment> allEnrollments = enrollmentRepository.findBySemesterPlanIn(semesterPlans);
 
-        // 4. Pro Plan die passenden Belegungen heraussuchen und das DTO bauen
+        // 4. Alle Semester vom ersten bis zum letzten Plan laden (3. Abfrage).
+        //    Der GET legt dabei nichts an, er liest nur vorhandene Semester.
+        Semester firstSemester = semesterPlans.get(0).getSemester();
+        Semester lastSemester = semesterPlans.get(semesterPlans.size() - 1).getSemester();
+        List<Semester> semestersInRange = semesterService.findBetween(firstSemester, lastSemester);
+
+        // 5. Pro Semester: vorhandener Plan mit seinen Belegungen, sonst eine Luecke
+        Map<Long, SemesterPlan> planBySemesterId = semesterPlans.stream()
+                .collect(Collectors.toMap(plan -> plan.getSemester().getId(), Function.identity()));
+
         List<SemesterPlanResponseDTO> result = new ArrayList<>();
-        for (SemesterPlan semesterPlan : semesterPlans)
+        for (Semester semester : semestersInRange)
         {
-            List<EnrollmentResponseDTO> enrollmentsOfPlan = new ArrayList<>();
-            for (Enrollment enrollment : allEnrollments)
+            SemesterPlan semesterPlan = planBySemesterId.get(semester.getId());
+            if (semesterPlan == null)
             {
-                if (enrollment.getSemesterPlan().getId().equals(semesterPlan.getId()))
-                {
-                    enrollmentsOfPlan.add(EnrollmentService.toResponse(enrollment));
-                }
+                result.add(toGapResponse(semester));
             }
-            result.add(toResponse(semesterPlan, enrollmentsOfPlan));
+            else
+            {
+                result.add(toResponse(semesterPlan, findEnrollmentsOfPlan(semesterPlan, allEnrollments)));
+            }
         }
         return result;
+    }
+
+    // Entfernt einen leeren Semesterplan der Test-Studentin (letzter oder mittlerer).
+    // Ein entfernter mittlerer Plan erscheint im GET danach als Luecke.
+    public void deleteSemesterPlan(Long semesterPlanId)
+    {
+        // 1. Plan der Studentin suchen, sonst 404 Not Found (auch bei Plaenen anderer Studentinnen)
+        SemesterPlan semesterPlan = semesterPlanRepository.findByIdAndUser(semesterPlanId, TEST_STUDENT_ID)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Semesterplan " + semesterPlanId + " nicht gefunden."));
+
+        // 2. Enthaelt der Plan noch Module? Dann 409 Conflict
+        String label = semesterPlan.getSemester().getLabel();
+        if (enrollmentRepository.existsBySemesterPlanId(semesterPlanId))
+        {
+            throw new ConflictException("Semesterplan " + label
+                    + " enthaelt noch Module. Bitte zuerst entfernen oder verschieben.");
+        }
+
+        // 3. Loeschen. Wird genau zwischen Pruefung und Loeschen ein Modul eingeplant, greift der
+        //    Fremdschluessel der Belegung -> ebenfalls 409 (GlobalExceptionHandler), kein 500.
+        semesterPlanRepository.delete(semesterPlan);
+        LOG.info("Semesterplan {} ({}) entfernt", semesterPlanId, label);
+    }
+
+    // Sucht aus allen geladenen Belegungen die des einen Plans heraus und wandelt sie in DTOs um
+    private static List<EnrollmentResponseDTO> findEnrollmentsOfPlan(SemesterPlan semesterPlan, List<Enrollment> allEnrollments)
+    {
+        List<EnrollmentResponseDTO> enrollmentsOfPlan = new ArrayList<>();
+        for (Enrollment enrollment : allEnrollments)
+        {
+            if (enrollment.getSemesterPlan().getId().equals(semesterPlan.getId()))
+            {
+                enrollmentsOfPlan.add(EnrollmentService.toResponse(enrollment));
+            }
+        }
+        return enrollmentsOfPlan;
+    }
+
+    // Luecke: Semester ohne Plan zwischen erstem und letztem Plan. id ist null, weil es keinen Plan gibt;
+    // ueber semesterId kann das Frontend die Luecke per POST /semesterplans wieder fuellen.
+    private static SemesterPlanResponseDTO toGapResponse(Semester semester)
+    {
+        return new SemesterPlanResponseDTO(null, semester.getId(), semester.getLabel(), List.of());
     }
 
     // Wandelt die Entity in das Response-DTO um (POST: Belegungen leer, GET: mit Belegungen)

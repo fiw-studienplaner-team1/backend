@@ -15,6 +15,9 @@ public interface SemesterPlanRepository extends JpaRepository<SemesterPlan, Long
     @EntityGraph(attributePaths = "semester")
     List<SemesterPlan> findByUserOrderBySemesterStartDateAsc(Long userId);
 
+    // Plan mit dieser Id, aber nur wenn er der Studentin gehoert (sonst leer -> 404 im Service)
+    Optional<SemesterPlan> findByIdAndUser(Long id, Long userId);
+
     // Der zeitlich letzte Plan einer Studentin (fuer "Semester hinzufuegen": das Semester danach)
     @EntityGraph(attributePaths = "semester")
     Optional<SemesterPlan> findFirstByUserOrderBySemesterStartDateDesc(Long userId);

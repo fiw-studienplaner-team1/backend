@@ -22,7 +22,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import com.jayway.jsonpath.JsonPath;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -244,5 +246,130 @@ class SemesterPlanControllerTest
                 .andExpect(jsonPath("$[1].modules[0].moduleName", is("Testmodul")))
                 .andExpect(jsonPath("$[1].modules[0].ects", is(5)))
                 .andExpect(jsonPath("$[1].modules[0].weeklyHours", is(4)));
+    }
+
+    // ---------- Entfernen: DELETE /semesterplans/{id} und Luecken im GET ----------
+
+    @Test
+    void deletePlan_WhenLastPlanIsEmpty_ShouldReturnNoContentAndRemoveItFromGet() throws Exception {
+        createPlan(summer);
+        SemesterPlan winterPlan = createPlan(winter);
+
+        mockMvc.perform(delete("/semesterplans/" + winterPlan.getId()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].semesterLabel", is("SoSe 2030")));
+    }
+
+    @Test
+    void deletePlan_WhenMiddlePlanIsEmpty_ShouldShowGapInGet() throws Exception {
+        createPlan(summer);
+        SemesterPlan winterPlan = createPlan(winter);
+        createPlan(semesterService.getOrCreate(Cycle.SOSE, 2031));
+
+        mockMvc.perform(delete("/semesterplans/" + winterPlan.getId()))
+                .andExpect(status().isNoContent());
+
+        // Luecke: id null, aber Semester bekannt, damit das Frontend sie wieder fuellen kann
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[1].id", nullValue()))
+                .andExpect(jsonPath("$[1].semesterId", is(winter.getId().intValue())))
+                .andExpect(jsonPath("$[1].semesterLabel", is("WiSe 2030/31")))
+                .andExpect(jsonPath("$[1].modules", hasSize(0)));
+    }
+
+    @Test
+    void deletePlan_WhenGapFilledViaPost_ShouldShowNoGapAnymore() throws Exception {
+        createPlan(summer);
+        SemesterPlan winterPlan = createPlan(winter);
+        createPlan(semesterService.getOrCreate(Cycle.SOSE, 2031));
+        mockMvc.perform(delete("/semesterplans/" + winterPlan.getId()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/semesterplans")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"semesterId\": " + winter.getId() + "}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[0].id", notNullValue()))
+                .andExpect(jsonPath("$[1].id", notNullValue()))
+                .andExpect(jsonPath("$[2].id", notNullValue()));
+    }
+
+    @Test
+    void deletePlan_WhenMiddleRemovedAndPostWithoutBody_ShouldAppendAtEndAndKeepGap() throws Exception {
+        createPlan(summer);
+        SemesterPlan winterPlan = createPlan(winter);
+        createPlan(semesterService.getOrCreate(Cycle.SOSE, 2031));
+        mockMvc.perform(delete("/semesterplans/" + winterPlan.getId()))
+                .andExpect(status().isNoContent());
+
+        // Ohne semesterId wird hinten angehaengt, die Luecke bleibt
+        mockMvc.perform(post("/semesterplans"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.semesterLabel", is("WiSe 2031/32")));
+
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(jsonPath("$", hasSize(4)))
+                .andExpect(jsonPath("$[1].id", nullValue()));
+    }
+
+    @Test
+    void deletePlan_WhenPlanHasModules_ShouldReturnConflictAndKeepPlan() throws Exception {
+        StudyModule module = new StudyModule();
+        module.setName("Testmodul");
+        module.setModuleNumber("T-DEL1");
+        module.setEcts(5);
+        module.setWeeklyHours(4);
+        moduleRepository.save(module);
+        ModuleOffering offering = new ModuleOffering();
+        offering.setModule(module);
+        offering.setSemester(winter);
+        moduleOfferingRepository.save(offering);
+
+        SemesterPlan winterPlan = createPlan(winter);
+        Enrollment enrollment = new Enrollment();
+        enrollment.setSemesterPlan(winterPlan);
+        enrollment.setModuleOffering(offering);
+        enrollmentRepository.save(enrollment);
+
+        mockMvc.perform(delete("/semesterplans/" + winterPlan.getId()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("WiSe 2030/31")))
+                .andExpect(jsonPath("$.message", containsString("enthaelt noch Module")));
+
+        assertThat(semesterplanRepository.existsById(winterPlan.getId())).isTrue();
+    }
+
+    @Test
+    void deletePlan_WhenPlanUnknown_ShouldReturnNotFound() throws Exception {
+        mockMvc.perform(delete("/semesterplans/999999"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletePlan_WhenPlanBelongsToOtherStudent_ShouldReturnNotFoundAndKeepPlan() throws Exception {
+        SemesterPlan otherPlan = new SemesterPlan();
+        otherPlan.setUser(2L);
+        otherPlan.setSemester(winter);
+        otherPlan = semesterplanRepository.save(otherPlan);
+
+        mockMvc.perform(delete("/semesterplans/" + otherPlan.getId()))
+                .andExpect(status().isNotFound());
+
+        assertThat(semesterplanRepository.existsById(otherPlan.getId())).isTrue();
+    }
+
+    @Test
+    void deletePlan_WhenIdIsNotANumber_ShouldReturnBadRequest() throws Exception {
+        mockMvc.perform(delete("/semesterplans/abc"))
+                .andExpect(status().isBadRequest());
     }
 }

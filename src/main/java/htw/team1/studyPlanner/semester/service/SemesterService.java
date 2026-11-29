@@ -130,6 +130,13 @@ public class SemesterService
         return semesterRepository.findAllByOrderByStartDateAsc();
     }
 
+    // Alle vorhandenen Semester von "from" bis "to" (beide inklusive), in zeitlicher Reihenfolge.
+    // Legt nichts an, liest nur (z. B. fuer die Luecken im GET /semesterplans).
+    public List<Semester> findBetween(Semester from, Semester to)
+    {
+        return semesterRepository.findByStartDateBetweenOrderByStartDateAsc(from.getStartDate(), to.getStartDate());
+    }
+
     // ---------- Intern: Semester anlegen ----------
 
     // Baut ein neues Semester mit Beginn und Ende (aus den Semestergrenzen oben) und speichert es

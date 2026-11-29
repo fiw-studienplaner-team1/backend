@@ -13,6 +13,9 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
     List<Enrollment> findBySemesterPlanId(Long semesterPlanId);
 
+    // Hat dieser Plan noch Belegungen? (Plan entfernen nur, wenn er leer ist)
+    boolean existsBySemesterPlanId(Long semesterPlanId);
+
     // Ist dieses Modulangebot schon in diesem Plan eingeplant?
     boolean existsBySemesterPlanIdAndModuleOfferingId(Long semesterPlanId, Long moduleOfferingId);
 
