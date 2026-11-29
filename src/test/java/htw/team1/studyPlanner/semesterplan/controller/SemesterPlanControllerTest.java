@@ -87,8 +87,8 @@ class SemesterPlanControllerTest
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id", notNullValue()))
                 .andExpect(jsonPath("$.semesterId", is(summer.getId().intValue())))
-                .andExpect(jsonPath("$.cycle", is("SOSE")))
-                .andExpect(jsonPath("$.year", is(2030)));
+                .andExpect(jsonPath("$.semesterLabel", is("SoSe 2030")))
+                .andExpect(jsonPath("$.modules", hasSize(0)));
     }
 
     @Test

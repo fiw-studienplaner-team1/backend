@@ -8,9 +8,8 @@ import htw.team1.studyPlanner.exception.ConflictException;
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.semester.repository.SemesterRepository;
-import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanCreateResponseDTO;
-import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanEmptyRequestDTO;
-import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanFilledResponseDTO;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanRequestDTO;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanResponseDTO;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
 import org.springframework.stereotype.Service;
@@ -39,7 +38,7 @@ public class SemesterPlanService
     }
 
     // Legt fuer die Test-Studentin einen Semesterplan im angegebenen Semester an
-    public SemesterPlanCreateResponseDTO createSemsterPlan(SemesterPlanEmptyRequestDTO request)
+    public SemesterPlanResponseDTO createSemesterPlan(SemesterPlanRequestDTO request)
     {
         // 1. Semester suchen, sonst 404 Not Found
         Semester semester = semesterRepository.findById(request.semesterId())
@@ -58,12 +57,12 @@ public class SemesterPlanService
         semesterPlan.setSemester(semester);
         SemesterPlan saved = semesterPlanRepository.save(semesterPlan);
 
-        // 4. Als Response-DTO zurueckgeben
-        return toResponse(saved);
+        // 4. Als Response-DTO zurueckgeben (neuer Plan, noch keine Belegungen)
+        return toResponse(saved, List.of());
     }
 
     // Laedt alle Semesterplaene der Test-Studentin mit ihren eingeplanten Modulen
-    public List<SemesterPlanFilledResponseDTO> getSemesterPlans()
+    public List<SemesterPlanResponseDTO> getSemesterPlans()
     {
 
         // 1. Alle Plaene der Studentin, sortiert nach Semester (1. Abfrage)
@@ -76,38 +75,35 @@ public class SemesterPlanService
         }
 
         // 3. Alle Belegungen dieser Plaene auf einmal laden (2. Abfrage, gegen N+1)
-        List<Enrollment> enrollments = enrollmentRepository.findBySemesterPlanIn(semesterPlans);
+        List<Enrollment> allEnrollments = enrollmentRepository.findBySemesterPlanIn(semesterPlans);
 
         // 4. Pro Plan die passenden Belegungen heraussuchen und das DTO bauen
-        List<SemesterPlanFilledResponseDTO> result = new ArrayList<>();
+        List<SemesterPlanResponseDTO> result = new ArrayList<>();
         for (SemesterPlan semesterPlan : semesterPlans)
         {
-            List<EnrollmentResponseDTO> modules = new ArrayList<>();
-            for (Enrollment enrollment : enrollments)
+            List<EnrollmentResponseDTO> enrollmentsOfPlan = new ArrayList<>();
+            for (Enrollment enrollment : allEnrollments)
             {
                 if (enrollment.getSemesterPlan().getId().equals(semesterPlan.getId()))
                 {
-                    modules.add(EnrollmentService.toResponse(enrollment));
+                    enrollmentsOfPlan.add(EnrollmentService.toResponse(enrollment));
                 }
             }
-            result.add(new SemesterPlanFilledResponseDTO(
-                    semesterPlan.getId(),
-                    semesterPlan.getSemester().getId(),
-                    semesterPlan.getSemester().getLabel(),
-                    modules
-            ));
+            result.add(toResponse(semesterPlan, enrollmentsOfPlan));
         }
         return result;
     }
 
-    // Wandelt die Entity in das Response-DTO um
-    private static SemesterPlanCreateResponseDTO toResponse(SemesterPlan semesterPlan)
+    // Wandelt die Entity in das Response-DTO um (POST: Belegungen leer, GET: mit Belegungen)
+    // TODO: Im FE-Refinement anpassen: JSON-Feld modules -> enrollments, hier im DTO (SemesterPlanResponseDTO)
+    //  und im Frontend plan.modules (Interface Semesterplan). Nur gemeinsam aendern, sonst bricht die Planansicht.
+    private static SemesterPlanResponseDTO toResponse(SemesterPlan semesterPlan, List<EnrollmentResponseDTO> enrollments)
     {
-        return new SemesterPlanCreateResponseDTO(
+        return new SemesterPlanResponseDTO(
                 semesterPlan.getId(),
                 semesterPlan.getSemester().getId(),
-                semesterPlan.getSemester().getCycle(),
-                semesterPlan.getSemester().getYear()
+                semesterPlan.getSemester().getLabel(),
+                enrollments
         );
     }
 }
