@@ -12,7 +12,7 @@ import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
 import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
 import htw.team1.studyPlanner.module.entity.StudyModule;
-import htw.team1.studyPlanner.moduleoffering.repository.ModuleOfferingRepository;
+import htw.team1.studyPlanner.moduleoffering.service.ModuleOfferingService;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,16 +28,16 @@ public class EnrollmentService
     private final EnrollmentRepository enrollmentRepository;
     private final SemesterPlanRepository semesterPlanRepository;
     private final ModuleRepository moduleRepository;
-    private final ModuleOfferingRepository moduleOfferingRepository;
+    private final ModuleOfferingService moduleOfferingService;
 
     public EnrollmentService(EnrollmentRepository enrollmentRepository,
                              SemesterPlanRepository semesterPlanRepository,
                              ModuleRepository moduleRepository,
-                             ModuleOfferingRepository moduleOfferingRepository) {
+                             ModuleOfferingService moduleOfferingService) {
         this.enrollmentRepository = enrollmentRepository;
         this.semesterPlanRepository = semesterPlanRepository;
         this.moduleRepository = moduleRepository;
-        this.moduleOfferingRepository = moduleOfferingRepository;
+        this.moduleOfferingService = moduleOfferingService;
     }
 
     //TODO: hat Keine ECTS/SWS-Validierung
@@ -61,13 +61,12 @@ public class EnrollmentService
                 .orElseThrow(() -> new ResourceNotFoundException("Modul " + request.moduleId() + " nicht gefunden."));
 
         // 3. Modulangebot im Semester des Plans suchen, sonst 409
-        ModuleOffering moduleOffering = moduleOfferingRepository
-                .findByModuleIdAndSemesterId(module.getId(), semesterPlan.getSemester().getId())
-                .orElseThrow(() -> new ConflictException("Modul " + module.getId() + " wird in diesem Semester nicht angeboten."));
+        ModuleOffering moduleOffering = moduleOfferingService.findOfferingOrThrow(module, semesterPlan.getSemester());
 
         // 4. Schon im Plan? Dann 409
         if (enrollmentRepository.existsBySemesterPlanIdAndModuleOfferingId(semesterPlan.getId(), moduleOffering.getId())) {
-            throw new ConflictException("Modul " + module.getId() + " ist bereits im Plan.");
+            throw new ConflictException("Modul '" + module.getName() + "' ist im "
+                    + semesterPlan.getSemester().getLabel() + " bereits eingeplant.");
         }
 
         // 5. Belegung anlegen und speichern
@@ -113,14 +112,12 @@ public class EnrollmentService
 
         // 5. Modulangebot im Zielsemester suchen, sonst 409 (conflict)
         StudyModule module = enrollment.getModuleOffering().getModule();
-        ModuleOffering targetOffering = moduleOfferingRepository
-                .findByModuleIdAndSemesterId(module.getId(), targetPlan.getSemester().getId())
-                .orElseThrow(() -> new ConflictException("Modul '" + module.getName() +
-                        "' wird im ausgewaehltem Semester nicht angeboten."));
+        ModuleOffering targetOffering = moduleOfferingService.findOfferingOrThrow(module, targetPlan.getSemester());
 
         // 6. Duplikat, dann 409 (conflict)
         if (enrollmentRepository.existsBySemesterPlanIdAndModuleOfferingId(targetPlan.getId(), targetOffering.getId())) {
-            throw new ConflictException("Modul ist im ausgewaehltem Semesterplan bereits enthalten.");
+            throw new ConflictException("Modul '" + module.getName() + "' ist im "
+                    + targetPlan.getSemester().getLabel() + " bereits eingeplant.");
         }
 
         // 7. "Umhaengen"

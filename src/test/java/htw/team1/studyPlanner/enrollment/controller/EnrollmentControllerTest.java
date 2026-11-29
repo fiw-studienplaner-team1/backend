@@ -152,13 +152,19 @@ class EnrollmentControllerTest {
     void enrollToSemesterPlan_WhenAlreadyInPlan_ShouldReturnConflict() throws Exception {
         createEnrollment(winterPlan, winterOffering);
 
-        mockMvc.perform(post(url()).contentType(MediaType.APPLICATION_JSON).content("{\"moduleId\": " + movableModule.getId() + "}")).andExpect(status().isConflict());
+        mockMvc.perform(post(url()).contentType(MediaType.APPLICATION_JSON).content("{\"moduleId\": " + movableModule.getId() + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("'" + movableModule.getName() + "'")))
+                .andExpect(jsonPath("$.message", containsString("bereits eingeplant")));
     }
 
     @Test
     void enrollToSemesterPlan_WhenNotOfferedInSemester_ShouldReturnConflict() throws Exception {
         StudyModule module2 = moduleRepository.findAll().stream().filter(m -> !m.getId().equals(movableModule.getId())).findFirst().orElseThrow();
-        mockMvc.perform(post(url()).contentType(MediaType.APPLICATION_JSON).content("{\"moduleId\": " + module2.getId() + "}")).andExpect(status().isConflict());
+        mockMvc.perform(post(url()).contentType(MediaType.APPLICATION_JSON).content("{\"moduleId\": " + module2.getId() + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("'" + module2.getName() + "'")))
+                .andExpect(jsonPath("$.message", containsString("nicht angeboten")));
     }
 
     @Test
@@ -229,7 +235,9 @@ class EnrollmentControllerTest {
         mockMvc.perform(put(moveUrl(winterPlan.getId(), enrollment.getId())).contentType(MediaType.APPLICATION_JSON).content("{\"targetSemesterPlanId\": " + planWithoutModuleOfferings.getId() + "}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status", is(409)))
-                .andExpect(jsonPath("$.error", is("Conflict")));
+                .andExpect(jsonPath("$.error", is("Conflict")))
+                .andExpect(jsonPath("$.message", containsString("'" + movableModule.getName() + "'")))
+                .andExpect(jsonPath("$.message", containsString("nicht angeboten")));
     }
 
     @Test
@@ -238,7 +246,10 @@ class EnrollmentControllerTest {
         // Modul ist im Zielplan schon eingeplant -> Duplikat
         createEnrollment(summerPlan, summerOffering);
 
-        mockMvc.perform(put(moveUrl(winterPlan.getId(), enrollment.getId())).contentType(MediaType.APPLICATION_JSON).content("{\"targetSemesterPlanId\": " + summerPlan.getId() + "}")).andExpect(status().isConflict());
+        mockMvc.perform(put(moveUrl(winterPlan.getId(), enrollment.getId())).contentType(MediaType.APPLICATION_JSON).content("{\"targetSemesterPlanId\": " + summerPlan.getId() + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("'" + movableModule.getName() + "'")))
+                .andExpect(jsonPath("$.message", containsString("bereits eingeplant")));
     }
 
     @Test
