@@ -7,6 +7,8 @@ import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
 import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.semester.repository.SemesterRepository;
+import htw.team1.studyPlanner.user.entity.User;
+import htw.team1.studyPlanner.user.repository.UserRepository;
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
@@ -31,13 +33,16 @@ public class SemesterPlanService
     private final SemesterPlanRepository semesterPlanRepository;
     private final SemesterRepository semesterRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final UserRepository userRepository;
 
     public SemesterPlanService(SemesterPlanRepository semesterPlanRepository,
                                SemesterRepository semesterRepository,
-                               EnrollmentRepository enrollmentRepository) {
+                               EnrollmentRepository enrollmentRepository,
+                               UserRepository userRepository) {
         this.semesterPlanRepository = semesterPlanRepository;
         this.semesterRepository = semesterRepository;
         this.enrollmentRepository = enrollmentRepository;
+        this.userRepository = userRepository;
     }
 
     // Legt fuer die Test-Studentin einen Semesterplan im angegebenen Semester an
@@ -46,16 +51,19 @@ public class SemesterPlanService
         Semester semester = semesterRepository.findById(request.semesterId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Semester " + request.semesterId() + " nicht gefunden."));
+        User user = userRepository.findById(TEST_STUDENT_ID)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "User " + TEST_STUDENT_ID + " nicht gefunden."));
 
         // 2. Gibt es schon einen Plan in diesem Semester? Dann 409
-        if (semesterPlanRepository.existsByUserAndSemesterId(TEST_STUDENT_ID, semester.getId())) {
+        if (semesterPlanRepository.existsByUserIdAndSemesterId(TEST_STUDENT_ID, semester.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Fuer dieses Semester gibt es bereits einen Semesterplan.");
         }
 
         // 3. Neuen Plan anlegen und speichern
         SemesterPlan semesterPlan = new SemesterPlan();
-        semesterPlan.setUser(TEST_STUDENT_ID);
+        semesterPlan.setUser(user);
         semesterPlan.setSemester(semester);
         SemesterPlan saved = semesterPlanRepository.save(semesterPlan);
 
@@ -67,7 +75,7 @@ public class SemesterPlanService
     public List<SemesterPlanFilledResponseDTO> getSemesterPlans() {
 
         // 1. Alle Plaene der Studentin, sortiert nach Semester (1. Abfrage)
-        List<SemesterPlan> semesterPlans = semesterPlanRepository.findByUserOrderBySemesterStartDateAsc(TEST_STUDENT_ID);
+        List<SemesterPlan> semesterPlans = semesterPlanRepository.findByUserIdOrderBySemesterStartDateAsc(TEST_STUDENT_ID);
 
         // 2. Keine Plaene? Dann leere Liste statt Fehler
         if (semesterPlans.isEmpty()) {

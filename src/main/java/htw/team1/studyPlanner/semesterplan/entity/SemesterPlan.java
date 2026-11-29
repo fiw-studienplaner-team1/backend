@@ -1,10 +1,11 @@
 package htw.team1.studyPlanner.semesterplan.entity;
 
 import htw.team1.studyPlanner.semester.entity.Semester;
+import htw.team1.studyPlanner.user.entity.User;
 import jakarta.persistence.*;
 
 @Entity
-                                                // TODO naming fuer user/benutzer klaeren
+
 @Table(name = "semester_plans", uniqueConstraints = @UniqueConstraint(columnNames = {"fk_user_id", "fk_semester_id"}))
 public class SemesterPlan
 {
@@ -23,11 +24,9 @@ public class SemesterPlan
     @Column(name = "target_weekly_hours")
     private Integer targetWeeklyHours;
 
-    // TODO: Ersetzen durch @ManyToOne zu Benutzer, sobald die Entitaet existiert
-    //       Dann auch Getter/Setter auf das Benutzer-Objekt umstellen
-
-    @Column(name = "fk_user_id")
-    private Long user;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "fk_user_id", nullable = false)
+    private User user;
 
     // Jeder Semesterplan gehoert zu genau einem Semester (viele Plaene -> ein Semester)
     @ManyToOne
@@ -61,12 +60,12 @@ public class SemesterPlan
         this.targetWeeklyHours = targetWeeklyHours;
     }
 
-    public Long getUser()
+    public User getUser()
     {
         return user;
     }
 
-    public void setUser(Long user)
+    public void setUser(User user)
     {
         this.user = user;
     }
