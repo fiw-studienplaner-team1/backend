@@ -1,5 +1,15 @@
 package htw.team1.studyPlanner.semesterplan.service;
 
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanFilledResponseDTO;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanEmptyRequestDTO;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanCreateResponseDTO;
+import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
+import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
+import htw.team1.studyPlanner.semester.entity.Semester;
+import htw.team1.studyPlanner.semester.repository.SemesterRepository;
+import htw.team1.studyPlanner.user.entity.User;
+import htw.team1.studyPlanner.user.repository.UserRepository;
+import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
@@ -37,18 +47,21 @@ public class SemesterPlanService
     private final SemesterPlanRepository semesterPlanRepository;
     private final SemesterRepository semesterRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final UserRepository userRepository;
     private final SemesterService semesterService;
     private final ModuleOfferingService moduleOfferingService;
 
     public SemesterPlanService(SemesterPlanRepository semesterPlanRepository,
                                SemesterRepository semesterRepository,
                                EnrollmentRepository enrollmentRepository,
+                               UserRepository userRepository,
                                SemesterService semesterService,
                                ModuleOfferingService moduleOfferingService)
     {
         this.semesterPlanRepository = semesterPlanRepository;
         this.semesterRepository = semesterRepository;
         this.enrollmentRepository = enrollmentRepository;
+        this.userRepository = userRepository;
         this.semesterService = semesterService;
         this.moduleOfferingService = moduleOfferingService;
     }
@@ -75,7 +88,7 @@ public class SemesterPlanService
 
         // 4. Neuen Plan anlegen und speichern
         SemesterPlan semesterPlan = new SemesterPlan();
-        semesterPlan.setUserId(TEST_STUDENT_ID);
+        semesterPlan.setUser(user);
         semesterPlan.setSemester(semester);
         SemesterPlan saved = semesterPlanRepository.save(semesterPlan);
         LOG.info("Semesterplan {} fuer {} angelegt", saved.getId(), semester.getSemesterLabel());
