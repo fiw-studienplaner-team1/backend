@@ -14,16 +14,16 @@ import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
 import htw.team1.studyPlanner.module.entity.StudyModule;
 import htw.team1.studyPlanner.moduleoffering.repository.ModuleOfferingRepository;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
-import org.springframework.http.HttpStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
-// TODO: Fehlerbehandlung im Team festlegen (ResponseStatusException im Service vs. eigene Exceptions
-//       mit zentralem @ControllerAdvice) und dann hier und in den anderen Services einheitlich umsetzen -
-//       Da beschlossen, im neu hinzugefuegten Code Globaler Ansatz
 @Service
 public class EnrollmentService
 {
+
+    // Logger fuer Meldungen in der Konsole
+    private final Logger LOG = LoggerFactory.getLogger(getClass());
 
     private final EnrollmentRepository enrollmentRepository;
     private final SemesterPlanRepository semesterPlanRepository;
@@ -46,6 +46,11 @@ public class EnrollmentService
 
     // Schreibt ein Modul in einen Semesterplan ein (legt eine Belegung an)
     public EnrollmentResponseDTO enrollToSemesterPlan(Long semesterPlanId, EnrollmentRequestDTO request) {
+
+        // 0. Request-Body mit moduleId vorhanden, sonst 400 Bad Request (wie beim Verschieben)
+        if (request == null || request.moduleId() == null) {
+            throw new InvalidRequestException("moduleId fehlt im Request-Body.");
+        }
 
         // 1. Plan suchen, sonst 404
         SemesterPlan semesterPlan = semesterPlanRepository.findById(semesterPlanId)
@@ -150,5 +155,6 @@ public class EnrollmentService
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Belegung " + enrollmentId + " in Semesterplan " + semesterPlanId + " nicht gefunden."));
         enrollmentRepository.delete(enrollment);
+        LOG.info("Belegung {} aus Semesterplan {} geloescht", enrollmentId, semesterPlanId);
     }
 }

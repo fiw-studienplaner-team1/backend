@@ -3,12 +3,17 @@ package htw.team1.studyPlanner.semester.service;
 import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.semester.repository.SemesterRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 
 @Service
 public class SemesterService {
+
+    // Logger fuer Meldungen in der Konsole
+    private final Logger LOG = LoggerFactory.getLogger(getClass());
 
     private final SemesterRepository semesterRepository;
 
@@ -17,6 +22,8 @@ public class SemesterService {
     }
     // Liefert das Semester; legt es an, falls es noch nicht existiert
     public Semester getOrCreate(Cycle cycle, Integer year) {
+       // Programmierfehler, kein Nutzerfehler (der Turnus wird immer berechnet):
+       // landet bewusst als 500 im Fallback-Handler des GlobalExceptionHandler
        if(cycle == Cycle.SONST){
            throw new IllegalArgumentException("Ein Semester muss WISE oder SOSE sein.");
        }
@@ -38,6 +45,9 @@ public class SemesterService {
         }
 
         Semester semester = new Semester(cycle, year, startDate, endDate);
-        return semesterRepository.save(semester);
+        Semester saved = semesterRepository.save(semester);
+        // Semester entstehen automatisch (ohne eigenen Endpunkt), deshalb hier loggen
+        LOG.info("Semester {} {} angelegt ({} bis {})", cycle, year, startDate, endDate);
+        return saved;
     }
 }

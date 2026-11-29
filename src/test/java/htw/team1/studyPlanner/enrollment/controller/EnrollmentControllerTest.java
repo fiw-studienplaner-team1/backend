@@ -172,6 +172,11 @@ class EnrollmentControllerTest {
     }
 
     @Test
+    void enrollToSemesterPlan_WhenModuleIdMissingInBody_ShouldReturnBadRequest() throws Exception {
+        mockMvc.perform(post(url()).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void moveEnrollment_WhenTargetOffersModule_ShouldReturnOkAndMoveEnrollment() throws Exception {
         Enrollment enrollment = createEnrollment(winterPlan, winterOffering);
 

@@ -12,15 +12,13 @@ import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
 import htw.team1.studyPlanner.enrollment.service.EnrollmentService;
-import org.springframework.http.HttpStatus;
+import htw.team1.studyPlanner.exception.ConflictException;
+import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
 
-// TODO: Fehlerbehandlung im Team festlegen (ResponseStatusException im Service vs. eigene Exceptions
-//       mit zentralem @ControllerAdvice) und dann hier und in den anderen Services einheitlich umsetzen
 @Service
 public class SemesterPlanService
 {
@@ -42,15 +40,14 @@ public class SemesterPlanService
 
     // Legt fuer die Test-Studentin einen Semesterplan im angegebenen Semester an
     public SemesterPlanCreateResponseDTO createSemsterPlan(SemesterPlanEmptyRequestDTO request) {
-        // 1. Semester suchen, sonst 404
+        // 1. Semester suchen, sonst 404 Not Found
         Semester semester = semesterRepository.findById(request.semesterId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Semester " + request.semesterId() + " nicht gefunden."));
 
-        // 2. Gibt es schon einen Plan in diesem Semester? Dann 409
+        // 2. Gibt es schon einen Plan in diesem Semester? Dann 409 Conflict
         if (semesterPlanRepository.existsByUserAndSemesterId(TEST_STUDENT_ID, semester.getId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Fuer dieses Semester gibt es bereits einen Semesterplan.");
+            throw new ConflictException("Fuer dieses Semester gibt es bereits einen Semesterplan.");
         }
 
         // 3. Neuen Plan anlegen und speichern
