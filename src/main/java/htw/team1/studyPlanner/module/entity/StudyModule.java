@@ -45,11 +45,13 @@ public class StudyModule
 	private ModuleForm moduleForm;
 	
 	
+	// Kanten, in denen dieses Modul der Nachfolger ist -> enthaelt seine Vorgaenger
 	@OneToMany(mappedBy="successorModule")
-	List<Prerequisite> successors;
-	
+	List<Prerequisite> predecessors;
+
+	// Kanten, in denen dieses Modul der Vorgaenger ist -> enthaelt seine Nachfolger
 	@OneToMany(mappedBy="predecessorModule")
-    List<Prerequisite> predecessors;
+	List<Prerequisite> successors;
 
 	public StudyModule() {}
 

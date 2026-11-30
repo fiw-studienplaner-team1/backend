@@ -1,6 +1,10 @@
 package htw.team1.studyPlanner.prerequisite.controller;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.web.servlet.MockMvc;
 
 import htw.team1.studyPlanner.enums.Cycle;
@@ -50,13 +55,17 @@ public class PrerequisiteControllerTest
 	void setUp() {
 		prerequisiteRepository.deleteAllInBatch();
 		moduleRepository.deleteAllInBatch();
-        StudyModule testm1 = moduleRepository.save(createModule("TestmodulEins", "B1", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE));
-        StudyModule testm2 = moduleRepository.save(createModule("TestmodulZwei", "B2", 2, 6, 2, ModuleType.WAHLPFLICHT, null));
-        StudyModule testm3 = moduleRepository.save(createModule("TestmodulDrei", "B3", 2, 6, 2, ModuleType.WAHLPFLICHT, Cycle.SOSE));
-        Prerequisite prerequisite1 = prerequisiteRepository.save(createPrerequisite(testm1, testm2, PrerequisiteMode.EMPFOHLEN));
-        Prerequisite prerequisite2 = prerequisiteRepository.save(createPrerequisite(testm1, testm3, PrerequisiteMode.NOTWENDIG));
-		
+        testm1 = moduleRepository.save(createModule("TestmodulEins", "B1", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE));
+        testm2 = moduleRepository.save(createModule("TestmodulZwei", "B2", 2, 6, 2, ModuleType.WAHLPFLICHT, null));
+        testm3 = moduleRepository.save(createModule("TestmodulDrei", "B3", 2, 6, 2, ModuleType.WAHLPFLICHT, Cycle.SOSE));
+        // B1 setzt B2 (empfohlen) und B3 (notwendig) voraus
+        prerequisiteRepository.save(createPrerequisite(testm1, testm2, PrerequisiteMode.EMPFOHLEN));
+        prerequisiteRepository.save(createPrerequisite(testm1, testm3, PrerequisiteMode.NOTWENDIG));
 	}
+
+	private StudyModule testm1;
+	private StudyModule testm2;
+	private StudyModule testm3;
 	
 	private StudyModule createModule(String name, String moduleNumber, int semester, int ects, int weeklyHours, ModuleType moduleType, Cycle cycle) {
         StudyModule module = new StudyModule();
@@ -84,12 +93,45 @@ public class PrerequisiteControllerTest
         .andExpect(status().isOk())
         .andExpect(jsonPath("$", hasSize(2)));
 	}
-	
+
+	@Test
+	void getAllPrerequisites_withValidData_shouldMapPredecessorAndSuccessorCorrectly() throws Exception {
+		mockMvc.perform(get("/prerequisites"))
+		.andExpect(status().isOk())
+		.andExpect(jsonPath("$[*].id", everyItem(notNullValue())))
+		.andExpect(jsonPath("$[?(@.predecessorModuleNumber == 'B2')].predecessorModuleId").value(testm2.getId().intValue()))
+		.andExpect(jsonPath("$[?(@.predecessorModuleNumber == 'B2')].successorModuleNumber").value("B1"))
+		.andExpect(jsonPath("$[?(@.predecessorModuleNumber == 'B2')].successorModuleId").value(testm1.getId().intValue()))
+		.andExpect(jsonPath("$[?(@.predecessorModuleNumber == 'B2')].prerequisiteMode").value("EMPFOHLEN"))
+		.andExpect(jsonPath("$[?(@.predecessorModuleNumber == 'B3')].prerequisiteMode").value("NOTWENDIG"));
+	}
+
+	@Test
+	void getAllPredecessorsOfModuleByModuleNumber_withValidModuleNumberWithPredecessors_shouldReturnStatusOkAndList() throws Exception {
+		mockMvc.perform(get("/predecessors/B1"))
+		.andExpect(status().isOk())
+		.andExpect(jsonPath("$", hasSize(2)))
+		.andExpect(jsonPath("$[*].moduleNumber", containsInAnyOrder("B2", "B3")))
+		.andExpect(jsonPath("$[?(@.moduleNumber == 'B2')].moduleId").value(testm2.getId().intValue()))
+		.andExpect(jsonPath("$[?(@.moduleNumber == 'B2')].prerequisiteMode").value("EMPFOHLEN"))
+		.andExpect(jsonPath("$[?(@.moduleNumber == 'B3')].prerequisiteMode").value("NOTWENDIG"));
+	}
+
+	@Test
+	void savePrerequisite_withoutPredecessorModule_shouldBeRejected() {
+		Prerequisite prerequisite = createPrerequisite(testm1, null, PrerequisiteMode.NOTWENDIG);
+		assertThrows(DataIntegrityViolationException.class,
+				() -> prerequisiteRepository.saveAndFlush(prerequisite));
+	}
+
 	@Test
 	void getAllSuccessorsOfModuleByModulNumber_withValidModuleNumberWithSuccessors_shouldReturnStatusOkAndList() throws Exception {
 		mockMvc.perform(get("/successors/B2"))
 		.andExpect(status().isOk())
-		.andExpect(jsonPath("$", hasSize(1)));
+		.andExpect(jsonPath("$", hasSize(1)))
+		.andExpect(jsonPath("$[0].moduleNumber").value("B1"))
+		.andExpect(jsonPath("$[0].moduleId").value(testm1.getId().intValue()))
+		.andExpect(jsonPath("$[0].prerequisiteMode").value("EMPFOHLEN"));
 	}
 	
 	@Test

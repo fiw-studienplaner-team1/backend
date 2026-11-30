@@ -64,15 +64,11 @@ class EnrollmentControllerTest {
 
 
         // Module werden im WiSe bzw. SoSe angeboten
-        movableModule = saveModule("Testmodul 1");
-        StudyModule otherModule = saveModule("Testmodul 2");
+        movableModule = saveModule("Testmodul 1", "E1");
+        StudyModule otherModule = saveModule("Testmodul 2", "E2");
         winterOffering = saveOffering(movableModule, winter);
         saveOffering(otherModule, summer);
         summerOffering = saveOffering(movableModule, summer);
-        StudyModule module1 = saveModule("Testmodul Eins", "E1");
-        StudyModule module2 = saveModule("Testmodul Zwei", "E2");
-        winterOffering = saveOffering(module1, winter);
-        saveOffering(module2, summer);
 
         // Plan der Test-Studentin im WiSe
         winterPlan = new SemesterPlan();
@@ -141,7 +137,6 @@ class EnrollmentControllerTest {
 
     @Test
     void enrollToSemesterPlan_WhenOfferedAndNotPlanned_ShouldReturnCreated() throws Exception {
-        StudyModule module1 = moduleRepository.findAll().get(0);
         mockMvc.perform(post(url())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"moduleId\": " + movableModule.getId() + "}"))

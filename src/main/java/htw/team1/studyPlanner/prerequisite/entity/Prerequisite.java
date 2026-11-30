@@ -8,7 +8,7 @@ import jakarta.persistence.*;
 @Entity
 @Table(name="module_prerequisites", uniqueConstraints={
 	    @UniqueConstraint(
-	    		columnNames = {"fk_successor_module_id", "fk_predecessor_module_id"}
+	    		columnNames = {"fk_successor_module_number", "fk_predecessor_module_number"}
 	    		)
 	    })
 public class Prerequisite
@@ -20,11 +20,13 @@ public class Prerequisite
 	// hier nicht id von StudyModule, da generierte Ids keine garantierte
 	// Verbindung zum konkreten Modul haben
 	@ManyToOne
-    @JoinColumn(name="fk_successor_module_id", referencedColumnName="module_number", nullable=false)
+    @JoinColumn(name="fk_successor_module_number", referencedColumnName="module_number", nullable=false)
 	private StudyModule successorModule;
-	
+
+	// TODO nullable=false lockern, wenn nicht-Modul-Voraussetzungen dazukommen;
+	// dann muessen auch die Mapper im PrerequisiteService und die DTOs null behandeln
 	@ManyToOne
-	@JoinColumn(name="fk_predecessor_module_id", referencedColumnName="module_number")
+	@JoinColumn(name="fk_predecessor_module_number", referencedColumnName="module_number", nullable=false)
 	private StudyModule predecessorModule;
 	
 	@Enumerated(EnumType.STRING)
