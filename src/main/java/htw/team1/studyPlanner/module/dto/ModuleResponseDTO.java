@@ -13,5 +13,6 @@ public record ModuleResponseDTO(Long id,
                                 ModuleType moduleType,
                                 Cycle cycle,
                                 ModuleForm moduleForm,
-                                String shortName)
+                                String shortName,
+                                ModuleDescriptionDTO moduleDescription)
 { }

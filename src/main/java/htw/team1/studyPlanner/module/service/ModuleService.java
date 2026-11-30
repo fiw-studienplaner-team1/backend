@@ -4,6 +4,7 @@ import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.module.dto.ModuleRequestDTO;
 import htw.team1.studyPlanner.module.dto.ModuleResponseDTO;
 import htw.team1.studyPlanner.module.entity.StudyModule;
+import htw.team1.studyPlanner.module.mapper.ModuleDescriptionMapper;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
 import org.springframework.stereotype.Service;
 
@@ -33,6 +34,7 @@ public class ModuleService
         studyModule.setModuleNumber(request.moduleNumber());
         studyModule.setWeeklyHours(request.weeklyHours());
         studyModule.setShortName(request.shortName());
+        studyModule.setModuleDescription(ModuleDescriptionMapper.toEntity(request.moduleDescription()));
 
         StudyModule saved = moduleRepository.save(studyModule);
         return toResponse(saved);
@@ -72,7 +74,8 @@ public class ModuleService
                 studyModule.getModuleType(),
                 studyModule.getCycle(),
                 studyModule.getModuleForm(),
-                studyModule.getShortName()
+                studyModule.getShortName(),
+                ModuleDescriptionMapper.toDTO(studyModule.getModuleDescription())
         );
     }
 }

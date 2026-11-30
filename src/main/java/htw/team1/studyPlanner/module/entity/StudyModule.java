@@ -44,6 +44,9 @@ public class StudyModule
     @Column(name = "short_name")
     private String shortName;
 
+    @Embedded
+    private ModuleDescription moduleDescription;
+
 	public StudyModule() {}
 
     public Long getId()
@@ -134,6 +137,10 @@ public class StudyModule
     public String getShortName() { return shortName; }
 
     public void setShortName(String shortName) {this.shortName = shortName; }
+
+    public ModuleDescription getModuleDescription() { return moduleDescription; }
+
+    public void setModuleDescription(ModuleDescription moduleDescription)  { this.moduleDescription = moduleDescription; }
 
 
     // Kein fester Turnus: SONST und null werden IMMER zusammen behandelt.

@@ -13,6 +13,7 @@ public record ModuleRequestDTO(Long id,
                                ModuleType moduleType,
                                Cycle cycle,
                                ModuleForm moduleForm,
-                               String shortName)
+                               String shortName,
+                               ModuleDescriptionDTO moduleDescription)
     //TODO welche von den attributen sollten wir vom frontend veraenderbar machen und welche nicht (die dann hier raus)
 { }
