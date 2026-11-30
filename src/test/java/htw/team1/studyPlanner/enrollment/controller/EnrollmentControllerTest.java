@@ -64,8 +64,8 @@ class EnrollmentControllerTest {
 
 
         // Module werden im WiSe bzw. SoSe angeboten
-        movableModule = saveModule("Testmodul 1");
-        StudyModule otherModule = saveModule("Testmodul 2");
+        movableModule = saveModule("Testmodul 1", "E1");
+        StudyModule otherModule = saveModule("Testmodul 2", "E2");
         winterOffering = saveOffering(movableModule, winter);
         saveOffering(otherModule, summer);
         summerOffering = saveOffering(movableModule, summer);
@@ -99,9 +99,10 @@ class EnrollmentControllerTest {
         moduleRepository.deleteAll();
     }
 
-    private StudyModule saveModule(String name) {
+    private StudyModule saveModule(String name, String moduleNumber) {
         StudyModule module = new StudyModule();
         module.setName(name);
+        module.setModuleNumber(moduleNumber);
         module.setRecommendedSemester(1);
         module.setEcts(5);
         module.setWeeklyHours(4);
