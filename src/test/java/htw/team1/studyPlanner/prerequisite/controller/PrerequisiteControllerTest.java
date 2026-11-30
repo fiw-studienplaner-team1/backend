@@ -48,8 +48,8 @@ public class PrerequisiteControllerTest
 	
 	@BeforeEach
 	void setUp() {
-		prerequisiteRepository.deleteAll();
-		moduleRepository.deleteAll();
+		prerequisiteRepository.deleteAllInBatch();
+		moduleRepository.deleteAllInBatch();
         StudyModule testm1 = moduleRepository.save(createModule("TestmodulEins", "B1", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE));
         StudyModule testm2 = moduleRepository.save(createModule("TestmodulZwei", "B2", 2, 6, 2, ModuleType.WAHLPFLICHT, null));
         StudyModule testm3 = moduleRepository.save(createModule("TestmodulDrei", "B3", 2, 6, 2, ModuleType.WAHLPFLICHT, Cycle.SOSE));
@@ -98,11 +98,23 @@ public class PrerequisiteControllerTest
 		.andExpect(status().isOk())
 		.andExpect(jsonPath("$", hasSize(0)));
 	}
-	
-	// TODO Test umschreiben nach zentralem Exception-Handler, der 404 wird noch gar nicht an den Client durchgereicht
+
+	@Test
+	void getAllPredecessorsOfModuleByModuleNumber_withValidModuleNumberWithoutPredecessors_shouldReturnStatusOkAndEmptyList() throws Exception {
+		mockMvc.perform(get("/predecessors/B2"))
+		.andExpect(status().isOk())
+		.andExpect(jsonPath("$", hasSize(0)));
+	}
+
 	@Test
 	void getAllSuccessorsOfModuleByModulNumber_withNoValidModuleNumber_shouldReturnNotFound() throws Exception {
 		mockMvc.perform(get("/successors/B999"))
-		.andExpect(status().isOk());
+		.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void getAllPredecessorsOfModuleByModuleNumber_withNoValidModuleNumber_shouldReturnNotFound() throws Exception {
+		mockMvc.perform(get("/predecessors/B999"))
+		.andExpect(status().isNotFound());
 	}
 }

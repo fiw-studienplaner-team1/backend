@@ -16,7 +16,7 @@ public class PrerequisiteController {
 	
     private final Logger LOG = LoggerFactory.getLogger(getClass());
 	
-	private PrerequisiteService prerequisiteService;
+	private final PrerequisiteService prerequisiteService;
 	
 	public PrerequisiteController(PrerequisiteService prerequisiteService)
 	{
