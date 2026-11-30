@@ -12,6 +12,7 @@ public record ModuleRequestDTO(Long id,
                                Integer weeklyHours,
                                ModuleType moduleType,
                                Cycle cycle,
-                               ModuleForm moduleForm)
+                               ModuleForm moduleForm,
+                               String shortName)
     //TODO welche von den attributen sollten wir vom frontend veraenderbar machen und welche nicht (die dann hier raus)
 { }

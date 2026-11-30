@@ -41,6 +41,9 @@ public class StudyModule
 	@Column(name = "module_form")
 	private ModuleForm moduleForm;
 
+    @Column(name = "short_name")
+    private String shortName;
+
 	public StudyModule() {}
 
     public Long getId()
@@ -127,6 +130,11 @@ public class StudyModule
     {
         this.moduleForm = moduleForm;
     }
+
+    public String getShortName() { return shortName; }
+
+    public void setShortName(String shortName) {this.shortName = shortName; }
+
 
     // Kein fester Turnus: SONST und null werden IMMER zusammen behandelt.
     // Solche Module (z. B. Wahlpflicht, AWE, Praktikum, Bachelorarbeit) werden in jedem Semester angeboten.

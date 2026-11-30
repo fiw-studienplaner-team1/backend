@@ -32,6 +32,7 @@ public class ModuleService
         studyModule.setModuleType(request.moduleType());
         studyModule.setModuleNumber(request.moduleNumber());
         studyModule.setWeeklyHours(request.weeklyHours());
+        studyModule.setShortName(request.shortName());
 
         StudyModule saved = moduleRepository.save(studyModule);
         return toResponse(saved);
@@ -70,7 +71,8 @@ public class ModuleService
                 studyModule.getWeeklyHours(),
                 studyModule.getModuleType(),
                 studyModule.getCycle(),
-                studyModule.getModuleForm()
+                studyModule.getModuleForm(),
+                studyModule.getShortName()
         );
     }
 }

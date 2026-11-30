@@ -12,5 +12,6 @@ public record ModuleResponseDTO(Long id,
                                 Integer weeklyHours,
                                 ModuleType moduleType,
                                 Cycle cycle,
-                                ModuleForm moduleForm)
+                                ModuleForm moduleForm,
+                                String shortName)
 { }
