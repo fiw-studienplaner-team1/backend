@@ -2,12 +2,12 @@ package htw.team1.studyPlanner.enrollment.repository;
 
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
-import htw.team1.studyPlanner.module.entity.ModuleOffering;
+import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
 import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
 import htw.team1.studyPlanner.module.entity.StudyModule;
 import htw.team1.studyPlanner.semester.service.SemesterService;
-import htw.team1.studyPlanner.module.repository.ModuleOfferingRepository;
+import htw.team1.studyPlanner.moduleoffering.repository.ModuleOfferingRepository;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -88,12 +88,12 @@ class EnrollmentRepositoryTest
 
         // Zwei Semesterplaene (verschiedene Studentinnen, wegen UniqueConstraint)
         SemesterPlan plan1 = new SemesterPlan();
-        plan1.setUser(1L);
+        plan1.setUserId(1L);
         plan1.setSemester(semester);
         semesterplanRepository.save(plan1);
 
         SemesterPlan plan2 = new SemesterPlan();
-        plan2.setUser(2L);
+        plan2.setUserId(2L);
         plan2.setSemester(semester);
         semesterplanRepository.save(plan2);
 

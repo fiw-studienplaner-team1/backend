@@ -1,6 +1,9 @@
 package htw.team1.studyPlanner.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -10,40 +13,81 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import java.time.Instant;
 
-// Zentrale Fehlerbehandlung fuer projektspezifische Exceptions. Bestehende ResponseStatusException-
-// Aufrufe in anderen Services behandelt Spring weiterhin direkt.
+// Zentrale Fehlerbehandlung: 
+//   400 Bad Request  InvalidRequestException, kaputtes JSON, falscher Typ in der URL
+//   404 Not Found    ResourceNotFoundException
+//   409 Conflict     ConflictException, DataIntegrityViolationException (gleichzeitige Doppel-Anfrage)
+//   500              alles andere (Fallback, wird geloggt)
 
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler
+{
 
+    // Logger fuer Meldungen in der Konsole
+    private final Logger LOG = LoggerFactory.getLogger(getClass());
+
+    // 404 Not Found
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
+    public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request)
+    {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
 
+    // 400 Bad Request
     @ExceptionHandler(InvalidRequestException.class)
-    public ResponseEntity<ErrorResponse> handleInvalid(InvalidRequestException ex, HttpServletRequest request) {
+    public ResponseEntity<ErrorResponse> handleInvalid(InvalidRequestException ex, HttpServletRequest request)
+    {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
 
+    // 409 Conflict
     @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<ErrorResponse> handleConflict(ConflictException ex, HttpServletRequest request) {
+    public ResponseEntity<ErrorResponse> handleConflict(ConflictException ex, HttpServletRequest request)
+    {
         return build(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
-    // Fehlender oder nicht lesbarer Request-Body (z.B. leerer PUT-Body beim Verschieben)
+    // 409 Conflict: ein Unique-Constraint der Datenbank hat angeschlagen, z. B. weil zwei gleiche Anfragen
+    // gleichzeitig kamen (Doppelklick). Die DB-Meldung wird nur geloggt, nicht ans Frontend geschickt.
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request)
+    {
+        LOG.warn("Datenbank-Constraint verletzt bei {}: {}", request.getRequestURI(), ex.getMostSpecificCause().getMessage());
+        return build(HttpStatus.CONFLICT, "Die Daten wurden gerade geaendert. Bitte neu laden.", request);
+    }
+
+    // 400 Bad Request: fehlender oder nicht lesbarer Request-Body (z. B. leerer PUT-Body beim Verschieben)
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ErrorResponse> handleUnreadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
+    public ResponseEntity<ErrorResponse> handleUnreadable(HttpMessageNotReadableException ex, HttpServletRequest request)
+    {
         return build(HttpStatus.BAD_REQUEST, "Request-Body fehlt oder ist ungueltig.", request);
     }
 
-    // Ungueltiger Pfadparameter, z. B. nicht-numerische enrollmentId in der URL
+    // 400 Bad Request: ungueltiger Pfadparameter, z. B. nicht-numerische enrollmentId in der URL
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request)
+    {
         return build(HttpStatus.BAD_REQUEST, "Ungueltiger Parameter: " + ex.getName(), request);
     }
 
-    private ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest request) {
+    // Fallback fuer alles, was oben nicht abgefangen wird.
+    // Spring-eigene Fehler bringen ihren Status selbst mit und behalten ihn
+    // (z. B. 404 unbekannter Pfad, 405 falsche HTTP-Methode).
+    // Alles andere ist ein Programmierfehler: 500 Internal Server Error, mit Stacktrace im Log.
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex, HttpServletRequest request)
+    {
+        if (ex instanceof org.springframework.web.ErrorResponse springError)
+        {
+            HttpStatus status = HttpStatus.valueOf(springError.getStatusCode().value());
+            return build(status, springError.getBody().getDetail(), request);
+        }
+        LOG.error("Unerwarteter Fehler bei {}", request.getRequestURI(), ex);
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Unerwarteter Fehler im Server.", request);
+    }
+
+    private ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest request)
+    {
         ErrorResponse body = new ErrorResponse(
                 Instant.now(),
                 status.value(),

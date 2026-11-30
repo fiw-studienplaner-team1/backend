@@ -127,4 +127,13 @@ public class StudyModule
     {
         this.moduleForm = moduleForm;
     }
+
+    // Kein fester Turnus: SONST und null werden IMMER zusammen behandelt.
+    // Solche Module (z. B. Wahlpflicht, AWE, Praktikum, Bachelorarbeit) werden in jedem Semester angeboten.
+    // null kann z. B. bei einer neuen StuPO mit leeren Feldern entstehen und darf nie dazu fuehren,
+    // dass ein Modul nie einplanbar ist. Diese Methode ist die einzige Stelle fuer diese Regel.
+    public boolean hasNoFixedCycle()
+    {
+        return cycle == null || cycle == Cycle.SONST;
+    }
 }

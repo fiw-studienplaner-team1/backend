@@ -1,0 +1,7 @@
+# Ordner bewusst leer. Die Datei .gitkeep sorgt nur dafuer, dass Git den leeren Ordner speichert.
+#
+# TODO: Controller fuer Modulangebote anlegen, sobald es die Rollen Lehrende und Admins gibt
+#  (z. B. Angebote pro Semester pflegen, Pruefungsform eintragen, Angebote entfernen).
+#  Fuer Studentinnen gehen Modulangebote nicht ans Frontend: Das Frontend schickt beim Einplanen
+#  nur die moduleId, das Backend sucht das Angebot ueber Modul + Semester des Plans.
+#  Diese Datei loeschen, sobald die erste Klasse in diesem Ordner liegt.

@@ -1,3 +1,5 @@
+/* TODO: Semester entstehen kuenftig ueber die App (config/StartupPreparation, SemesterService.getOrCreate).
+   Diese Zeilen entfernen, sobald die Beispieldaten nicht mehr als Testdatenbank dienen. */
 INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2025, '2025-10-01', '2026-03-31');
 INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('SOSE', 2026, '2026-04-01', '2026-09-30');
 INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2026, '2026-10-01', '2027-03-31');
@@ -41,6 +43,9 @@ INSERT INTO modules (name, module_number, recommended_semester, ects, module_typ
 INSERT INTO semester_plans (target_ects, target_weekly_hours, fk_user_id, fk_semester_id) VALUES (NULL, NULL, 1, (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026));
 
 /* Modulangebote: WISE-Module im WiSe 2026/27, SOSE-Module im SoSe 2026 */
+/* TODO: Modulangebote soll es hier eigentlich nicht geben, sie entstehen ueber
+   ModuleOfferingService.ensureOfferings (beim Start fuer alle Semester). Entfernen, sobald die
+   Beispieldaten nicht mehr als Testdatenbank dienen. Zusaetzliche Angebote ergaenzt der Start automatisch. */
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B11'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026));
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B12'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026));
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B13'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026));

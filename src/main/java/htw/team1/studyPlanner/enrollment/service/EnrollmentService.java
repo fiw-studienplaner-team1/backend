@@ -1,43 +1,44 @@
 package htw.team1.studyPlanner.enrollment.service;
 
 import htw.team1.studyPlanner.enrollment.dto.EnrollmentRequestDTO;
-import htw.team1.studyPlanner.enrollment.dto.MoveEnrollmentRequestDTO;
 import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
+import htw.team1.studyPlanner.enrollment.dto.MoveEnrollmentRequestDTO;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
 import htw.team1.studyPlanner.exception.ConflictException;
 import htw.team1.studyPlanner.exception.InvalidRequestException;
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
+import htw.team1.studyPlanner.module.entity.StudyModule;
+import htw.team1.studyPlanner.module.repository.ModuleRepository;
+import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
+import htw.team1.studyPlanner.moduleoffering.service.ModuleOfferingService;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
-import htw.team1.studyPlanner.module.entity.ModuleOffering;
-import htw.team1.studyPlanner.module.entity.StudyModule;
-import htw.team1.studyPlanner.module.repository.ModuleOfferingRepository;
-import htw.team1.studyPlanner.module.repository.ModuleRepository;
-import org.springframework.http.HttpStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
-// TODO: Fehlerbehandlung im Team festlegen (ResponseStatusException im Service vs. eigene Exceptions
-//       mit zentralem @ControllerAdvice) und dann hier und in den anderen Services einheitlich umsetzen -
-//       Da beschlossen, im neu hinzugefuegten Code Globaler Ansatz
 @Service
 public class EnrollmentService
 {
 
+    // Logger fuer Meldungen in der Konsole
+    private final Logger LOG = LoggerFactory.getLogger(getClass());
+
     private final EnrollmentRepository enrollmentRepository;
     private final SemesterPlanRepository semesterPlanRepository;
     private final ModuleRepository moduleRepository;
-    private final ModuleOfferingRepository moduleOfferingRepository;
+    private final ModuleOfferingService moduleOfferingService;
 
     public EnrollmentService(EnrollmentRepository enrollmentRepository,
                              SemesterPlanRepository semesterPlanRepository,
                              ModuleRepository moduleRepository,
-                             ModuleOfferingRepository moduleOfferingRepository) {
+                             ModuleOfferingService moduleOfferingService)
+    {
         this.enrollmentRepository = enrollmentRepository;
         this.semesterPlanRepository = semesterPlanRepository;
         this.moduleRepository = moduleRepository;
-        this.moduleOfferingRepository = moduleOfferingRepository;
+        this.moduleOfferingService = moduleOfferingService;
     }
 
     //TODO: hat Keine ECTS/SWS-Validierung
@@ -45,7 +46,14 @@ public class EnrollmentService
     // Die Entity hat targetEcts und targetWeeklyHours, aber diese werden nie geprueft.
 
     // Schreibt ein Modul in einen Semesterplan ein (legt eine Belegung an)
-    public EnrollmentResponseDTO enrollToSemesterPlan(Long semesterPlanId, EnrollmentRequestDTO request) {
+    public EnrollmentResponseDTO enrollToSemesterPlan(Long semesterPlanId, EnrollmentRequestDTO request)
+    {
+
+        // 0. Request-Body mit moduleId vorhanden, sonst 400 Bad Request (wie beim Verschieben)
+        if (request == null || request.moduleId() == null)
+        {
+            throw new InvalidRequestException("moduleId fehlt im Request-Body.");
+        }
 
         // 1. Plan suchen, sonst 404
         SemesterPlan semesterPlan = semesterPlanRepository.findById(semesterPlanId)
@@ -56,13 +64,13 @@ public class EnrollmentService
                 .orElseThrow(() -> new ResourceNotFoundException("Modul " + request.moduleId() + " nicht gefunden."));
 
         // 3. Modulangebot im Semester des Plans suchen, sonst 409
-        ModuleOffering moduleOffering = moduleOfferingRepository
-                .findByModuleIdAndSemesterId(module.getId(), semesterPlan.getSemester().getId())
-                .orElseThrow(() -> new ConflictException("Modul " + module.getId() + " wird in diesem Semester nicht angeboten."));
+        ModuleOffering moduleOffering = moduleOfferingService.findModuleOfferingOrThrow(module, semesterPlan.getSemester());
 
         // 4. Schon im Plan? Dann 409
-        if (enrollmentRepository.existsBySemesterPlanIdAndModuleOfferingId(semesterPlan.getId(), moduleOffering.getId())) {
-            throw new ConflictException("Modul " + module.getId() + " ist bereits im Plan.");
+        if (enrollmentRepository.existsBySemesterPlanIdAndModuleOfferingId(semesterPlan.getId(), moduleOffering.getId()))
+        {
+            throw new ConflictException("Modul '" + module.getName() + "' ist im "
+                    + semesterPlan.getSemester().getSemesterLabel() + " bereits eingeplant.");
         }
 
         // 5. Belegung anlegen und speichern
@@ -80,17 +88,19 @@ public class EnrollmentService
     // das passende Modulangebot fuer dasselbe Modul im Zielsemester wird automatisch gesucht
     // (siehe enrollToSemesterPlan, Schritt 3).
 
-    public EnrollmentResponseDTO moveEnrollment(Long semesterPlanId, Long enrollmentId, MoveEnrollmentRequestDTO request) {
+    public EnrollmentResponseDTO moveEnrollment(Long semesterPlanId, Long enrollmentId, MoveEnrollmentRequestDTO request)
+    {
         //1. Request - Body vorhanden, sonst 400 (bad request)
-        if (request == null || request.targetSemesterPlanId() == null) {
+        if (request == null || request.targetSemesterPlanId() == null)
+        {
             throw new InvalidRequestException("targetSemesterPlanId fehlt im Request-Body.");
         }
 
         // 2. Belegung suchen, aber nur wenn sie zu diesem Semesterplan gehoert, sonst 404 (not found)
         Enrollment enrollment = enrollmentRepository.findByIdAndSemesterPlanId(enrollmentId, semesterPlanId)
-                        .orElseThrow(() -> new ResourceNotFoundException
-                                ("Belegung " + enrollmentId + " in Semesterplan "
-                                        + semesterPlanId + " nicht gefunden."));
+                .orElseThrow(() -> new ResourceNotFoundException
+                        ("Belegung " + enrollmentId + " in Semesterplan "
+                                + semesterPlanId + " nicht gefunden."));
 
         // 3. Ziel-Semesterplan suchen, sonst 404 (not found)
         Long targetSemesterPlanId = request.targetSemesterPlanId();
@@ -108,14 +118,13 @@ public class EnrollmentService
 
         // 5. Modulangebot im Zielsemester suchen, sonst 409 (conflict)
         StudyModule module = enrollment.getModuleOffering().getModule();
-        ModuleOffering targetOffering = moduleOfferingRepository
-                .findByModuleIdAndSemesterId(module.getId(), targetPlan.getSemester().getId())
-                .orElseThrow(() -> new ConflictException("Modul '" + module.getName() +
-                        "' wird im ausgewaehltem Semester nicht angeboten."));
+        ModuleOffering targetOffering = moduleOfferingService.findModuleOfferingOrThrow(module, targetPlan.getSemester());
 
         // 6. Duplikat, dann 409 (conflict)
-        if (enrollmentRepository.existsBySemesterPlanIdAndModuleOfferingId(targetPlan.getId(), targetOffering.getId())) {
-            throw new ConflictException("Modul ist im ausgewaehltem Semesterplan bereits enthalten.");
+        if (enrollmentRepository.existsBySemesterPlanIdAndModuleOfferingId(targetPlan.getId(), targetOffering.getId()))
+        {
+            throw new ConflictException("Modul '" + module.getName() + "' ist im "
+                    + targetPlan.getSemester().getSemesterLabel() + " bereits eingeplant.");
         }
 
         // 7. "Umhaengen"
@@ -130,7 +139,8 @@ public class EnrollmentService
     }
 
     // Wandelt eine Belegung in das Response-DTO um (wird auch von SemesterPlanService genutzt)
-    public static EnrollmentResponseDTO toResponse(Enrollment enrollment) {
+    public static EnrollmentResponseDTO toResponse(Enrollment enrollment)
+    {
         StudyModule module = enrollment.getModuleOffering().getModule();
         return new EnrollmentResponseDTO(
                 enrollment.getId(),
@@ -150,5 +160,6 @@ public class EnrollmentService
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Belegung " + enrollmentId + " in Semesterplan " + semesterPlanId + " nicht gefunden."));
         enrollmentRepository.delete(enrollment);
+        LOG.info("Belegung {} aus Semesterplan {} geloescht", enrollmentId, semesterPlanId);
     }
 }
