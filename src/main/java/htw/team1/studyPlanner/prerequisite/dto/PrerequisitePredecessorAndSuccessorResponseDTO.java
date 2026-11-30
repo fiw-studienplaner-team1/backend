@@ -6,7 +6,7 @@ public record PrerequisitePredecessorAndSuccessorResponseDTO(
 		Long id,
 		Long predecessorModuleId, 
 		String predecessorModuleNumber, 
-		Long succesorModuleId, 
+		Long successorModuleId, 
 		String successorModuleNumber, 
 		PrerequisiteMode prerequisiteMode)
 {

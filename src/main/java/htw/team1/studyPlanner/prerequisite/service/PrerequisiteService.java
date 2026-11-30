@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import htw.team1.studyPlanner.module.repository.ModuleRepository;
 import htw.team1.studyPlanner.prerequisite.dto.PrerequisitePredecessorAndSuccessorResponseDTO;
 import htw.team1.studyPlanner.prerequisite.dto.PrerequisiteResponseDTO;
 import htw.team1.studyPlanner.prerequisite.entity.Prerequisite;
@@ -15,22 +16,24 @@ import htw.team1.studyPlanner.prerequisite.repository.PrerequisiteRepository;
 public class PrerequisiteService
 {
 	private final PrerequisiteRepository prerequisiteRepository;
+	private final ModuleRepository moduleRepository;
 
-	public PrerequisiteService(PrerequisiteRepository prerequisiteRepository)
+	public PrerequisiteService(PrerequisiteRepository prerequisiteRepository, ModuleRepository moduleRepository)
 	{
 		this.prerequisiteRepository = prerequisiteRepository;
+		this.moduleRepository = moduleRepository;
 	}
 	
 	public List<PrerequisiteResponseDTO> findAllPredecessors(String moduleNumber) {
-		List<Prerequisite> result = findPredecessorsByModulNumberOrThrow(moduleNumber);
-		return result.stream()
+		requireModule(moduleNumber);
+		return prerequisiteRepository.findBySuccessorModule_ModuleNumber(moduleNumber).stream()
 				.map(PrerequisiteService::predecessorToResponse)
 				.toList();
 	}
 	
 	public List<PrerequisiteResponseDTO> findAllSuccessors(String moduleNumber) {
-		List<Prerequisite> result = findSuccessorsByModulNumberOrThrow(moduleNumber);
-		return result.stream()
+		requireModule(moduleNumber);
+		return prerequisiteRepository.findByPredecessorModule_ModuleNumber(moduleNumber).stream()
 				.map(PrerequisiteService::successorToResponse)
 				.toList();
 	}
@@ -41,17 +44,11 @@ public class PrerequisiteService
 				.map(PrerequisiteService::prerequisiteToResponse)
 				.toList();
 	}
-	
-	private List<Prerequisite> findPredecessorsByModulNumberOrThrow(String moduleNumber) {
-		return prerequisiteRepository
-		 .findBySuccessorModuleNumber(moduleNumber)
-		 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Modul " + moduleNumber + " hat keine Vorraussetzungen."));	 
-	}
 
-	private List<Prerequisite> findSuccessorsByModulNumberOrThrow(String moduleNumber) {
-		return prerequisiteRepository
-		 .findByPredecessorModuleId(moduleNumber)
-		 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Modul " + moduleNumber + " ist keine Vorraussetzung für andere Module."));	 
+	private void requireModule(String moduleNumber) {
+		if (!moduleRepository.existsByModuleNumber(moduleNumber)) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Modul " + moduleNumber + " wurde nicht gefunden.");
+		}
 	}
 	
 	public static PrerequisiteResponseDTO predecessorToResponse(Prerequisite prerequisite)
