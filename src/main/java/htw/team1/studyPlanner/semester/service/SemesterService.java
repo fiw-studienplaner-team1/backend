@@ -45,7 +45,7 @@ public class SemesterService
         {
             throw new IllegalArgumentException("Ein Semester muss WISE oder SOSE sein.");
         }
-        return semesterRepository.findByCycleAndYear(cycle, year)
+        return semesterRepository.findSemesterByCycleAndYear(cycle, year)
                 .orElseGet(() -> createSemester(cycle, year));
     }
 
@@ -95,7 +95,7 @@ public class SemesterService
     }
 
     // Das aktuelle Semester und die folgenden, insgesamt count Semester (z. B. fuer die Startvorbereitung)
-    public List<Semester> getOrCreateUpcomingFromNow(int count)
+    public List<Semester> getOrCreateUpcomingSemestersFromNow(int count)
     {
         return getOrCreateUpcoming(LocalDate.now(), count);
     }
@@ -127,13 +127,20 @@ public class SemesterService
     // Alle Semester, sortiert nach Beginn (auch vergangene, z. B. aus data.sql)
     public List<Semester> findAll()
     {
-        return semesterRepository.findAllByOrderByStartDateAsc();
+        return semesterRepository.findAllSemestersByOrderByStartDateAsc();
     }
 
     // Alle vorhandenen Semester von "from" bis "to" (beide inklusive), in zeitlicher Reihenfolge.
     // Legt nichts an, liest nur (z. B. fuer die Luecken im GET /semesterplans).
-    public List<Semester> findBetween(Semester from, Semester to)
+    // "from" darf nicht nach "to" liegen: Die DB wuerde sonst still eine leere Liste liefern.
+    // Das waere ein Programmierfehler -> IllegalArgumentException (500 mit Log im GlobalExceptionHandler).
+    public List<Semester> findSemestersFromTo(Semester from, Semester to)
     {
+        if (from.getStartDate().isAfter(to.getStartDate()))
+        {
+            throw new IllegalArgumentException(
+                    "findSemestersFromTo: " + from.getSemesterLabel() + " liegt nach " + to.getSemesterLabel());
+        }
         return semesterRepository.findByStartDateBetweenOrderByStartDateAsc(from.getStartDate(), to.getStartDate());
     }
 
@@ -166,7 +173,7 @@ public class SemesterService
         {
             // Gleichzeitiges Anlegen: Jemand anderes hat dasselbe Semester gerade angelegt, der
             // Unique-Constraint (cycle, year) hat unseres abgelehnt. Dann das vorhandene laden statt Fehler.
-            return semesterRepository.findByCycleAndYear(cycle, year).orElseThrow(() -> e);
+            return semesterRepository.findSemesterByCycleAndYear(cycle, year).orElseThrow(() -> e);
         }
     }
 }

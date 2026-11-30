@@ -35,11 +35,11 @@ public class ModuleOfferingService
     // Sucht das Angebot des Moduls im angegebenen Semester, sonst 409 Conflict.
     // Bekommt die ganzen Objekte (nicht nur IDs), damit die Meldung Modulname und Semester enthalten kann,
     // z. B. "Modul 'Programmierung 2' wird im SoSe 2027 nicht angeboten." (wird im Frontend als Snackbar angezeigt)
-    public ModuleOffering findOfferingOrThrow(StudyModule module, Semester semester)
+    public ModuleOffering findModuleOfferingOrThrow(StudyModule module, Semester semester)
     {
         return moduleOfferingRepository.findByModuleIdAndSemesterId(module.getId(), semester.getId())
                 .orElseThrow(() -> new ConflictException(
-                        "Modul '" + module.getName() + "' wird im " + semester.getLabel() + " nicht angeboten."));
+                        "Modul '" + module.getName() + "' wird im " + semester.getSemesterLabel() + " nicht angeboten."));
     }
 
     // Legt fuer ein Semester alle fehlenden Modulangebote an und gibt zurueck, wie viele neu sind.
@@ -56,6 +56,11 @@ public class ModuleOfferingService
                 .collect(Collectors.toSet());
 
         int created = 0;
+
+        // Hinweis: Laedt bei jedem Aufruf alle Module (einmal pro Semester, bei jedem Start).
+        // Fuer die FIW-Module unkritisch. Sobald mehrere Studiengaenge/StuPOs verwaltet werden,
+        // nur die Module der im Semester gueltigen StuPO laden – sonst entstehen Angebote fuer
+        // fremde Studiengaenge. Alternativ per Query direkt nur Module ohne Angebot laden.
         for (StudyModule module : moduleRepository.findAll())
         {
             if (!isOfferedIn(module, semester) || offeredModuleIds.contains(module.getId()))
@@ -69,8 +74,7 @@ public class ModuleOfferingService
             {
                 moduleOfferingRepository.save(offering);
                 created++;
-            }
-            catch (DataIntegrityViolationException e)
+            } catch (DataIntegrityViolationException e)
             {
                 // Gleichzeitiges Anlegen: Das Angebot wurde gerade woanders angelegt
                 // (Unique-Constraint Modul + Semester). Dann gibt es es schon, nichts zu tun.
@@ -79,7 +83,7 @@ public class ModuleOfferingService
 
         if (created > 0)
         {
-            LOG.info("{} Modulangebote fuer {} ergaenzt", created, semester.getLabel());
+            LOG.info("{} Modulangebote fuer {} ergaenzt", created, semester.getSemesterLabel());
         }
         return created;
     }

@@ -59,7 +59,7 @@ public class Semester
     // Lesbare Bezeichnung des Semesters, z. B. "SoSe 2027" oder "WiSe 2026/27".
     // Wird nicht gespeichert (kein Feld, keine @Column), sondern aus cycle und year berechnet.
     // Ein Semester ist nie SONST (siehe SemesterService.getOrCreate), deshalb reicht SOSE/sonst WISE.
-    public String getLabel()
+    public String getSemesterLabel()
     {
         if (cycle == Cycle.SOSE)
         {
@@ -73,9 +73,9 @@ public class Semester
     {
     }
 
-    // Ein Semester wird nur ueber diesen Konstruktor vollstaendig angelegt (Typ, Jahr, Beginn, Ende).
+    // Ein Semester wird nur ueber diesen Konstruktor vollstaendig angelegt (Turnus, Jahr, Beginn, Ende).
     // Es gibt bewusst keine Setter: So kann kein unvollstaendiges Semester entstehen,
-    // und Typ/Jahr/Daten koennen nach dem Anlegen nicht mehr veraendert werden.
+    // und Turnus/Jahr/Daten koennen nach dem Anlegen nicht mehr veraendert werden.
     // Die ID vergibt die Datenbank. Der leere Konstruktor wird von JPA benoetigt.
     public Semester(Cycle cycle, Integer year, LocalDate startDate, LocalDate endDate)
     {

@@ -64,9 +64,9 @@ public class SemesterPlanService
         // 2. Gibt es schon einen Plan in diesem Semester? Dann 409 Conflict.
         //    Kommen zwei Anfragen gleichzeitig (Doppelklick), faengt der Unique-Constraint an
         //    SemesterPlan den zweiten ab -> ebenfalls 409 (GlobalExceptionHandler).
-        if (semesterPlanRepository.existsByUserAndSemesterId(TEST_STUDENT_ID, semester.getId()))
+        if (semesterPlanRepository.existsByUserIdAndSemesterId(TEST_STUDENT_ID, semester.getId()))
         {
-            throw new ConflictException("Fuer " + semester.getLabel() + " gibt es bereits einen Semesterplan.");
+            throw new ConflictException("Fuer " + semester.getSemesterLabel() + " gibt es bereits einen Semesterplan.");
         }
 
         // 3. Fehlende Modulangebote fuer das Semester anlegen. Notfall-Weg: Die Startvorbereitung
@@ -75,10 +75,10 @@ public class SemesterPlanService
 
         // 4. Neuen Plan anlegen und speichern
         SemesterPlan semesterPlan = new SemesterPlan();
-        semesterPlan.setUser(TEST_STUDENT_ID);
+        semesterPlan.setUserId(TEST_STUDENT_ID);
         semesterPlan.setSemester(semester);
         SemesterPlan saved = semesterPlanRepository.save(semesterPlan);
-        LOG.info("Semesterplan {} fuer {} angelegt", saved.getId(), semester.getLabel());
+        LOG.info("Semesterplan {} fuer {} angelegt", saved.getId(), semester.getSemesterLabel());
 
         // 5. Als Response-DTO zurueckgeben (neuer Plan, noch keine Belegungen)
         return toResponse(saved, List.of());
@@ -98,7 +98,7 @@ public class SemesterPlanService
                             "Semester " + request.semesterId() + " nicht gefunden."));
         }
 
-        return semesterPlanRepository.findFirstByUserOrderBySemesterStartDateDesc(TEST_STUDENT_ID)
+        return semesterPlanRepository.findFirstByUserIdOrderBySemesterStartDateDesc(TEST_STUDENT_ID)
                 .map(lastPlan -> semesterService.getOrCreateFollowingSemester(lastPlan.getSemester()))
                 .orElseGet(semesterService::getOrCreateCurrentSemester);
     }
@@ -110,7 +110,7 @@ public class SemesterPlanService
     {
 
         // 1. Alle Plaene der Studentin, sortiert nach Semester (1. Abfrage)
-        List<SemesterPlan> semesterPlans = semesterPlanRepository.findByUserOrderBySemesterStartDateAsc(TEST_STUDENT_ID);
+        List<SemesterPlan> semesterPlans = semesterPlanRepository.findByUserIdOrderBySemesterStartDateAsc(TEST_STUDENT_ID);
 
         // 2. Keine Plaene? Dann leere Liste statt Fehler
         if (semesterPlans.isEmpty())
@@ -125,7 +125,7 @@ public class SemesterPlanService
         //    Der GET legt dabei nichts an, er liest nur vorhandene Semester.
         Semester firstSemester = semesterPlans.get(0).getSemester();
         Semester lastSemester = semesterPlans.get(semesterPlans.size() - 1).getSemester();
-        List<Semester> semestersInRange = semesterService.findBetween(firstSemester, lastSemester);
+        List<Semester> semestersInRange = semesterService.findSemestersFromTo(firstSemester, lastSemester);
 
         // 5. Pro Semester: vorhandener Plan mit seinen Belegungen, sonst eine Luecke
         Map<Long, SemesterPlan> planBySemesterId = semesterPlans.stream()
@@ -138,10 +138,9 @@ public class SemesterPlanService
             if (semesterPlan == null)
             {
                 result.add(toGapResponse(semester));
-            }
-            else
+            } else
             {
-                result.add(toResponse(semesterPlan, findEnrollmentsOfPlan(semesterPlan, allEnrollments)));
+                result.add(toResponse(semesterPlan, findEnrollmentsOfSemesterPlan(semesterPlan, allEnrollments)));
             }
         }
         return result;
@@ -152,12 +151,12 @@ public class SemesterPlanService
     public void deleteSemesterPlan(Long semesterPlanId)
     {
         // 1. Plan der Studentin suchen, sonst 404 Not Found (auch bei Plaenen anderer Studentinnen)
-        SemesterPlan semesterPlan = semesterPlanRepository.findByIdAndUser(semesterPlanId, TEST_STUDENT_ID)
+        SemesterPlan semesterPlan = semesterPlanRepository.findByIdAndUserId(semesterPlanId, TEST_STUDENT_ID)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Semesterplan " + semesterPlanId + " nicht gefunden."));
 
         // 2. Enthaelt der Plan noch Module? Dann 409 Conflict
-        String label = semesterPlan.getSemester().getLabel();
+        String label = semesterPlan.getSemester().getSemesterLabel();
         if (enrollmentRepository.existsBySemesterPlanId(semesterPlanId))
         {
             throw new ConflictException("Semesterplan " + label
@@ -171,7 +170,7 @@ public class SemesterPlanService
     }
 
     // Sucht aus allen geladenen Belegungen die des einen Plans heraus und wandelt sie in DTOs um
-    private static List<EnrollmentResponseDTO> findEnrollmentsOfPlan(SemesterPlan semesterPlan, List<Enrollment> allEnrollments)
+    private static List<EnrollmentResponseDTO> findEnrollmentsOfSemesterPlan(SemesterPlan semesterPlan, List<Enrollment> allEnrollments)
     {
         List<EnrollmentResponseDTO> enrollmentsOfPlan = new ArrayList<>();
         for (Enrollment enrollment : allEnrollments)
@@ -188,7 +187,7 @@ public class SemesterPlanService
     // ueber semesterId kann das Frontend die Luecke per POST /semesterplans wieder fuellen.
     private static SemesterPlanResponseDTO toGapResponse(Semester semester)
     {
-        return new SemesterPlanResponseDTO(null, semester.getId(), semester.getLabel(), List.of());
+        return new SemesterPlanResponseDTO(null, semester.getId(), semester.getSemesterLabel(), List.of());
     }
 
     // Wandelt die Entity in das Response-DTO um (POST: Belegungen leer, GET: mit Belegungen)
@@ -199,7 +198,7 @@ public class SemesterPlanService
         return new SemesterPlanResponseDTO(
                 semesterPlan.getId(),
                 semesterPlan.getSemester().getId(),
-                semesterPlan.getSemester().getLabel(),
+                semesterPlan.getSemester().getSemesterLabel(),
                 enrollments
         );
     }

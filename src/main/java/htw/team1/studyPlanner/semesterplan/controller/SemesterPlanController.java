@@ -48,9 +48,9 @@ public class SemesterPlanController
     // Fehlende Semester zwischen erstem und letztem Plan kommen als Luecke (id null, modules leer).
     // 200 OK (leere Liste, wenn es keine Plaene gibt)
     @GetMapping
-    public ResponseEntity<List<SemesterPlanResponseDTO>> getAllSemesterPlans()
+    public ResponseEntity<List<SemesterPlanResponseDTO>> getUserSemesterPlans()
     {
-        LOG.info("Alle Semesterplaene werden abgerufen");
+        LOG.info("Alle Semesterplaene des Users werden abgerufen");
 
         List<SemesterPlanResponseDTO> plans = this.semesterPlanService.getSemesterPlans();
         return ResponseEntity

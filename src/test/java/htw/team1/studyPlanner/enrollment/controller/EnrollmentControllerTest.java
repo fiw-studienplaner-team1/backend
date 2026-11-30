@@ -72,17 +72,17 @@ class EnrollmentControllerTest {
 
         // Plan der Test-Studentin im WiSe
         winterPlan = new SemesterPlan();
-        winterPlan.setUser(1L);
+        winterPlan.setUserId(1L);
         winterPlan.setSemester(winter);
         winterPlan = semesterPlanRepository.save(winterPlan);
 
         summerPlan = new SemesterPlan();
-        summerPlan.setUser(1L);
+        summerPlan.setUserId(1L);
         summerPlan.setSemester(summer);
         summerPlan = semesterPlanRepository.save(summerPlan);
 
         planWithoutModuleOfferings = new SemesterPlan();
-        planWithoutModuleOfferings.setUser(1L);
+        planWithoutModuleOfferings.setUserId(1L);
         planWithoutModuleOfferings.setSemester(emptySemester);
         planWithoutModuleOfferings = semesterPlanRepository.save(planWithoutModuleOfferings);
     }

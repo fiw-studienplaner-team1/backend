@@ -31,7 +31,7 @@ public class SemesterPlan
     //       Dann auch Getter/Setter auf das Benutzer-Objekt umstellen
 
     @Column(name = "fk_user_id")
-    private Long user;
+    private Long userId;
 
     // Jeder Semesterplan gehoert zu genau einem Semester (viele Plaene -> ein Semester)
     @ManyToOne
@@ -68,14 +68,14 @@ public class SemesterPlan
         this.targetWeeklyHours = targetWeeklyHours;
     }
 
-    public Long getUser()
+    public Long getUserId()
     {
-        return user;
+        return userId;
     }
 
-    public void setUser(Long user)
+    public void setUserId(Long userId)
     {
-        this.user = user;
+        this.userId = userId;
     }
 
     public Semester getSemester()

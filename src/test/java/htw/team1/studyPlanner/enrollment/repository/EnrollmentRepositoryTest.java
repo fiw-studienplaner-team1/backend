@@ -86,12 +86,12 @@ class EnrollmentRepositoryTest
 
         // Zwei Semesterplaene (verschiedene Studentinnen, wegen UniqueConstraint)
         SemesterPlan plan1 = new SemesterPlan();
-        plan1.setUser(1L);
+        plan1.setUserId(1L);
         plan1.setSemester(semester);
         semesterplanRepository.save(plan1);
 
         SemesterPlan plan2 = new SemesterPlan();
-        plan2.setUser(2L);
+        plan2.setUserId(2L);
         plan2.setSemester(semester);
         semesterplanRepository.save(plan2);
 

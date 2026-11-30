@@ -47,18 +47,18 @@ public class StartupPreparation
         try
         {
             // 1. Aktuelles und folgende Semester anlegen, falls sie fehlen
-            List<Semester> upcoming = semesterService.getOrCreateUpcomingFromNow(SEMESTERS_TO_PREPARE);
+            List<Semester> upcoming = semesterService.getOrCreateUpcomingSemestersFromNow(SEMESTERS_TO_PREPARE);
 
             // 2. Fuer ALLE Semester (auch vergangene aus data.sql) fehlende Angebote anlegen
             List<Semester> allSemesters = semesterService.findAll();
-            int createdOfferings = 0;
+            int createdModuleOfferings = 0;
             for (Semester semester : allSemesters)
             {
-                createdOfferings += moduleOfferingService.ensureOfferings(semester);
+                createdModuleOfferings += moduleOfferingService.ensureOfferings(semester);
             }
 
             LOG.info("Startvorbereitung: {} Semester geprueft (vorbereitet bis {}), {} Modulangebote ergaenzt",
-                    allSemesters.size(), upcoming.get(upcoming.size() - 1).getLabel(), createdOfferings);
+                    allSemesters.size(), upcoming.get(upcoming.size() - 1).getSemesterLabel(), createdModuleOfferings);
         } catch (RuntimeException e)
         {
             // Die Anwendung soll trotzdem starten. Fehlende Semester/Angebote fallen dann beim
