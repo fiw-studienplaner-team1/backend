@@ -2,10 +2,9 @@ package htw.team1.studyPlanner.prerequisite.service;
 
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
+import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
 import htw.team1.studyPlanner.prerequisite.dto.PrerequisitePredecessorAndSuccessorResponseDTO;
 import htw.team1.studyPlanner.prerequisite.dto.PrerequisiteResponseDTO;
@@ -47,7 +46,7 @@ public class PrerequisiteService
 
 	private void requireModule(String moduleNumber) {
 		if (!moduleRepository.existsByModuleNumber(moduleNumber)) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Modul " + moduleNumber + " wurde nicht gefunden.");
+			throw new ResourceNotFoundException("Modul " + moduleNumber + " wurde nicht gefunden.");
 		}
 	}
 	

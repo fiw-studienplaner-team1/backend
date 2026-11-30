@@ -1,11 +1,8 @@
 package htw.team1.studyPlanner.module.entity;
 
-import java.util.List;
-
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enums.ModuleForm;
 import htw.team1.studyPlanner.enums.ModuleType;
-import htw.team1.studyPlanner.prerequisite.entity.Prerequisite;
 import jakarta.persistence.*;
 
 @Entity
@@ -43,15 +40,6 @@ public class StudyModule
 	@Enumerated(EnumType.STRING)
 	@Column(name = "module_form")
 	private ModuleForm moduleForm;
-	
-	
-	// Kanten, in denen dieses Modul der Nachfolger ist -> enthaelt seine Vorgaenger
-	@OneToMany(mappedBy="successorModule")
-	List<Prerequisite> predecessors;
-
-	// Kanten, in denen dieses Modul der Vorgaenger ist -> enthaelt seine Nachfolger
-	@OneToMany(mappedBy="predecessorModule")
-	List<Prerequisite> successors;
 
 	public StudyModule() {}
 

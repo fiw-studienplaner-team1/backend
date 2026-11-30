@@ -125,7 +125,7 @@ public class PrerequisiteControllerTest
 	}
 
 	@Test
-	void getAllSuccessorsOfModuleByModulNumber_withValidModuleNumberWithSuccessors_shouldReturnStatusOkAndList() throws Exception {
+	void getAllSuccessorsOfModuleByModuleNumber_withValidModuleNumberWithSuccessors_shouldReturnStatusOkAndList() throws Exception {
 		mockMvc.perform(get("/successors/B2"))
 		.andExpect(status().isOk())
 		.andExpect(jsonPath("$", hasSize(1)))
@@ -135,7 +135,7 @@ public class PrerequisiteControllerTest
 	}
 	
 	@Test
-	void getAllSuccessorsOfModuleByModulNumber_withValidModuleNumberWithOutSuccessors_shouldReturnStatusOkAndEmptyList() throws Exception {
+	void getAllSuccessorsOfModuleByModuleNumber_withValidModuleNumberWithOutSuccessors_shouldReturnStatusOkAndEmptyList() throws Exception {
 		mockMvc.perform(get("/successors/B1"))
 		.andExpect(status().isOk())
 		.andExpect(jsonPath("$", hasSize(0)));
@@ -149,7 +149,7 @@ public class PrerequisiteControllerTest
 	}
 
 	@Test
-	void getAllSuccessorsOfModuleByModulNumber_withNoValidModuleNumber_shouldReturnNotFound() throws Exception {
+	void getAllSuccessorsOfModuleByModuleNumber_withNoValidModuleNumber_shouldReturnNotFound() throws Exception {
 		mockMvc.perform(get("/successors/B999"))
 		.andExpect(status().isNotFound());
 	}
