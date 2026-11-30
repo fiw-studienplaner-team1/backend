@@ -2,7 +2,7 @@ package htw.team1.studyPlanner.enrollment.repository;
 
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
-import htw.team1.studyPlanner.module.entity.ModuleOffering;
+import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -12,6 +12,9 @@ import java.util.Optional;
 public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
     List<Enrollment> findBySemesterPlanId(Long semesterPlanId);
+
+    // Hat dieser Plan noch Belegungen? (Plan entfernen nur, wenn er leer ist)
+    boolean existsBySemesterPlanId(Long semesterPlanId);
 
     // Ist dieses Modulangebot schon in diesem Plan eingeplant?
     boolean existsBySemesterPlanIdAndModuleOfferingId(Long semesterPlanId, Long moduleOfferingId);

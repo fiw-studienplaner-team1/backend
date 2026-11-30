@@ -1,8 +1,7 @@
 package htw.team1.studyPlanner.semesterplan.controller;
 
-import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanFilledResponseDTO;
-import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanEmptyRequestDTO;
-import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanCreateResponseDTO;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanRequestDTO;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanResponseDTO;
 import htw.team1.studyPlanner.semesterplan.service.SemesterPlanService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,30 +21,53 @@ public class SemesterPlanController
 
     private final SemesterPlanService semesterPlanService;
 
-    public SemesterPlanController(SemesterPlanService semesterPlanService) {
+    public SemesterPlanController(SemesterPlanService semesterPlanService)
+    {
         this.semesterPlanService = semesterPlanService;
     }
 
-    //POST
+    // POST /semesterplans - legt einen leeren Semesterplan an ("Semester hinzufuegen")
+    // Body optional: ohne semesterId das Semester nach dem letzten Plan (bzw. das aktuelle),
+    // mit semesterId genau dieses Semester (z. B. eine Luecke wieder fuellen).
+    // 201 Created | 404 Semester unbekannt (nur mit semesterId) | 409 Plan existiert schon
     @PostMapping
-    public ResponseEntity<SemesterPlanCreateResponseDTO> createSemesterPlan(@RequestBody SemesterPlanEmptyRequestDTO request) {
-        LOG.info("Semesterplan fuer Semester {} wird angelegt", request.semesterId());
+    public ResponseEntity<SemesterPlanResponseDTO> createSemesterPlan(@RequestBody(required = false) SemesterPlanRequestDTO request)
+    {
+        LOG.info("Semesterplan wird angelegt (semesterId: {})",
+                request != null && request.semesterId() != null ? request.semesterId() : "naechstes Semester");
 
-        SemesterPlanCreateResponseDTO plan = this.semesterPlanService.createSemsterPlan(request);
+        SemesterPlanResponseDTO plan = this.semesterPlanService.createSemesterPlan(request);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(plan);
 
     }
-    // GET /semesterplans - laedt alle Semesterplaene der Test-Studentin mit ihren Modulen
-    @GetMapping
-    public ResponseEntity<List<SemesterPlanFilledResponseDTO>> getAllSemesterPlans() {
-        LOG.info("Alle Semesterplaene werden abgerufen");
 
-        List<SemesterPlanFilledResponseDTO> plans = this.semesterPlanService.getSemesterPlans();
+    // GET /semesterplans - laedt alle Semesterplaene der Test-Studentin mit ihren Modulen.
+    // Fehlende Semester zwischen erstem und letztem Plan kommen als Luecke (id null, modules leer).
+    // 200 OK (leere Liste, wenn es keine Plaene gibt)
+    @GetMapping
+    public ResponseEntity<List<SemesterPlanResponseDTO>> getUserSemesterPlans()
+    {
+        LOG.info("Alle Semesterplaene des Users werden abgerufen");
+
+        List<SemesterPlanResponseDTO> plans = this.semesterPlanService.getSemesterPlans();
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(plans);
+    }
+
+    // DELETE /semesterplans/{semesterPlanId} - entfernt einen leeren Semesterplan (letzter oder mittlerer)
+    // 204 No Content | 404 Plan unbekannt | 409 Plan enthaelt noch Module
+    @DeleteMapping("/{semesterPlanId}")
+    public ResponseEntity<Void> deleteSemesterPlan(@PathVariable Long semesterPlanId)
+    {
+        LOG.info("Semesterplan {} wird entfernt", semesterPlanId);
+
+        this.semesterPlanService.deleteSemesterPlan(semesterPlanId);
+        return ResponseEntity
+                .noContent()
+                .build();
     }
 }
