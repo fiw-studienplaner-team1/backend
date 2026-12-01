@@ -22,5 +22,4 @@ public interface SemesterPlanRepository extends JpaRepository<SemesterPlan, Long
     // Der zeitlich letzte Plan einer Studentin (fuer "Semester hinzufuegen": das Semester danach)
     @EntityGraph(attributePaths = "semester")
     Optional<SemesterPlan> findFirstByUserIdOrderBySemesterStartDateDesc(Long userId);
-    List<SemesterPlan> findByUserIdOrderBySemesterStartDateAsc(Long userId);
 }

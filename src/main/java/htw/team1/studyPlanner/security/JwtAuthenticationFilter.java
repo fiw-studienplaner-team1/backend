@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.Optional;
 
 // Prueft bei jedem Request den Token im Header "Authorization: Bearer <token>".
-// Ist er gueltig und der Account nicht archiviert, gilt der Request als angemeldet.
+// Ist er gueltig und der Account nicht archiviert, gilt der Request/User als angemeldet.
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 

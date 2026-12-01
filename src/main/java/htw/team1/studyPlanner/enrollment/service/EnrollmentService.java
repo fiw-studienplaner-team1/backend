@@ -45,8 +45,8 @@ public class EnrollmentService
     //Wenn ein Modul in einen Plan eingeplant wird, wird nicht geprueft, ob die ECTS- oder SWS-Grenze ueberschritten wird.
     // Die Entity hat targetEcts und targetWeeklyHours, aber diese werden nie geprueft.
 
-    // Schreibt ein Modul in einen Semesterplan ein (legt eine Belegung an)
-    public EnrollmentResponseDTO enrollToSemesterPlan(Long semesterPlanId, EnrollmentRequestDTO request)
+    // Schreibt ein Modul in einen Semesterplan der eingeloggten Userin ein (legt eine Belegung an)
+    public EnrollmentResponseDTO enrollToSemesterPlan(Long userId, Long semesterPlanId, EnrollmentRequestDTO request)
     {
 
         // 0. Request-Body mit moduleId vorhanden, sonst 400 Bad Request (wie beim Verschieben)
@@ -55,9 +55,8 @@ public class EnrollmentService
             throw new InvalidRequestException("moduleId fehlt im Request-Body.");
         }
 
-        // 1. Plan suchen, sonst 404
-        SemesterPlan semesterPlan = semesterPlanRepository.findById(semesterPlanId)
-                .orElseThrow(() -> new ResourceNotFoundException("Semesterplan " + semesterPlanId + " nicht gefunden."));
+        // 1. Plan der Userin suchen, sonst 404 (auch bei Plaenen anderer Userinnen)
+        SemesterPlan semesterPlan = findOwnPlanOrThrow(userId, semesterPlanId);
 
         // 2. Modul suchen, sonst 404
         StudyModule module = moduleRepository.findById(request.moduleId())
@@ -87,47 +86,48 @@ public class EnrollmentService
     // Das Frontend schickt nur den Semesterplan, in den das Modul geschoben wird (Ziel)
     // das passende Modulangebot fuer dasselbe Modul im Zielsemester wird automatisch gesucht
     // (siehe enrollToSemesterPlan, Schritt 3).
+    // Quell- und Zielplan muessen beide der eingeloggten Userin gehoeren, sonst 404.
 
-    public EnrollmentResponseDTO moveEnrollment(Long semesterPlanId, Long enrollmentId, MoveEnrollmentRequestDTO request)
+    public EnrollmentResponseDTO moveEnrollment(Long userId, Long semesterPlanId, Long enrollmentId, MoveEnrollmentRequestDTO request)
     {
-        //1. Request - Body vorhanden, sonst 400 (bad request)
+        // 1. Request - Body vorhanden, sonst 400 (bad request)
         if (request == null || request.targetSemesterPlanId() == null)
         {
             throw new InvalidRequestException("targetSemesterPlanId fehlt im Request-Body.");
         }
 
-        // 2. Belegung suchen, aber nur wenn sie zu diesem Semesterplan gehoert, sonst 404 (not found)
+        // 2. Quellplan muss der Userin gehoeren, sonst 404 (not found)
+        findOwnPlanOrThrow(userId, semesterPlanId);
+
+        // 3. Belegung suchen, aber nur wenn sie zu diesem Semesterplan gehoert, sonst 404 (not found)
         Enrollment enrollment = enrollmentRepository.findByIdAndSemesterPlanId(enrollmentId, semesterPlanId)
                 .orElseThrow(() -> new ResourceNotFoundException
                         ("Belegung " + enrollmentId + " in Semesterplan "
                                 + semesterPlanId + " nicht gefunden."));
 
-        // 3. Ziel-Semesterplan suchen, sonst 404 (not found)
+        // 4. Ziel-Semesterplan suchen, er muss ebenfalls der Userin gehoeren, sonst 404 (not found)
         Long targetSemesterPlanId = request.targetSemesterPlanId();
 
-        SemesterPlan targetPlan = semesterPlanRepository.findById(targetSemesterPlanId)
+        SemesterPlan targetPlan = semesterPlanRepository.findByIdAndUserId(targetSemesterPlanId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Der ausgewaehlte Semesterplan " + targetSemesterPlanId + " existiert nicht."));
         SemesterPlan sourcePlan = enrollment.getSemesterPlan();
 
-        // 4.Kein sinnvolles Verschieben
+        // 5. Kein sinnvolles Verschieben
         if (targetPlan.getId().equals(sourcePlan.getId()))
             throw new InvalidRequestException("Die Semesterplaene sind identisch.");
 
-        // TODO: sobald die User-Zuordnung feststeht (siehe TODO in SemesterPlan),
-        //  pruefen, ob targetPlan und sourcePlan zur selben Studentin gehoeren.
-
-        // 5. Modulangebot im Zielsemester suchen, sonst 409 (conflict)
+        // 6. Modulangebot im Zielsemester suchen, sonst 409 (conflict)
         StudyModule module = enrollment.getModuleOffering().getModule();
         ModuleOffering targetOffering = moduleOfferingService.findModuleOfferingOrThrow(module, targetPlan.getSemester());
 
-        // 6. Duplikat, dann 409 (conflict)
+        // 7. Duplikat, dann 409 (conflict)
         if (enrollmentRepository.existsBySemesterPlanIdAndModuleOfferingId(targetPlan.getId(), targetOffering.getId()))
         {
             throw new ConflictException("Modul '" + module.getName() + "' ist im "
                     + targetPlan.getSemester().getSemesterLabel() + " bereits eingeplant.");
         }
 
-        // 7. "Umhaengen"
+        // 8. "Umhaengen"
         // Die bestehende Enrollment-Zeile in der Tabelle wird nicht gelöscht
         // und neu angelegt, sondern bekommt andere Fremdschlüssel von
         // Semesterplan (fk_semester_plan_id) und Modulangebot (fk_module_offering_id).
@@ -153,13 +153,23 @@ public class EnrollmentService
         );
     }
 
-    // Belegung loeschen
-    public void deleteEnrollment(Long semesterPlanId, Long enrollmentId)
+    // Belegung loeschen (nur aus einem Plan der eingeloggten Userin)
+    public void deleteEnrollment(Long userId, Long semesterPlanId, Long enrollmentId)
     {
+        findOwnPlanOrThrow(userId, semesterPlanId);
+
         Enrollment enrollment = enrollmentRepository.findByIdAndSemesterPlanId(enrollmentId, semesterPlanId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Belegung " + enrollmentId + " in Semesterplan " + semesterPlanId + " nicht gefunden."));
         enrollmentRepository.delete(enrollment);
         LOG.info("Belegung {} aus Semesterplan {} geloescht", enrollmentId, semesterPlanId);
+    }
+
+    // Plan der Userin laden. Plaene anderer Userinnen werden wie nicht vorhandene behandelt (404),
+    // damit man nicht herausfinden kann, ob eine fremde Plan-ID existiert.
+    private SemesterPlan findOwnPlanOrThrow(Long userId, Long semesterPlanId)
+    {
+        return semesterPlanRepository.findByIdAndUserId(semesterPlanId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Semesterplan " + semesterPlanId + " nicht gefunden."));
     }
 }

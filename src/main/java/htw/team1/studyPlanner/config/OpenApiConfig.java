@@ -1,7 +1,10 @@
 package htw.team1.studyPlanner.config;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -19,6 +22,8 @@ import org.springframework.context.annotation.Configuration;
 public class OpenApiConfig
 {
 
+    private static final String BEARER_SCHEME = "bearerAuth";
+
     @Bean
     public OpenAPI studyPlannerOpenAPI()
     {
@@ -26,15 +31,13 @@ public class OpenApiConfig
                 .info(new Info()
                         .title("Studienplaner API")
                         .description("REST-API des Studienplaners. Jeder Endpunkt laesst sich hier ueber \"Try it out\" direkt ausprobieren.")
-                        .version("1.0"));
-
-        // TODO: Sobald Spring Security / Login eingebaut ist:
-        //  1. Sicherheitsschema hier ergaenzen (z. B. bei JWT: .addSecurityItem(...)
-        //     und .components(...addSecuritySchemes("bearerAuth", ...))).
-        //     Dann erscheint in Swagger UI der Button "Authorize", ueber den man
-        //     den Token eingibt und geschuetzte Endpunkte testen kann.
-        //  2. In der SecurityConfig die Swagger-Pfade freigeben:
-        //     "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**" -> permitAll()
-        //     sonst ist Swagger UI selbst hinter dem Login gesperrt.
+                        .version("1.0"))
+                // Login-Verfahren: JWT im Header "Authorization: Bearer <token>"
+                .addSecurityItem(new SecurityRequirement().addList(BEARER_SCHEME))
+                .components(new Components()
+                        .addSecuritySchemes(BEARER_SCHEME, new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")));
     }
 }
