@@ -6,5 +6,9 @@ public enum ModuleForm
     SL,
     PCÜ,
     PÜ,
-    PS
+    PS,
+    SL_PCÜ,
+    SL_PÜ,
+    PRAKTIKUM,
+    BA
 }
