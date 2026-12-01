@@ -25,34 +25,49 @@ import htw.team1.studyPlanner.module.entity.StudyModule;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
 import htw.team1.studyPlanner.prerequisite.entity.Prerequisite;
 import htw.team1.studyPlanner.prerequisite.repository.PrerequisiteRepository;
+import htw.team1.studyPlanner.security.JwtUtil;
+import htw.team1.studyPlanner.support.JwtTestSupport;
+import htw.team1.studyPlanner.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import tools.jackson.databind.json.JsonMapper;
+import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
 public class PrerequisiteControllerTest
 {
-	private final MockMvc mockMvc;
-	private final JsonMapper jsonMapper;
-	private final ModuleRepository moduleRepository; 
-	private final PrerequisiteRepository prerequisiteRepository;
+ private MockMvc mockMvc;
+ private final JsonMapper jsonMapper;
+ private final ModuleRepository moduleRepository;
+ private final PrerequisiteRepository prerequisiteRepository;
+ private final UserRepository userRepository;
+ private final JwtUtil jwtUtil;
+ private final WebApplicationContext context;
 	
 	@Autowired
 	private PrerequisiteControllerTest(
 			MockMvc mockMvc,
 			JsonMapper jsonMapper,
 			ModuleRepository moduleRepository,
-			PrerequisiteRepository prerequisiteRepository
+			PrerequisiteRepository prerequisiteRepository,
+			UserRepository userRepository,
+			JwtUtil jwtUtil,
+			WebApplicationContext context
 			) {
 		this.mockMvc = mockMvc;
 		this.jsonMapper = jsonMapper;
 		this.moduleRepository = moduleRepository;
 		this.prerequisiteRepository = prerequisiteRepository;
+		this.userRepository = userRepository;
+		this.jwtUtil = jwtUtil;
+		this.context = context;
 	}
 	
 	@BeforeEach
 	void setUp() {
+		var user = JwtTestSupport.createUser(userRepository);
+		mockMvc = JwtTestSupport.mockMvcAsUser(context, jwtUtil, user.getId());
 		prerequisiteRepository.deleteAllInBatch();
 		moduleRepository.deleteAllInBatch();
         testm1 = moduleRepository.save(createModule("TestmodulEins", "B1", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE, "T1"));

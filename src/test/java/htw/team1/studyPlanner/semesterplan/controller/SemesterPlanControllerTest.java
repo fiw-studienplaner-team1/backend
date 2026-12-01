@@ -8,10 +8,14 @@ import htw.team1.studyPlanner.module.entity.StudyModule;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
 import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
 import htw.team1.studyPlanner.moduleoffering.repository.ModuleOfferingRepository;
+import htw.team1.studyPlanner.security.JwtUtil;
 import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.semester.service.SemesterService;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
+import htw.team1.studyPlanner.support.JwtTestSupport;
+import htw.team1.studyPlanner.user.entity.User;
+import htw.team1.studyPlanner.user.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +25,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -32,9 +37,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class SemesterPlanControllerTest
 {
-
-    // Die feste Test-Studentin aus dem SemesterplanService
-    private static final Long TEST_STUDENT_ID = 1L;
 
     @Autowired
     private MockMvc mockMvc;
@@ -48,14 +50,25 @@ class SemesterPlanControllerTest
     private ModuleRepository moduleRepository;
     @Autowired
     private SemesterService semesterService;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private JwtUtil jwtUtil;
+    @Autowired
+    private WebApplicationContext context;
 
     private Semester winter;
     private Semester summer;
+    private User testUser;
+    private User otherUser;
 
     @BeforeEach
     void setUp()
     {
         cleanUp();
+        testUser = JwtTestSupport.createUser(userRepository);
+        otherUser = JwtTestSupport.createUser(userRepository);
+        mockMvc = JwtTestSupport.mockMvcAsUser(context, jwtUtil, testUser.getId());
         winter = semesterService.getOrCreate(Cycle.WISE, 2030);
         summer = semesterService.getOrCreate(Cycle.SOSE, 2030);
     }
@@ -78,7 +91,7 @@ class SemesterPlanControllerTest
     private SemesterPlan createPlan(Semester semester)
     {
         SemesterPlan plan = new SemesterPlan();
-        plan.setUserId(TEST_STUDENT_ID);
+        plan.setUser(testUser);
         plan.setSemester(semester);
         return semesterplanRepository.save(plan);
     }
@@ -218,6 +231,19 @@ class SemesterPlanControllerTest
     @Test
     void getPlans_WhenNoPlans_ShouldReturnEmptyList() throws Exception
     {
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void getPlans_ShouldNotReturnPlansOwnedByAnotherUser() throws Exception
+    {
+        SemesterPlan otherPlan = new SemesterPlan();
+        otherPlan.setUser(otherUser);
+        otherPlan.setSemester(winter);
+        semesterplanRepository.save(otherPlan);
+
         mockMvc.perform(get("/semesterplans"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
@@ -381,7 +407,7 @@ class SemesterPlanControllerTest
     void deletePlan_WhenPlanBelongsToOtherStudent_ShouldReturnNotFoundAndKeepPlan() throws Exception
     {
         SemesterPlan otherPlan = new SemesterPlan();
-        otherPlan.setUserId(2L);
+        otherPlan.setUser(otherUser);
         otherPlan.setSemester(winter);
         otherPlan = semesterplanRepository.save(otherPlan);
 

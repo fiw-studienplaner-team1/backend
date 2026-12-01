@@ -37,6 +37,14 @@ public class Student
     @Column(name = "fk_regulation_version_id")
     private Long regulationVersion;
 
+    protected Student() {}
+
+    public Student(User studentUser, Semester matriculationSemester)
+    {
+        this.studentUser = studentUser;
+        this.matriculationSemester = matriculationSemester;
+    }
+
     public Long getId()
     {
         return id;

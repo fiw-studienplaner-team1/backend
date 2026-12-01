@@ -15,22 +15,27 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
-public class SecurityConfig {
+public class SecurityConfig
+{
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter)
+    {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
-    // Zum Hashen und Pruefen der Passwoerter (BCrypt), wird spaeter in Registrierung und Login verwendet
+    // encoder wird gebraucht zum Hashen und Pruefen der Passwoerter (BCrypt), wird spaeter in Registrierung und Login verwendet
     @Bean
-    public PasswordEncoder passwordEncoder() {
+    public PasswordEncoder passwordEncoder()
+    {
         return new BCryptPasswordEncoder();
     }
 
+
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception
+    {
         return http
                 // CSRF ist bei einer zustandslosen API mit Token im Header nicht noetig
                 .csrf(AbstractHttpConfigurer::disable)
