@@ -6,7 +6,8 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
-public class User {
+public class User
+{
 
     // Primaerschluessel, wird von der Datenbank vergeben
     @Id
@@ -43,46 +44,56 @@ public class User {
 
     // Ein User wird nur mit E-Mail, Username und Passwort-Hash angelegt.
     // Der Registrierungszeitpunkt wird automatisch gesetzt.
-    public User(String emailAddress, String username, String password) {
+    public User(String emailAddress, String username, String password)
+    {
         this.emailAddress = emailAddress;
         this.username = username;
         this.password = password;
         this.createdAt = LocalDateTime.now();
     }
 
-    public Long getId() {
+    public Long getId()
+    {
         return id;
     }
 
-    public String getEmailAddress() {
+    public String getEmailAddress()
+    {
         return emailAddress;
     }
 
-    public String getUsername() {
+    public String getUsername()
+    {
         return username;
     }
 
-    public String getPassword() {
+    public String getPassword()
+    {
         return password;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public LocalDateTime getCreatedAt()
+    {
         return createdAt;
     }
 
-    public LocalDateTime getArchivedAt() {
+    public LocalDateTime getArchivedAt()
+    {
         return archivedAt;
     }
 
-    public void setArchivedAt(LocalDateTime archivedAt) {
+    public void setArchivedAt(LocalDateTime archivedAt)
+    {
         this.archivedAt = archivedAt;
     }
 
-    public LocalDateTime getLastLogin() {
+    public LocalDateTime getLastLogin()
+    {
         return lastLogin;
     }
 
-    public void setLastLogin(LocalDateTime lastLogin) {
+    public void setLastLogin(LocalDateTime lastLogin)
+    {
         this.lastLogin = lastLogin;
     }
 }

@@ -5,12 +5,16 @@ import htw.team1.studyPlanner.enums.ModuleType;
 import htw.team1.studyPlanner.module.entity.ModuleDescription;
 import htw.team1.studyPlanner.module.entity.StudyModule;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
+import htw.team1.studyPlanner.security.JwtUtil;
+import htw.team1.studyPlanner.support.JwtTestSupport;
+import htw.team1.studyPlanner.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -27,12 +31,20 @@ class ModuleControllerTest {
 
     @Autowired
     private ModuleRepository moduleRepository;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private JwtUtil jwtUtil;
+    @Autowired
+    private WebApplicationContext context;
 
     private Long module1Id;
     private Long module2Id;
 
     @BeforeEach
     void setUp() {
+        var user = JwtTestSupport.createUser(userRepository);
+        mockMvc = JwtTestSupport.mockMvcAsUser(context, jwtUtil, user.getId());
         moduleRepository.deleteAll();
         StudyModule m1 = createModule("Testmodul Eins", "B1", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE, "T1");
         m1.setGradable(true);

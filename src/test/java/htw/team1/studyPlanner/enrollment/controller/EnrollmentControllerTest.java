@@ -9,8 +9,12 @@ import htw.team1.studyPlanner.module.entity.StudyModule;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
 import htw.team1.studyPlanner.moduleoffering.repository.ModuleOfferingRepository;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
+import htw.team1.studyPlanner.security.JwtUtil;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
 import htw.team1.studyPlanner.semester.service.SemesterService;
+import htw.team1.studyPlanner.support.JwtTestSupport;
+import htw.team1.studyPlanner.user.entity.User;
+import htw.team1.studyPlanner.user.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +23,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -42,6 +47,12 @@ class EnrollmentControllerTest {
     private ModuleRepository moduleRepository;
     @Autowired
     private SemesterService semesterService;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private JwtUtil jwtUtil;
+    @Autowired
+    private WebApplicationContext context;
 
     //Neu: wird von mehreren Tests verwendet
     private StudyModule movableModule;
@@ -53,10 +64,17 @@ class EnrollmentControllerTest {
     private ModuleOffering summerOffering;
 
     private SemesterPlan planWithoutModuleOfferings;
+    private User testUser;
+
+    // Plan und Belegung einer anderen Userin (darf von testUser nicht erreichbar sein)
+    private SemesterPlan otherUsersPlan;
+    private Enrollment otherUsersEnrollment;
 
     @BeforeEach
     void setUp() {
         cleanUp();
+        testUser = JwtTestSupport.createUser(userRepository);
+        mockMvc = JwtTestSupport.mockMvcAsUser(context, jwtUtil, testUser.getId());
 
         Semester winter = semesterService.getOrCreate(Cycle.WISE, 2030);
         Semester summer = semesterService.getOrCreate(Cycle.SOSE, 2030);
@@ -72,19 +90,27 @@ class EnrollmentControllerTest {
 
         // Plan der Test-Studentin im WiSe
         winterPlan = new SemesterPlan();
-        winterPlan.setUserId(1L);
+        winterPlan.setUser(testUser);
         winterPlan.setSemester(winter);
         winterPlan = semesterPlanRepository.save(winterPlan);
 
         summerPlan = new SemesterPlan();
-        summerPlan.setUserId(1L);
+        summerPlan.setUser(testUser);
         summerPlan.setSemester(summer);
         summerPlan = semesterPlanRepository.save(summerPlan);
 
         planWithoutModuleOfferings = new SemesterPlan();
-        planWithoutModuleOfferings.setUserId(1L);
+        planWithoutModuleOfferings.setUser(testUser);
         planWithoutModuleOfferings.setSemester(emptySemester);
         planWithoutModuleOfferings = semesterPlanRepository.save(planWithoutModuleOfferings);
+
+        // Plan mit einer Belegung einer anderen Userin
+        User otherUser = JwtTestSupport.createUser(userRepository);
+        otherUsersPlan = new SemesterPlan();
+        otherUsersPlan.setUser(otherUser);
+        otherUsersPlan.setSemester(winter);
+        otherUsersPlan = semesterPlanRepository.save(otherUsersPlan);
+        otherUsersEnrollment = createEnrollment(otherUsersPlan, winterOffering);
     }
 
     @AfterEach
@@ -180,6 +206,14 @@ class EnrollmentControllerTest {
     }
 
     @Test
+    void enrollToSemesterPlan_WhenPlanBelongsToOtherUser_ShouldReturnNotFound() throws Exception {
+        mockMvc.perform(post("/semesterplans/" + otherUsersPlan.getId() + "/enrollments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"moduleId\": " + movableModule.getId() + "}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void enrollToSemesterPlan_WhenModuleIdMissingInBody_ShouldReturnBadRequest() throws Exception {
         mockMvc.perform(post(url()).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
     }
@@ -207,6 +241,28 @@ class EnrollmentControllerTest {
 
         // enrollmentId existiert, gehoert aber nicht zu summerPlan -> 404, nicht versehentlich verschoben
         mockMvc.perform(put(moveUrl(summerPlan.getId(), enrollment.getId())).contentType(MediaType.APPLICATION_JSON).content("{\"targetSemesterPlanId\": " + planWithoutModuleOfferings.getId() + "}")).andExpect(status().isNotFound());
+
+        assertThat(enrollmentRepository.findByIdAndSemesterPlanId(enrollment.getId(), winterPlan.getId())).isPresent();
+    }
+
+    @Test
+    void moveEnrollment_WhenEnrollmentBelongsToOtherUser_ShouldReturnNotFoundAndKeepEnrollment() throws Exception {
+        mockMvc.perform(put(moveUrl(otherUsersPlan.getId(), otherUsersEnrollment.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetSemesterPlanId\": " + summerPlan.getId() + "}"))
+                .andExpect(status().isNotFound());
+
+        assertThat(enrollmentRepository.findByIdAndSemesterPlanId(otherUsersEnrollment.getId(), otherUsersPlan.getId())).isPresent();
+    }
+
+    @Test
+    void moveEnrollment_WhenTargetPlanBelongsToOtherUser_ShouldReturnNotFoundAndKeepEnrollment() throws Exception {
+        Enrollment enrollment = createEnrollment(winterPlan, winterOffering);
+
+        mockMvc.perform(put(moveUrl(winterPlan.getId(), enrollment.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetSemesterPlanId\": " + otherUsersPlan.getId() + "}"))
+                .andExpect(status().isNotFound());
 
         assertThat(enrollmentRepository.findByIdAndSemesterPlanId(enrollment.getId(), winterPlan.getId())).isPresent();
     }
@@ -279,6 +335,14 @@ class EnrollmentControllerTest {
         // ... aber Modulangebot und Modul bestehen weiterhin (AK-Kriterium)
         assertThat(moduleOfferingRepository.findById(winterOffering.getId())).isPresent();
         assertThat(moduleRepository.findById(movableModule.getId())).isPresent();
+    }
+
+    @Test
+    void deleteEnrollment_WhenEnrollmentBelongsToOtherUser_ShouldReturnNotFoundAndKeepEnrollment() throws Exception {
+        mockMvc.perform(delete(deleteUrl(otherUsersPlan.getId(), otherUsersEnrollment.getId())))
+                .andExpect(status().isNotFound());
+
+        assertThat(enrollmentRepository.findById(otherUsersEnrollment.getId())).isPresent();
     }
 
     // "Nach dem Entfernen liefert GET /semesterplans den Semesterplan ohne das Modul." ===
