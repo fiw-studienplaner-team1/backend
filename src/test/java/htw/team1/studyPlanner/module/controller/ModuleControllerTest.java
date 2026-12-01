@@ -2,6 +2,7 @@ package htw.team1.studyPlanner.module.controller;
 
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enums.ModuleType;
+import htw.team1.studyPlanner.module.entity.ModuleDescription;
 import htw.team1.studyPlanner.module.entity.StudyModule;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,6 +75,52 @@ class ModuleControllerTest {
     @Test
     void getModuleById_WhenUnknown_ShouldReturnNotFound() throws Exception {
         mockMvc.perform(get("/modules/999"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getModuleById_ShouldNotContainDescription() throws Exception {
+        mockMvc.perform(get("/modules/" + module1Id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.moduleDescription").doesNotExist());
+    }
+
+    @Test
+    void getModuleByIdIncludeDescription_WhenExists_ShouldReturnModuleAndDescription() throws Exception {
+        StudyModule module = createModule("Testmodul Drei", "B3", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE);
+        ModuleDescription description = new ModuleDescription();
+        description.setLearningContent("Variablen und Datentypen\nObjektorientierung");
+        description.setTools("Java");
+        module.setModuleDescription(description);
+        Long moduleId = moduleRepository.save(module).getId();
+
+        mockMvc.perform(get("/modules/" + moduleId + "/details"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.module.name", is("Testmodul Drei")))
+                .andExpect(jsonPath("$.module.moduleNumber", is("B3")))
+                .andExpect(jsonPath("$.moduleDescription.learningContent", hasSize(2)))
+                .andExpect(jsonPath("$.moduleDescription.learningContent[0]", is("Variablen und Datentypen")))
+                .andExpect(jsonPath("$.moduleDescription.learningContent[1]", is("Objektorientierung")))
+                .andExpect(jsonPath("$.moduleDescription.tools", hasSize(1)))
+                .andExpect(jsonPath("$.moduleDescription.tools[0]", is("Java")))
+                .andExpect(jsonPath("$.moduleDescription.practice", hasSize(0)))
+                .andExpect(jsonPath("$.moduleDescription.methodCompetence", hasSize(0)));
+    }
+
+    @Test
+    void getModuleByIdIncludeDescription_WhenNoDescription_ShouldReturnEmptyLists() throws Exception {
+        mockMvc.perform(get("/modules/" + module2Id + "/details"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.module.name", is("Testmodul Zwei")))
+                .andExpect(jsonPath("$.moduleDescription.learningContent", hasSize(0)))
+                .andExpect(jsonPath("$.moduleDescription.tools", hasSize(0)))
+                .andExpect(jsonPath("$.moduleDescription.practice", hasSize(0)))
+                .andExpect(jsonPath("$.moduleDescription.methodCompetence", hasSize(0)));
+    }
+
+    @Test
+    void getModuleByIdIncludeDescription_WhenUnknown_ShouldReturnNotFound() throws Exception {
+        mockMvc.perform(get("/modules/999/details"))
                 .andExpect(status().isNotFound());
     }
 }

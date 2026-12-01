@@ -1,6 +1,7 @@
 package htw.team1.studyPlanner.module.service;
 
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
+import htw.team1.studyPlanner.module.dto.ModuleDetailResponseDTO;
 import htw.team1.studyPlanner.module.dto.ModuleRequestDTO;
 import htw.team1.studyPlanner.module.dto.ModuleResponseDTO;
 import htw.team1.studyPlanner.module.entity.StudyModule;
@@ -55,6 +56,13 @@ public class ModuleService
         return toResponse(studyModule);
     }
 
+    // Read - ein Modul mit Beschreibung (fuer die Moduldetailansicht)
+    public ModuleDetailResponseDTO findByIdIncludeDescription(Long id)
+    {
+        StudyModule studyModule = findModuleOrThrow(id);
+        return toResponseIncludingDescription(studyModule);
+    }
+
     // Read - Modul nicht gefunden: 404 Not Found
     private StudyModule findModuleOrThrow(Long id)
     {
@@ -74,7 +82,14 @@ public class ModuleService
                 studyModule.getModuleType(),
                 studyModule.getCycle(),
                 studyModule.getModuleForm(),
-                studyModule.getShortName(),
+                studyModule.getShortName()
+        );
+    }
+
+    public static ModuleDetailResponseDTO toResponseIncludingDescription(StudyModule studyModule)
+    {
+        return new ModuleDetailResponseDTO(
+                toResponse(studyModule),
                 ModuleDescriptionMapper.toDTO(studyModule.getModuleDescription())
         );
     }

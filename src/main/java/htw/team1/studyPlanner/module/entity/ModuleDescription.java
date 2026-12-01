@@ -6,16 +6,16 @@ import jakarta.persistence.Embeddable;
 @Embeddable
 public class ModuleDescription
 {
-    @Column(name = "learning_content", columnDefinition = "TEXT")
+    @Column(name = "learning_content", length = 2000)
     private String learningContent;
 
-    @Column(name = "tools", columnDefinition = "TEXT")
+    @Column(name = "tools", length = 2000)
     private String tools;
 
-    @Column(name = "practice", columnDefinition = "TEXT")
+    @Column(name = "practice", length = 2000)
     private String practice;
 
-    @Column(name = "method_competence", columnDefinition = "TEXT")
+    @Column(name = "method_competence", length = 2000)
     private String methodCompetence;
 
     public ModuleDescription() {}
