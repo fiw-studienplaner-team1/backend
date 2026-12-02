@@ -20,7 +20,7 @@ public class ExamAttempt {
 
     //Die Versuchsnummer
     @Column(name = "attempt_number")
-    private int attemptNumber;
+    private Integer attemptNumber;
 
     //zugehörige Belegung
     @ManyToOne
@@ -41,11 +41,11 @@ public class ExamAttempt {
         return id;
     }
 
-    public int getAttemptNumber() {
+    public Integer getAttemptNumber() {
         return attemptNumber;
     }
 
-    public void setAttemptNumber( int attemptNumber ) {
+    public void setAttemptNumber( Integer attemptNumber ) {
         this.attemptNumber = attemptNumber;
     }
     public Enrollment getEnrollment() {
