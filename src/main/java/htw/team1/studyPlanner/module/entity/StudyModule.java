@@ -23,6 +23,9 @@ public class StudyModule
 	@Column(name = "recommended_semester")
 	private Integer recommendedSemester;
 
+    @Column(name = "gradable", nullable = false)
+    private Boolean gradable;
+
 	@Column(name = "ects", nullable = false)
 	private Integer ects;
 
@@ -87,6 +90,10 @@ public class StudyModule
     {
         this.recommendedSemester = recommendedSemester;
     }
+
+    public Boolean getGradable() { return gradable; }
+
+    public void setGradable(Boolean gradable) { this.gradable = gradable; }
 
     public Integer getEcts()
     {
