@@ -3,6 +3,9 @@ INSERT INTO users (email_address, username, password, created_at) VALUES ('test@
 INSERT INTO students (fk_user_id, study_mode, matriculation_semester) VALUES ((SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), 'Vollzeit', (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2025)) ON CONFLICT DO NOTHING;
 INSERT INTO semester_plans (target_ects, target_weekly_hours, fk_user_id, fk_semester_id) VALUES (NULL, NULL, (SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
 
+-- Belegungen (Beispiel: Semesterplan 1)
+INSERT INTO enrollments (fk_semester_plan_id, fk_module_offering_id) VALUES ((SELECT id FROM semester_plans WHERE fk_user_id = (SELECT id FROM users WHERE email_address = 'test@studyplanner.de') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)), (SELECT id FROM module_offerings WHERE fk_module_id = (SELECT id FROM modules WHERE module_number = 'B12') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026))) ON CONFLICT DO NOTHING;
+
 /* TODO: Semester entstehen kuenftig ueber die App (config/StartupPreparation, SemesterService.getOrCreate).
    Diese Zeilen entfernen, sobald die Beispieldaten nicht mehr als Testdatenbank dienen. */
 INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2025, '2025-10-01', '2026-03-31');
@@ -416,9 +419,6 @@ UPDATE modules SET
                    methodological_competence = 'Erworbenes Fach- und Methodenwissen mit wissenschaftlichem Anspruch anwenden'
 WHERE module_number = 'B66';
 
-INSERT INTO semester_plans (target_ects, target_weekly_hours, fk_user_id, fk_semester_id) VALUES (NULL, NULL, 1, (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026));
-
-/* Modulangebote: WISE-Module im WiSe 2026/27, SOSE-Module im SoSe 2026 */
 /* TODO: Modulangebote soll es hier eigentlich nicht geben, sie entstehen ueber
    ModuleOfferingService.ensureOfferings (beim Start fuer alle Semester). Entfernen, sobald die
    Beispieldaten nicht mehr als Testdatenbank dienen. Zusaetzliche Angebote ergaenzt der Start automatisch. */
@@ -502,7 +502,3 @@ INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_mod
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35.1','NOTWENDIG');
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35.2','NOTWENDIG');
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B65','B66','NOTWENDIG');
-
--- Belegungen (Beispiel: Semesterplan 1)
-INSERT INTO enrollments (fk_semester_plan_id, fk_module_offering_id) VALUES ((SELECT id FROM semester_plans WHERE fk_user_id = (SELECT id FROM users WHERE email_address = 'test@studyplanner.de') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)), (SELECT id FROM module_offerings WHERE fk_module_id = (SELECT id FROM modules WHERE module_number = 'B12') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026))) ON CONFLICT DO NOTHING;
-INSERT INTO enrollments (fk_semester_plan_id, fk_module_offering_id) VALUES (1, (SELECT id FROM module_offerings WHERE fk_module_id = (SELECT id FROM modules WHERE module_number = 'B12') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)));
