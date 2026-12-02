@@ -195,6 +195,7 @@ class SemesterPlanControllerTest
         StudyModule module = new StudyModule();
         module.setName("Wahlpflicht");
         module.setModuleNumber("T-SPC1");
+        module.setShortName("T-SPC1");
         module.setEcts(5);
         module.setWeeklyHours(4);
         module.setCycle(Cycle.SONST);
@@ -229,6 +230,7 @@ class SemesterPlanControllerTest
         StudyModule module = new StudyModule();
         module.setName("Testmodul");
         module.setModuleNumber("D1");
+        module.setShortName("D1");
         module.setRecommendedSemester(1);
         module.setEcts(5);
         module.setWeeklyHours(4);
@@ -345,6 +347,7 @@ class SemesterPlanControllerTest
         StudyModule module = new StudyModule();
         module.setName("Testmodul");
         module.setModuleNumber("T-DEL1");
+        module.setShortName("T-DEL1");
         module.setEcts(5);
         module.setWeeklyHours(4);
         moduleRepository.save(module);

@@ -41,6 +41,16 @@ public class StudyModule
 	@Column(name = "module_form")
 	private ModuleForm moduleForm;
 
+    @Column(name = "short_name", nullable = false)
+    private String shortName;
+
+    // TODO Performance: moduleDescription liegt in derselben Tabelle und wird deshalb bei jedem
+    // findAll()/findById() mitgeladen, auch fuer GET /modules und GET /modules/{id}, die die
+    // Beschreibung gar nicht ausliefern. Aktuell unkritisch (wenige Module, max. 2000 Zeichen je Spalte).
+    // Falls das zum Problem wird: DTO-Projection ohne die Embedded-Spalten fuer diese Endpunkte einfuehren.
+    @Embedded
+    private ModuleDescription moduleDescription;
+
 	public StudyModule() {}
 
     public Long getId()
@@ -127,6 +137,15 @@ public class StudyModule
     {
         this.moduleForm = moduleForm;
     }
+
+    public String getShortName() { return shortName; }
+
+    public void setShortName(String shortName) {this.shortName = shortName; }
+
+    public ModuleDescription getModuleDescription() { return moduleDescription; }
+
+    public void setModuleDescription(ModuleDescription moduleDescription)  { this.moduleDescription = moduleDescription; }
+
 
     // Kein fester Turnus: SONST und null werden IMMER zusammen behandelt.
     // Solche Module (z. B. Wahlpflicht, AWE, Praktikum, Bachelorarbeit) werden in jedem Semester angeboten.

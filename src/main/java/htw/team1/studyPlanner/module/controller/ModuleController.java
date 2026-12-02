@@ -1,5 +1,6 @@
 package htw.team1.studyPlanner.module.controller;
 
+import htw.team1.studyPlanner.module.dto.ModuleDetailResponseDTO;
 import htw.team1.studyPlanner.module.dto.ModuleResponseDTO;
 import htw.team1.studyPlanner.module.service.ModuleService;
 import org.slf4j.Logger;
@@ -45,6 +46,18 @@ public class ModuleController
         LOG.info("Modul mit der id {} wird abgerufen", id);
 
         ModuleResponseDTO module = this.moduleService.findById(id);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(module);
+    }
+
+    //GET module by id including description (fuer die Moduldetailansicht)
+    @GetMapping("/{id}/details")
+    public ResponseEntity<ModuleDetailResponseDTO> getModuleByIdIncludingDescription(@PathVariable Long id)
+    {
+        LOG.info("Modul mit der id {} wird inklusive Beschreibung abgerufen", id);
+
+        ModuleDetailResponseDTO module = this.moduleService.findByIdIncludingDescription(id);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(module);

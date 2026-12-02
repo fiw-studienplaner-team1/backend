@@ -1,9 +1,11 @@
 package htw.team1.studyPlanner.module.service;
 
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
+import htw.team1.studyPlanner.module.dto.ModuleDetailResponseDTO;
 import htw.team1.studyPlanner.module.dto.ModuleRequestDTO;
 import htw.team1.studyPlanner.module.dto.ModuleResponseDTO;
 import htw.team1.studyPlanner.module.entity.StudyModule;
+import htw.team1.studyPlanner.module.mapper.ModuleDescriptionMapper;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
 import org.springframework.stereotype.Service;
 
@@ -32,6 +34,8 @@ public class ModuleService
         studyModule.setModuleType(request.moduleType());
         studyModule.setModuleNumber(request.moduleNumber());
         studyModule.setWeeklyHours(request.weeklyHours());
+        studyModule.setShortName(request.shortName());
+        studyModule.setModuleDescription(ModuleDescriptionMapper.toEntity(request.moduleDescription()));
 
         StudyModule saved = moduleRepository.save(studyModule);
         return toResponse(saved);
@@ -52,6 +56,13 @@ public class ModuleService
         return toResponse(studyModule);
     }
 
+    // Read - ein Modul mit Beschreibung (fuer die Moduldetailansicht)
+    public ModuleDetailResponseDTO findByIdIncludingDescription(Long id)
+    {
+        StudyModule studyModule = findModuleOrThrow(id);
+        return toResponseIncludingDescription(studyModule);
+    }
+
     // Read - Modul nicht gefunden: 404 Not Found
     private StudyModule findModuleOrThrow(Long id)
     {
@@ -59,7 +70,7 @@ public class ModuleService
                 .orElseThrow(() -> new ResourceNotFoundException("Modul " + id + " nicht gefunden."));
     }
 
-    public static ModuleResponseDTO toResponse(StudyModule studyModule)
+    private static ModuleResponseDTO toResponse(StudyModule studyModule)
     {
         return new ModuleResponseDTO(
                 studyModule.getId(),
@@ -70,7 +81,16 @@ public class ModuleService
                 studyModule.getWeeklyHours(),
                 studyModule.getModuleType(),
                 studyModule.getCycle(),
-                studyModule.getModuleForm()
+                studyModule.getModuleForm(),
+                studyModule.getShortName()
+        );
+    }
+
+    private static ModuleDetailResponseDTO toResponseIncludingDescription(StudyModule studyModule)
+    {
+        return new ModuleDetailResponseDTO(
+                toResponse(studyModule),
+                ModuleDescriptionMapper.toDTO(studyModule.getModuleDescription())
         );
     }
 }
