@@ -103,6 +103,7 @@ class EnrollmentControllerTest {
         StudyModule module = new StudyModule();
         module.setName(name);
         module.setModuleNumber(moduleNumber);
+        module.setShortName(moduleNumber);
         module.setRecommendedSemester(1);
         module.setEcts(5);
         module.setWeeklyHours(4);

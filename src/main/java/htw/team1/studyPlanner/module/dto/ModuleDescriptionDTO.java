@@ -5,6 +5,6 @@ import java.util.List;
 public record ModuleDescriptionDTO(
         List<String> learningContent,
         List<String> tools,
-        List<String> practice,
-        List<String> methodCompetence
+        List<String> practicalSkills,
+        List<String> methodologicalCompetence
 ) {}

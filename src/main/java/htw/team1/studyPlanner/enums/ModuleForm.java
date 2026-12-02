@@ -1,7 +1,7 @@
 package htw.team1.studyPlanner.enums;
 
 public enum ModuleForm
-    //TODO hier werden umlaute benutzt aber ich weiss nicht wie schlimm das ist
+    // Umlaute sind unkritisch: spring-boot-starter-parent setzt project.build.sourceEncoding auf UTF-8 (zusaetzlich Standard seit Java 18)
 {
     SL,
     PCÜ,

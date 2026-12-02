@@ -53,11 +53,11 @@ public class ModuleController
 
     //GET module by id including description (fuer die Moduldetailansicht)
     @GetMapping("/{id}/details")
-    public ResponseEntity<ModuleDetailResponseDTO> getModuleByIdIncludeDescription(@PathVariable Long id)
+    public ResponseEntity<ModuleDetailResponseDTO> getModuleByIdIncludingDescription(@PathVariable Long id)
     {
         LOG.info("Modul mit der id {} wird inklusive Beschreibung abgerufen", id);
 
-        ModuleDetailResponseDTO module = this.moduleService.findByIdIncludeDescription(id);
+        ModuleDetailResponseDTO module = this.moduleService.findByIdIncludingDescription(id);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(module);

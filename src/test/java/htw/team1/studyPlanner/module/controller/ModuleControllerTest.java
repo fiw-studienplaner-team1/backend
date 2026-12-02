@@ -34,13 +34,13 @@ class ModuleControllerTest {
     @BeforeEach
     void setUp() {
         moduleRepository.deleteAll();
-        StudyModule m1 = moduleRepository.save(createModule("Testmodul Eins", "B1", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE));
-        StudyModule m2 = moduleRepository.save(createModule("Testmodul Zwei", "B2", 2, 6, 2, ModuleType.WAHLPFLICHT, null));
+        StudyModule m1 = moduleRepository.save(createModule("Testmodul Eins", "B1", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE, "T1"));
+        StudyModule m2 = moduleRepository.save(createModule("Testmodul Zwei", "B2", 2, 6, 2, ModuleType.WAHLPFLICHT, null, "T2"));
         module1Id = m1.getId();
         module2Id = m2.getId();
     }
 
-    private StudyModule createModule(String name, String moduleNumber, int semester, int ects, int weeklyHours, ModuleType moduleType, Cycle cycle) {
+    private StudyModule createModule(String name, String moduleNumber, int semester, int ects, int weeklyHours, ModuleType moduleType, Cycle cycle, String shortName) {
         StudyModule module = new StudyModule();
         module.setName(name);
         module.setModuleNumber(moduleNumber);
@@ -49,6 +49,7 @@ class ModuleControllerTest {
         module.setWeeklyHours(weeklyHours);
         module.setModuleType(moduleType);
         module.setCycle(cycle);
+        module.setShortName(shortName);
         return module;
     }
 
@@ -65,6 +66,7 @@ class ModuleControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name", is("Testmodul Zwei")))
                 .andExpect(jsonPath("$.moduleNumber", is("B2")))
+                .andExpect(jsonPath("$.shortName", is("T2")))
                 .andExpect(jsonPath("$.recommendedSemester", is(2)))
                 .andExpect(jsonPath("$.ects", is(6)))
                 .andExpect(jsonPath("$.weeklyHours", is(2)))
@@ -86,8 +88,8 @@ class ModuleControllerTest {
     }
 
     @Test
-    void getModuleByIdIncludeDescription_WhenExists_ShouldReturnModuleAndDescription() throws Exception {
-        StudyModule module = createModule("Testmodul Drei", "B3", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE);
+    void getModuleByIdIncludingDescription_WhenExists_ShouldReturnModuleAndDescription() throws Exception {
+        StudyModule module = createModule("Testmodul Drei", "B3", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE, "T3");
         ModuleDescription description = new ModuleDescription();
         description.setLearningContent("Variablen und Datentypen\nObjektorientierung");
         description.setTools("Java");
@@ -98,28 +100,29 @@ class ModuleControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.module.name", is("Testmodul Drei")))
                 .andExpect(jsonPath("$.module.moduleNumber", is("B3")))
+                .andExpect(jsonPath("$.module.shortName", is("T3")))
                 .andExpect(jsonPath("$.moduleDescription.learningContent", hasSize(2)))
                 .andExpect(jsonPath("$.moduleDescription.learningContent[0]", is("Variablen und Datentypen")))
                 .andExpect(jsonPath("$.moduleDescription.learningContent[1]", is("Objektorientierung")))
                 .andExpect(jsonPath("$.moduleDescription.tools", hasSize(1)))
                 .andExpect(jsonPath("$.moduleDescription.tools[0]", is("Java")))
-                .andExpect(jsonPath("$.moduleDescription.practice", hasSize(0)))
-                .andExpect(jsonPath("$.moduleDescription.methodCompetence", hasSize(0)));
+                .andExpect(jsonPath("$.moduleDescription.practicalSkills", hasSize(0)))
+                .andExpect(jsonPath("$.moduleDescription.methodologicalCompetence", hasSize(0)));
     }
 
     @Test
-    void getModuleByIdIncludeDescription_WhenNoDescription_ShouldReturnEmptyLists() throws Exception {
+    void getModuleByIdIncludingDescription_WhenNoDescription_ShouldReturnEmptyLists() throws Exception {
         mockMvc.perform(get("/modules/" + module2Id + "/details"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.module.name", is("Testmodul Zwei")))
                 .andExpect(jsonPath("$.moduleDescription.learningContent", hasSize(0)))
                 .andExpect(jsonPath("$.moduleDescription.tools", hasSize(0)))
-                .andExpect(jsonPath("$.moduleDescription.practice", hasSize(0)))
-                .andExpect(jsonPath("$.moduleDescription.methodCompetence", hasSize(0)));
+                .andExpect(jsonPath("$.moduleDescription.practicalSkills", hasSize(0)))
+                .andExpect(jsonPath("$.moduleDescription.methodologicalCompetence", hasSize(0)));
     }
 
     @Test
-    void getModuleByIdIncludeDescription_WhenUnknown_ShouldReturnNotFound() throws Exception {
+    void getModuleByIdIncludingDescription_WhenUnknown_ShouldReturnNotFound() throws Exception {
         mockMvc.perform(get("/modules/999/details"))
                 .andExpect(status().isNotFound());
     }

@@ -69,6 +69,7 @@ class StartupPreparationTest
         StudyModule module = new StudyModule();
         module.setName("Wahlpflicht");
         module.setModuleNumber("T-SP1");
+        module.setShortName("T-SP1");
         module.setEcts(5);
         module.setWeeklyHours(4);
         module.setCycle(Cycle.SONST);

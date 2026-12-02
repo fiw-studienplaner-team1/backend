@@ -57,7 +57,7 @@ public class ModuleService
     }
 
     // Read - ein Modul mit Beschreibung (fuer die Moduldetailansicht)
-    public ModuleDetailResponseDTO findByIdIncludeDescription(Long id)
+    public ModuleDetailResponseDTO findByIdIncludingDescription(Long id)
     {
         StudyModule studyModule = findModuleOrThrow(id);
         return toResponseIncludingDescription(studyModule);
@@ -70,7 +70,7 @@ public class ModuleService
                 .orElseThrow(() -> new ResourceNotFoundException("Modul " + id + " nicht gefunden."));
     }
 
-    public static ModuleResponseDTO toResponse(StudyModule studyModule)
+    private static ModuleResponseDTO toResponse(StudyModule studyModule)
     {
         return new ModuleResponseDTO(
                 studyModule.getId(),
@@ -86,7 +86,7 @@ public class ModuleService
         );
     }
 
-    public static ModuleDetailResponseDTO toResponseIncludingDescription(StudyModule studyModule)
+    private static ModuleDetailResponseDTO toResponseIncludingDescription(StudyModule studyModule)
     {
         return new ModuleDetailResponseDTO(
                 toResponse(studyModule),

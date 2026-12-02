@@ -55,9 +55,9 @@ public class PrerequisiteControllerTest
 	void setUp() {
 		prerequisiteRepository.deleteAllInBatch();
 		moduleRepository.deleteAllInBatch();
-        testm1 = moduleRepository.save(createModule("TestmodulEins", "B1", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE));
-        testm2 = moduleRepository.save(createModule("TestmodulZwei", "B2", 2, 6, 2, ModuleType.WAHLPFLICHT, null));
-        testm3 = moduleRepository.save(createModule("TestmodulDrei", "B3", 2, 6, 2, ModuleType.WAHLPFLICHT, Cycle.SOSE));
+        testm1 = moduleRepository.save(createModule("TestmodulEins", "B1", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE, "T1"));
+        testm2 = moduleRepository.save(createModule("TestmodulZwei", "B2", 2, 6, 2, ModuleType.WAHLPFLICHT, null, "T2"));
+        testm3 = moduleRepository.save(createModule("TestmodulDrei", "B3", 2, 6, 2, ModuleType.WAHLPFLICHT, Cycle.SOSE, "T3"));
         // B1 setzt B2 (empfohlen) und B3 (notwendig) voraus
         prerequisiteRepository.save(createPrerequisite(testm1, testm2, PrerequisiteMode.EMPFOHLEN));
         prerequisiteRepository.save(createPrerequisite(testm1, testm3, PrerequisiteMode.NOTWENDIG));
@@ -67,7 +67,7 @@ public class PrerequisiteControllerTest
 	private StudyModule testm2;
 	private StudyModule testm3;
 	
-	private StudyModule createModule(String name, String moduleNumber, int semester, int ects, int weeklyHours, ModuleType moduleType, Cycle cycle) {
+	private StudyModule createModule(String name, String moduleNumber, int semester, int ects, int weeklyHours, ModuleType moduleType, Cycle cycle, String shortName) {
         StudyModule module = new StudyModule();
         module.setName(name);
         module.setModuleNumber(moduleNumber);
@@ -76,6 +76,7 @@ public class PrerequisiteControllerTest
         module.setWeeklyHours(weeklyHours);
         module.setModuleType(moduleType);
         module.setCycle(cycle);
+        module.setShortName(shortName);
         return module;
     }
 	

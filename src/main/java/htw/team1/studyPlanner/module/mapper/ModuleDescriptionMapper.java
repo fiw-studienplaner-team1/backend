@@ -22,8 +22,8 @@ public final class ModuleDescriptionMapper
         return new ModuleDescriptionDTO(
                 splitLines(description.getLearningContent()),
                 splitLines(description.getTools()),
-                splitLines(description.getPractice()),
-                splitLines(description.getMethodCompetence())
+                splitLines(description.getPracticalSkills()),
+                splitLines(description.getMethodologicalCompetence())
         );
     }
 
@@ -38,8 +38,8 @@ public final class ModuleDescriptionMapper
         ModuleDescription description = new ModuleDescription();
         description.setLearningContent(joinLines(dto.learningContent()));
         description.setTools(joinLines(dto.tools()));
-        description.setPractice(joinLines(dto.practice()));
-        description.setMethodCompetence(joinLines(dto.methodCompetence()));
+        description.setPracticalSkills(joinLines(dto.practicalSkills()));
+        description.setMethodologicalCompetence(joinLines(dto.methodologicalCompetence()));
         return description;
     }
 

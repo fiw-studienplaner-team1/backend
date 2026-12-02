@@ -18,8 +18,8 @@ class ModuleDescriptionMapperTest {
 
         assertTrue(dto.learningContent().isEmpty());
         assertTrue(dto.tools().isEmpty());
-        assertTrue(dto.practice().isEmpty());
-        assertTrue(dto.methodCompetence().isEmpty());
+        assertTrue(dto.practicalSkills().isEmpty());
+        assertTrue(dto.methodologicalCompetence().isEmpty());
     }
 
     @Test
@@ -47,14 +47,14 @@ class ModuleDescriptionMapperTest {
         ModuleDescription description = new ModuleDescription();
         description.setLearningContent("Variablen");
         description.setTools(null);
-        description.setPractice("   ");
+        description.setPracticalSkills("   ");
 
         ModuleDescriptionDTO dto = ModuleDescriptionMapper.toDTO(description);
 
         assertEquals(List.of("Variablen"), dto.learningContent());
         assertTrue(dto.tools().isEmpty());
-        assertTrue(dto.practice().isEmpty());
-        assertTrue(dto.methodCompetence().isEmpty());
+        assertTrue(dto.practicalSkills().isEmpty());
+        assertTrue(dto.methodologicalCompetence().isEmpty());
     }
 
     @Test
@@ -75,8 +75,8 @@ class ModuleDescriptionMapperTest {
 
         assertEquals("Variablen\nSchleifen", description.getLearningContent());
         assertEquals("Java", description.getTools());
-        assertNull(description.getPractice());
-        assertNull(description.getMethodCompetence());
+        assertNull(description.getPracticalSkills());
+        assertNull(description.getMethodologicalCompetence());
     }
 
     @Test

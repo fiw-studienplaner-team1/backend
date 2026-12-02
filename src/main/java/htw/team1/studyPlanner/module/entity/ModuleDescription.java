@@ -12,11 +12,11 @@ public class ModuleDescription
     @Column(name = "tools", length = 2000)
     private String tools;
 
-    @Column(name = "practice", length = 2000)
-    private String practice;
+    @Column(name = "practical_skills", length = 2000)
+    private String practicalSkills;
 
-    @Column(name = "method_competence", length = 2000)
-    private String methodCompetence;
+    @Column(name = "methodological_competence", length = 2000)
+    private String methodologicalCompetence;
 
     public ModuleDescription() {}
 
@@ -24,15 +24,15 @@ public class ModuleDescription
 
     public String getTools() { return tools; }
 
-    public String getPractice() { return practice; }
+    public String getPracticalSkills() { return practicalSkills; }
 
-    public String getMethodCompetence() { return methodCompetence; }
+    public String getMethodologicalCompetence() { return methodologicalCompetence; }
 
     public void setLearningContent(String learningContent) { this.learningContent = learningContent; }
 
     public void setTools(String tools) { this.tools = tools; }
 
-    public void setPractice(String practice) { this.practice = practice; }
+    public void setPracticalSkills(String practicalSkills) { this.practicalSkills = practicalSkills; }
 
-    public void setMethodCompetence(String methodCompetence) { this.methodCompetence = methodCompetence; }
+    public void setMethodologicalCompetence(String methodologicalCompetence) { this.methodologicalCompetence = methodologicalCompetence; }
 }
