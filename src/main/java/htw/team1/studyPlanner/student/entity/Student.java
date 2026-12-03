@@ -25,10 +25,6 @@ public class Student
     @Column(name = "study_mode")
     private String studyMode;
 
-    //ist string weil sie ja mit s... anfaengt
-    @Column(name = "matriculation_number", unique = true)
-    private String matriculationNumber;
-
     @ManyToOne
     @JoinColumn(name ="matriculation_semester", nullable = false)
     private Semester matriculationSemester;
@@ -68,16 +64,6 @@ public class Student
     public void setStudyMode(String studyMode)
     {
         this.studyMode = studyMode;
-    }
-
-    public String getMatriculationNumber()
-    {
-        return matriculationNumber;
-    }
-
-    public void setMatriculationNumber(String matriculationNumber)
-    {
-        this.matriculationNumber = matriculationNumber;
     }
 
     public Semester getMatriculationSemester()
