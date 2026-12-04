@@ -9,6 +9,7 @@ import java.util.Optional;
 
 public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, Long> {
 
+    List<ExamAttempt> findByEnrollmentSemesterPlanUserIdOrderByEnrollmentIdAscAttemptNumberAsc(Long userId);
     List<ExamAttempt> findByEnrollmentIdOrderByAttemptNumberAsc(Long enrollmentId);
 
     //Prüft vor dem Anlegen eines neuen Versuchs,

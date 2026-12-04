@@ -51,6 +51,7 @@ public class ExamAttempt {
     public Enrollment getEnrollment() {
         return enrollment;
     }
+    public void setEnrollment( Enrollment enrollment ) { this.enrollment = enrollment; }
 
     public BigDecimal getGrade() {
        return grade;
