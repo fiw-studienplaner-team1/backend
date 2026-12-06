@@ -1,18 +1,19 @@
-package htw.team1.studyPlanner.examattempt.service;
+package htw.team1.studyPlanner.examAttempt.service;
 
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
+import htw.team1.studyPlanner.enums.Grade;
 import htw.team1.studyPlanner.exception.InvalidRequestException;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
 import htw.team1.studyPlanner.enums.ExamStatus;
 import htw.team1.studyPlanner.enums.ModuleExamStatus;
-import htw.team1.studyPlanner.examattempt.dto.ExamAttemptRequestDTO;
-import htw.team1.studyPlanner.examattempt.dto.ExamAttemptResponseDTO;
-import htw.team1.studyPlanner.examattempt.dto.ExamAttemptUpdateDTO;
-import htw.team1.studyPlanner.examattempt.dto.ModuleAttemptsResponseDTO;
-import htw.team1.studyPlanner.examattempt.entity.ExamAttempt;
-import htw.team1.studyPlanner.examattempt.repository.ExamAttemptRepository;
+import htw.team1.studyPlanner.examAttempt.dto.ExamAttemptRequestDTO;
+import htw.team1.studyPlanner.examAttempt.dto.ExamAttemptResponseDTO;
+import htw.team1.studyPlanner.examAttempt.dto.ModuleExamOverviewDTO;
+import htw.team1.studyPlanner.examAttempt.entity.ExamAttempt;
+import htw.team1.studyPlanner.examAttempt.repository.ExamAttemptRepository;
 import htw.team1.studyPlanner.exception.ConflictException;
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
+import htw.team1.studyPlanner.module.entity.StudyModule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -42,41 +43,36 @@ public class ExamAttemptService {
     @Transactional(readOnly = true)
 
     //GET: laedt alle Belegungen der Test-Studentin mit vorhandenen Pruefungsversuchen
-    public List<ModuleAttemptsResponseDTO> getAllExamAttempts() {
-        List<ExamAttempt> allExamAttempts = examAttemptRepository.
-                findByEnrollmentSemesterPlanUserIdOrderByEnrollmentIdAscAttemptNumberAsc(TEST_STUDENT_ID);
+    public List<ModuleExamOverviewDTO> getExamAttemptsByModule() {
+        List<ExamAttempt> allExamAttempts = examAttemptRepository
+                .findByEnrollmentSemesterPlanUserIdOrderByEnrollmentIdAscAttemptNumberAsc(TEST_STUDENT_ID);
         if (allExamAttempts.isEmpty()) {
             return List.of();
         }
 
-        Map<Enrollment, List<ExamAttempt>> groupedByEnrollment = new LinkedHashMap<>();
+        Map<StudyModule, List<ExamAttempt>> groupedByModule = new LinkedHashMap<>();
         for (ExamAttempt examAttempt : allExamAttempts) {
-            groupedByEnrollment
-                    .computeIfAbsent(examAttempt.getEnrollment(), k -> new ArrayList())
+            StudyModule module = examAttempt.getEnrollment().getModuleOffering().getModule();
+            groupedByModule
+                    .computeIfAbsent(module, k -> new ArrayList<>())
                     .add(examAttempt);
         }
 
-        List<ModuleAttemptsResponseDTO> result = new ArrayList<>();
-        for (Map.Entry<Enrollment, List<ExamAttempt>> entry : groupedByEnrollment.entrySet()) {
+        List<ModuleExamOverviewDTO> result = new ArrayList<>();
+        for (Map.Entry<StudyModule, List<ExamAttempt>> entry : groupedByModule.entrySet()) {
             result.add(toModuleResponse(entry.getKey(), entry.getValue()));
         }
         return result;
     }
 
-    // 2. GET /enrollments/{enrollmentId}/exam-attempts - laedt alle Versuche einer einzelnen Belegung
-    @Transactional(readOnly = true)
-    public ModuleAttemptsResponseDTO getExamAttemptsForEnrollment(Long enrollmentId) {
-        Enrollment enrollment = findEnrollmentOfStudent(enrollmentId);
-        List<ExamAttempt> attempts = examAttemptRepository
-                .findByEnrollmentIdOrderByAttemptNumberAsc(enrollmentId);
-        return toModuleResponse(enrollment, attempts);
-    }
 
-    // 3. POST /enrollments/{enrollmentId}/exam-attempts - legt einen neuen Pruefungsversuch an
-    public ExamAttemptResponseDTO createExamAttempt(Long enrollmentId, ExamAttemptRequestDTO request) {
-        Enrollment enrollment = findEnrollmentOfStudent(enrollmentId);
+
+    // 3. POST
+    public ExamAttemptResponseDTO createExamAttempt(Long semesterPlanId, Long enrollmentId, ExamAttemptRequestDTO request) {
+        Enrollment enrollment = findEnrollmentOfStudent(semesterPlanId, enrollmentId);
+        Long moduleId = enrollment.getModuleOffering().getModule().getId();
         List<ExamAttempt> existingAttempts = examAttemptRepository
-                .findByEnrollmentIdOrderByAttemptNumberAsc(enrollmentId);
+                .findAllByUserIdAndModuleIdOrderByAttemptNumberAsc(TEST_STUDENT_ID, moduleId);
 
         // Regel 1: Wurde das Modul schon bestanden, darf kein weiterer Versuch angelegt werden
         boolean alreadyPassed = existingAttempts.stream()
@@ -86,23 +82,19 @@ public class ExamAttemptService {
         }
 
         // Regel 2: Maximale Versuchsanzahl nicht ueberschreiten
-        if (existingAttempts.size() >= MAX_ATTEMPTS) {
+        if (enrollment.getModuleOffering().getModule().isGradable() && existingAttempts.size() >= MAX_ATTEMPTS) {
             throw new ConflictException("Maximale Anzahl von " + MAX_ATTEMPTS + " Pruefungsversuchen erreicht.");
         }
 
         // Regel 3: Naechste Versuchsnummer muss lueckenlos fortlaufen (1, 2, 3, ...)
         int expectedAttemptNumber = existingAttempts.size() + 1;
-        if (request.attemptNumber() != expectedAttemptNumber) {
-            throw new InvalidRequestException(
-                    "Ungueltige Versuchsnummer: Erwartet wurde Versuch " + expectedAttemptNumber + ".");
-        }
 
         // Regel 4: Status aus Note und passed-Flag ableiten & gegen Modul-Benotung pruefen
         ExamStatus status = resolveAndValidateStatus(enrollment, request.grade(), request.passed());
 
         ExamAttempt attempt = new ExamAttempt();
         attempt.setEnrollment(enrollment);
-        attempt.setAttemptNumber(request.attemptNumber());
+        attempt.setAttemptNumber(expectedAttemptNumber);
         attempt.setGrade(request.grade());
         attempt.setStatus(status);
 
@@ -114,19 +106,18 @@ public class ExamAttemptService {
     }
 
     // 4. PUT /exam-attempts/{id} - aktualisiert Note & Status eines bestehenden Versuchs
-    public ExamAttemptResponseDTO updateExamAttempt(Long id, ExamAttemptUpdateDTO request) {
+    public ExamAttemptResponseDTO updateExamAttempt(Long id, ExamAttemptRequestDTO request) {
         ExamAttempt attempt = findAttemptOfStudent(id);
         Enrollment enrollment = attempt.getEnrollment();
 
         ExamStatus newStatus = resolveAndValidateStatus(enrollment, request.grade(), request.passed());
 
+        Long moduleId = enrollment.getModuleOffering().getModule().getId();
+        List<ExamAttempt> attempts = examAttemptRepository
+                .findAllByUserIdAndModuleIdOrderByAttemptNumberAsc(TEST_STUDENT_ID, moduleId);
+        validateAttemptSequence(attempts, id, newStatus);
         attempt.setGrade(request.grade());
         attempt.setStatus(newStatus);
-
-        // Alle Versuche der Belegung laden (mit dem geaenderten Status) und Reihenfolge pruefen
-        List<ExamAttempt> attempts = examAttemptRepository
-                .findByEnrollmentIdOrderByAttemptNumberAsc(enrollment.getId());
-        validateAttemptSequence(attempts);
 
         ExamAttempt saved = examAttemptRepository.save(attempt);
         LOG.info("Pruefungsversuch {} aktualisiert (Status: {})", saved.getId(), saved.getStatus());
@@ -137,14 +128,14 @@ public class ExamAttemptService {
     // 5. DELETE /exam-attempts/{id} - loescht Versuch und nummeriert verbleibende neu durch (1, 2, ...)
     public void deleteExamAttempt(Long id) {
         ExamAttempt attempt = findAttemptOfStudent(id);
-        Long enrollmentId = attempt.getEnrollment().getId();
+        Long moduleId = attempt.getEnrollment().getModuleOffering().getModule().getId();
 
         examAttemptRepository.delete(attempt);
         examAttemptRepository.flush();
 
-        // Verbleibende Versuche fortlaufend neu durchnummerieren
+        // Verbleibende Versuche fortlaufend pro Modul neu durchnummerieren
         List<ExamAttempt> remaining = examAttemptRepository
-                .findByEnrollmentIdOrderByAttemptNumberAsc(enrollmentId);
+                .findAllByUserIdAndModuleIdOrderByAttemptNumberAsc(TEST_STUDENT_ID, moduleId);
 
         int number = 1;
         for (ExamAttempt current : remaining) {
@@ -161,8 +152,8 @@ public class ExamAttemptService {
 
     // --- Hilfsmethoden ---
 
-    private Enrollment findEnrollmentOfStudent(Long enrollmentId) {
-        Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
+    private Enrollment findEnrollmentOfStudent(Long semesterPlanId, Long enrollmentId) {
+        Enrollment enrollment = enrollmentRepository.findByIdAndSemesterPlanId(enrollmentId, semesterPlanId)
                 .orElseThrow(() -> new ResourceNotFoundException("Belegung " + enrollmentId + " nicht gefunden."));
 
         if (!enrollment.getSemesterPlan().getUserId().equals(TEST_STUDENT_ID)) {
@@ -182,7 +173,7 @@ public class ExamAttemptService {
     }
 
     private ExamStatus resolveAndValidateStatus(Enrollment enrollment, BigDecimal grade, Boolean passed) {
-        boolean isGradable = Boolean.TRUE.equals(enrollment.getModuleOffering().getModule().getGradable());
+        boolean isGradable = enrollment.getModuleOffering().getModule().isGradable();
 
         // Unbenotetes Modul: Note muss null sein
         if (!isGradable && grade != null) {
@@ -191,37 +182,33 @@ public class ExamAttemptService {
 
         // Fall A: Note wurde angegeben -> Status automatisch aus Note ableiten (<= 4.0 bestanden, > 4.0 nicht bestanden)
         if (grade != null) {
-            if (grade.compareTo(BigDecimal.ONE) < 0 || grade.compareTo(new BigDecimal("5.0")) > 0) {
-                throw new InvalidRequestException("Die Note muss zwischen 1.0 und 5.0 liegen.");
-            }
-            boolean gradePassed = grade.compareTo(new BigDecimal("4.0")) <= 0;
+            Grade parsedGrade = Grade.fromValue(grade);
+            boolean gradePassed = parsedGrade.isPassed();
             if (passed != null && passed != gradePassed) {
                 throw new InvalidRequestException("Status 'passed' widerspricht der angegebenen Note.");
             }
             return gradePassed ? ExamStatus.BESTANDEN : ExamStatus.NICHT_BESTANDEN;
         }
 
-        // Fall B: Keine Note angegeben -> nach passed-Flag entscheiden
-        if (passed == null) {
-            return ExamStatus.BELEGT;
-        }
         if (isGradable) {
             throw new InvalidRequestException("Fuer ein benotetes abgeschlossenes Modul muss eine Note angegeben werden.");
+        }
+        if (passed == null) {
+            throw new InvalidRequestException("Bitte ein Ergebnis (passed) angeben");
         }
         return passed ? ExamStatus.BESTANDEN : ExamStatus.NICHT_BESTANDEN;
     }
 
-    private void validateAttemptSequence(List<ExamAttempt> attempts) {
-        attempts.sort(Comparator.comparingInt(ExamAttempt::getAttemptNumber));
+    private void validateAttemptSequence(List<ExamAttempt> attempts, Long updatedAttemptId, ExamStatus updatedStatus) {
         for (int i = 0; i < attempts.size(); i++) {
             ExamAttempt current = attempts.get(i);
-            boolean hasFollowingAttempts = i < attempts.size() - 1;
+            ExamStatus effectiveStatus = current.getId().equals(updatedAttemptId)
+                    ? updatedStatus
+                    : current.getStatus();
 
-            // Unmoegliche Reihenfolge: Ein frueherer Versuch steht auf BESTANDEN, obwohl danach noch Versuche folgen
-            if (current.getStatus() == ExamStatus.BESTANDEN && hasFollowingAttempts) {
+            if (effectiveStatus == ExamStatus.BESTANDEN && i < attempts.size() - 1) {
                 throw new InvalidRequestException(
-                        "Ungueltige Versuchsreihenfolge: Versuch " + current.getAttemptNumber()
-                                + " kann nicht bestanden sein, wenn danach noch weitere Versuche existieren.");
+                        "Ein bestandener Pruefungsversuch darf nicht vor weiteren Versuchen liegen.");
             }
         }
     }
@@ -230,7 +217,6 @@ public class ExamAttemptService {
         Boolean passed = switch (attempt.getStatus()) {
             case BESTANDEN -> true;
             case NICHT_BESTANDEN -> false;
-            default -> null;
         };
 
         return new ExamAttemptResponseDTO(
@@ -243,7 +229,7 @@ public class ExamAttemptService {
         );
     }
 
-    private ModuleAttemptsResponseDTO toModuleResponse(Enrollment enrollment, List<ExamAttempt> attempts) {
+    private ModuleExamOverviewDTO toModuleResponse(StudyModule module, List<ExamAttempt> attempts) {
         attempts.sort(Comparator.comparingInt(ExamAttempt::getAttemptNumber));
 
         List<ExamAttemptResponseDTO> attemptDtos = attempts.stream()
@@ -251,26 +237,25 @@ public class ExamAttemptService {
                 .toList();
 
         int usedAttempts = attempts.size();
-        int remainingAttempts = Math.max(0, MAX_ATTEMPTS - usedAttempts);
+        boolean isGradable = module.isGradable();
+        int remainingAttempts = isGradable ? Math.max(0, MAX_ATTEMPTS - usedAttempts) : 0;
 
         boolean passed = attempts.stream().anyMatch(a -> a.getStatus() == ExamStatus.BESTANDEN);
         ModuleExamStatus moduleExamStatus;
         if (passed) {
             moduleExamStatus = ModuleExamStatus.BESTANDEN;
-        } else if (remainingAttempts == 0) {
+        } else if (isGradable && remainingAttempts == 0) {
             moduleExamStatus = ModuleExamStatus.ENDGUELTIG_NICHT_BESTANDEN;
         } else {
-            moduleExamStatus = ModuleExamStatus.OFFEN;
+            moduleExamStatus = ModuleExamStatus.NOCH_NICHT_BESTANDEN;
         }
 
-        boolean critical = !passed && remainingAttempts == 1;
+        boolean critical = isGradable && !passed && remainingAttempts == 1;
 
-        var module = enrollment.getModuleOffering().getModule();
-        return new ModuleAttemptsResponseDTO(
-                enrollment.getId(),
+        return new ModuleExamOverviewDTO(
                 module.getModuleNumber(),
                 module.getName(),
-                module.getGradable(),
+                isGradable,
                 usedAttempts,
                 remainingAttempts,
                 moduleExamStatus,
