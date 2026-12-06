@@ -1,4 +1,4 @@
-package htw.team1.studyPlanner.examattempt.dto;
+package htw.team1.studyPlanner.examAttempt.dto;
 
 import htw.team1.studyPlanner.enums.ExamStatus;
 
