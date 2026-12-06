@@ -1,4 +1,4 @@
-package htw.team1.studyPlanner.examattempt.entity;
+package htw.team1.studyPlanner.examAttempt.entity;
 
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enums.ExamStatus;
@@ -31,32 +31,41 @@ public class ExamAttempt {
     private BigDecimal grade;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status")
+    @Column(name = "status", nullable = false)
     private ExamStatus status;
 
 
     public ExamAttempt() {}
 
-    public Long getId() {
+    public Long getId()
+    {
         return id;
     }
 
-    public Integer getAttemptNumber() {
+    public Integer getAttemptNumber()
+    {
         return attemptNumber;
     }
 
-    public void setAttemptNumber( Integer attemptNumber ) {
+    public void setAttemptNumber( Integer attemptNumber )
+    {
         this.attemptNumber = attemptNumber;
     }
-    public Enrollment getEnrollment() {
+    public Enrollment getEnrollment()
+    {
         return enrollment;
     }
-    public void setEnrollment( Enrollment enrollment ) { this.enrollment = enrollment; }
+    public void setEnrollment( Enrollment enrollment )
+    {
+        this.enrollment = enrollment;
+    }
 
-    public BigDecimal getGrade() {
+    public BigDecimal getGrade()
+    {
        return grade;
     }
-    public void setGrade( BigDecimal grade ) {
+    public void setGrade( BigDecimal grade )
+    {
         this.grade = grade;
     }
 
@@ -64,7 +73,8 @@ public class ExamAttempt {
         return status;
     }
 
-    public void setStatus( ExamStatus status ) {
+    public void setStatus( ExamStatus status )
+    {
         this.status = status;
     }
 }
