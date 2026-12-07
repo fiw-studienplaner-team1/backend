@@ -238,7 +238,7 @@ public class ExamAttemptService {
 
         int usedAttempts = attempts.size();
         boolean isGradable = module.isGradable();
-        int remainingAttempts = isGradable ? Math.max(0, MAX_ATTEMPTS - usedAttempts) : 0;
+        Integer remainingAttempts = isGradable ? Math.max(0, MAX_ATTEMPTS - usedAttempts) : null;
 
         boolean passed = attempts.stream().anyMatch(a -> a.getStatus() == ExamStatus.BESTANDEN);
         ModuleExamStatus moduleExamStatus;
