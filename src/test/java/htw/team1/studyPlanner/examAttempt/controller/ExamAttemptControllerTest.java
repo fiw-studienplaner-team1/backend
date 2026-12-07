@@ -626,6 +626,98 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                     .andExpect(jsonPath("$[0].critical", is(false)))
                     .andExpect(jsonPath("$[0].moduleExamStatus", is("NOCH_NICHT_BESTANDEN")));
         }
+
+        @Test
+        void createExamAttempt_WhenEarlierSemesterAddedLater_ShouldRenumberChronologically() throws Exception {
+            Enrollment soSeEnrollment = createEnrollmentForStudent(TEST_STUDENT_ID, "T-310", true);
+            StudyModule sharedModule = soSeEnrollment.getModuleOffering().getModule();
+
+            Semester winter = semesterService.getOrCreate(Cycle.WISE, 2030);
+            ModuleOffering wiSeOffering = new ModuleOffering();
+            wiSeOffering.setModule(sharedModule);
+            wiSeOffering.setSemester(winter);
+            moduleOfferingRepository.save(wiSeOffering);
+
+            SemesterPlan wiSePlan = new SemesterPlan();
+            wiSePlan.setUserId(TEST_STUDENT_ID);
+            wiSePlan.setSemester(winter);
+            semesterPlanRepository.save(wiSePlan);
+
+            Enrollment wiSeEnrollment = new Enrollment();
+            wiSeEnrollment.setSemesterPlan(wiSePlan);
+            wiSeEnrollment.setModuleOffering(wiSeOffering);
+            enrollmentRepository.save(wiSeEnrollment);
+
+            String wiSeUrl = "/semesterplans/" + wiSePlan.getId()
+                    + "/enrollments/" + wiSeEnrollment.getId() + "/exam-attempts";
+            String soSeUrl = "/semesterplans/" + soSeEnrollment.getSemesterPlan().getId()
+                    + "/enrollments/" + soSeEnrollment.getId() + "/exam-attempts";
+
+            // 1. Zuerst Versuch im spaeteren WiSe 2030 eintragen -> wird zunaechst Versuch #1
+            MvcResult wiSeResult = mockMvc.perform(post(wiSeUrl)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"grade\": 5.0, \"passed\": false}"))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.attemptNumber", is(1)))
+                    .andReturn();
+            Integer wiSeAttemptId = JsonPath.read(wiSeResult.getResponse().getContentAsString(), "$.id");
+
+            // 2. Danach Versuch im frueheren SoSe 2030 nachtragen -> bekommt Versuch #1, WiSe wird #2
+            MvcResult soSeResult = mockMvc.perform(post(soSeUrl)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"grade\": 5.0, \"passed\": false}"))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.attemptNumber", is(1)))
+                    .andReturn();
+            Integer soSeAttemptId = JsonPath.read(soSeResult.getResponse().getContentAsString(), "$.id");
+
+            mockMvc.perform(get("/exam-attempts/by-module"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].examAttempts", hasSize(2)))
+                    .andExpect(jsonPath("$[0].examAttempts[0].id", is(soSeAttemptId)))
+                    .andExpect(jsonPath("$[0].examAttempts[0].attemptNumber", is(1)))
+                    .andExpect(jsonPath("$[0].examAttempts[1].id", is(wiSeAttemptId)))
+                    .andExpect(jsonPath("$[0].examAttempts[1].attemptNumber", is(2)));
+        }
+
+        @Test
+        void createExamAttempt_WhenPassedAttemptAddedInEarlierSemesterBeforeLaterAttempt_ShouldReturnBadRequest() throws Exception {
+            Enrollment soSeEnrollment = createEnrollmentForStudent(TEST_STUDENT_ID, "T-311", true);
+            StudyModule sharedModule = soSeEnrollment.getModuleOffering().getModule();
+
+            Semester winter = semesterService.getOrCreate(Cycle.WISE, 2030);
+            ModuleOffering wiSeOffering = new ModuleOffering();
+            wiSeOffering.setModule(sharedModule);
+            wiSeOffering.setSemester(winter);
+            moduleOfferingRepository.save(wiSeOffering);
+
+            SemesterPlan wiSePlan = new SemesterPlan();
+            wiSePlan.setUserId(TEST_STUDENT_ID);
+            wiSePlan.setSemester(winter);
+            semesterPlanRepository.save(wiSePlan);
+
+            Enrollment wiSeEnrollment = new Enrollment();
+            wiSeEnrollment.setSemesterPlan(wiSePlan);
+            wiSeEnrollment.setModuleOffering(wiSeOffering);
+            enrollmentRepository.save(wiSeEnrollment);
+
+            String wiSeUrl = "/semesterplans/" + wiSePlan.getId()
+                    + "/enrollments/" + wiSeEnrollment.getId() + "/exam-attempts";
+            String soSeUrl = "/semesterplans/" + soSeEnrollment.getSemesterPlan().getId()
+                    + "/enrollments/" + soSeEnrollment.getId() + "/exam-attempts";
+
+            // 1. Zuerst nicht bestandenen Versuch im WiSe 2030 eintragen
+            mockMvc.perform(post(wiSeUrl)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"grade\": 5.0, \"passed\": false}"))
+                    .andExpect(status().isCreated());
+
+            // 2. Danach bestandenen Versuch im frueheren SoSe 2030 nachtragen -> 400 Bad Request
+            mockMvc.perform(post(soSeUrl)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"grade\": 2.0, \"passed\": true}"))
+                    .andExpect(status().isBadRequest());
+        }
     }
 
 
