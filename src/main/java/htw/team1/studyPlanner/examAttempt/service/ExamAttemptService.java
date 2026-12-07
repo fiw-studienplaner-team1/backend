@@ -72,7 +72,7 @@ public class ExamAttemptService {
         Enrollment enrollment = findEnrollmentOfStudent(semesterPlanId, enrollmentId);
         Long moduleId = enrollment.getModuleOffering().getModule().getId();
         List<ExamAttempt> existingAttempts = examAttemptRepository
-                .findAllByUserIdAndModuleIdOrderByAttemptNumberAsc(TEST_STUDENT_ID, moduleId);
+                .findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(TEST_STUDENT_ID, moduleId);
 
         // Regel 1: Wurde das Modul schon bestanden, darf kein weiterer Versuch angelegt werden
         boolean alreadyPassed = existingAttempts.stream()
@@ -81,24 +81,24 @@ public class ExamAttemptService {
             throw new ConflictException("Modul ist bereits bestanden. Es kann kein weiterer Versuch angelegt werden.");
         }
 
-        // Regel 2: Maximale Versuchsanzahl nicht ueberschreiten
+        // Regel 2: Maximale Versuchszahl nicht ueberschreiten
         if (enrollment.getModuleOffering().getModule().isGradable() && existingAttempts.size() >= MAX_ATTEMPTS) {
             throw new ConflictException("Maximale Anzahl von " + MAX_ATTEMPTS + " Pruefungsversuchen erreicht.");
         }
 
-        // Regel 3: Naechste Versuchsnummer muss lueckenlos fortlaufen (1, 2, 3, ...)
-        int expectedAttemptNumber = existingAttempts.size() + 1;
-
-        // Regel 4: Status aus Note und passed-Flag ableiten & gegen Modul-Benotung pruefen
+        // Regel 3: Status aus Note und passed-Flag ableiten & gegen Modul-Benotung pruefen
         ExamStatus status = resolveAndValidateStatus(enrollment, request.grade(), request.passed());
 
         ExamAttempt attempt = new ExamAttempt();
         attempt.setEnrollment(enrollment);
-        attempt.setAttemptNumber(expectedAttemptNumber);
+        attempt.setAttemptNumber(existingAttempts.size() + 1);
         attempt.setGrade(request.grade());
         attempt.setStatus(status);
 
-        ExamAttempt saved = examAttemptRepository.save(attempt);
+        ExamAttempt saved = examAttemptRepository.saveAndFlush(attempt);
+        List<ExamAttempt> renumberedAttempts = renumberAttempts(moduleId);
+        validateAttemptSequence(renumberedAttempts, saved.getId(), status);
+
         LOG.info("Pruefungsversuch {} (Versuch #{}) fuer Belegung {} angelegt",
                 saved.getId(), saved.getAttemptNumber(), enrollmentId);
 
@@ -114,7 +114,7 @@ public class ExamAttemptService {
 
         Long moduleId = enrollment.getModuleOffering().getModule().getId();
         List<ExamAttempt> attempts = examAttemptRepository
-                .findAllByUserIdAndModuleIdOrderByAttemptNumberAsc(TEST_STUDENT_ID, moduleId);
+                .findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(TEST_STUDENT_ID, moduleId);
         validateAttemptSequence(attempts, id, newStatus);
         attempt.setGrade(request.grade());
         attempt.setStatus(newStatus);
@@ -133,21 +133,24 @@ public class ExamAttemptService {
         examAttemptRepository.delete(attempt);
         examAttemptRepository.flush();
 
-        // Verbleibende Versuche fortlaufend pro Modul neu durchnummerieren
-        List<ExamAttempt> remaining = examAttemptRepository
-                .findAllByUserIdAndModuleIdOrderByAttemptNumberAsc(TEST_STUDENT_ID, moduleId);
+        List<ExamAttempt> remaining = renumberAttempts(moduleId);
+
+        LOG.info("Pruefungsversuch {} geloescht und {} verbleibende Versuche neu nummeriert",
+                id, remaining.size());
+    }
+
+    private List<ExamAttempt> renumberAttempts(Long moduleId) {
+        List<ExamAttempt> attempts = examAttemptRepository
+                .findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(TEST_STUDENT_ID, moduleId);
 
         int number = 1;
-        for (ExamAttempt current : remaining) {
-            if (current.getAttemptNumber() != number) {
+        for (ExamAttempt current : attempts) {
+            if (current.getAttemptNumber() == null || current.getAttemptNumber() != number) {
                 current.setAttemptNumber(number);
             }
             number++;
         }
-        examAttemptRepository.saveAll(remaining);
-
-        LOG.info("Pruefungsversuch {} geloescht und {} verbleibende Versuche neu nummeriert",
-                id, remaining.size());
+        return examAttemptRepository.saveAll(attempts);
     }
 
     // --- Hilfsmethoden ---

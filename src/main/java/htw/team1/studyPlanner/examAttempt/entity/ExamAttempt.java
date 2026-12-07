@@ -7,9 +7,7 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "exam_attempts"
-, uniqueConstraints =  @UniqueConstraint(columnNames = {"fk_enrollment_id", "attempt_number"})
-)
+@Table(name = "exam_attempts")
 
 public class ExamAttempt {
 

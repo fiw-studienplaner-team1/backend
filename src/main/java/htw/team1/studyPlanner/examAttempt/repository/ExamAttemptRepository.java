@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, Long> {
 
@@ -16,8 +15,8 @@ public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, Long> 
     @Query("SELECT ea FROM ExamAttempt ea " +
             "WHERE ea.enrollment.semesterPlan.userId = :userId " +
             "AND ea.enrollment.moduleOffering.module.id = :moduleId " +
-            "ORDER BY ea.attemptNumber ASC")
-    List<ExamAttempt> findAllByUserIdAndModuleIdOrderByAttemptNumberAsc(
+            "ORDER BY ea.enrollment.semesterPlan.semester.startDate ASC, ea.id ASC")
+    List<ExamAttempt> findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(
             @Param("userId") Long userId,
             @Param("moduleId") Long moduleId);
     boolean existsByEnrollmentId(Long enrollmentId);
