@@ -40,9 +40,6 @@ INSERT INTO modules (name, short_name, module_number, recommended_semester, ects
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Bachelorseminar und Abschlusskolloquium','BA.Sem&Kol','B65',6,3,'PFLICHT',0,'BA', true);
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, module_form, gradable) VALUES ('Bachelorseminar','BA.Sem','B65.1',6,0,1,'PS', false); -- TODO: bewertbar?
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Bachelorarbeit','BA','B66',6,12,'PFLICHT',0,'BA', true);
-/* TODO: Modulangebote soll es hier eigentlich nicht geben, sie entstehen ueber
-   ModuleOfferingService.ensureOfferings (beim Start fuer alle Semester). Entfernen, sobald die
-   Beispieldaten nicht mehr als Testdatenbank dienen. Zusaetzliche Angebote ergaenzt der Start automatisch. */
 
 /* Modulbeschreibungen nach StuPO 2024 (aufbereitet). Stichpunkte durch Zeilenumbrueche getrennt. */
 UPDATE modules SET
@@ -417,6 +414,9 @@ WHERE module_number = 'B66';
 INSERT INTO semester_plans (target_ects, target_weekly_hours, fk_user_id, fk_semester_id) VALUES (NULL, NULL, 1, (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026));
 
 /* Modulangebote: WISE-Module im WiSe 2026/27, SOSE-Module im SoSe 2026 */
+/* TODO: Modulangebote soll es hier eigentlich nicht geben, sie entstehen ueber
+   ModuleOfferingService.ensureOfferings (beim Start fuer alle Semester). Entfernen, sobald die
+   Beispieldaten nicht mehr als Testdatenbank dienen. Zusaetzliche Angebote ergaenzt der Start automatisch. */
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B11'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026));
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B12'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026));
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B13'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026));
