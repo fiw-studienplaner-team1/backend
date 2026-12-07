@@ -32,6 +32,7 @@ import java.math.BigDecimal;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -605,6 +606,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
             mockMvc.perform(delete("/exam-attempts/" + foreignAttempt.getId()))
                     .andExpect(status().isNotFound());
+        }
+
+        @Test
+        void getExamAttemptsByModule_WhenUngradedModuleHasFailedAttempt_ShouldReturnNullRemainingAttempts() throws Exception {
+            Enrollment enrollment = createEnrollmentForStudent(TEST_STUDENT_ID, "T-309", false);
+            String postUrl = "/semesterplans/" + enrollment.getSemesterPlan().getId()
+                    + "/enrollments/" + enrollment.getId() + "/exam-attempts";
+
+            mockMvc.perform(post(postUrl)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"passed\": false}"))
+                    .andExpect(status().isCreated());
+
+            mockMvc.perform(get("/exam-attempts/by-module"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].gradable", is(false)))
+                    .andExpect(jsonPath("$[0].remainingAttempts", is(nullValue())))
+                    .andExpect(jsonPath("$[0].critical", is(false)))
+                    .andExpect(jsonPath("$[0].moduleExamStatus", is("NOCH_NICHT_BESTANDEN")));
         }
     }
 
