@@ -12,7 +12,7 @@ import java.util.Optional;
 public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, Long> {
 
     List<ExamAttempt> findByEnrollmentSemesterPlanUserIdOrderByEnrollmentIdAscAttemptNumberAsc(Long userId);
-    List<ExamAttempt> findByEnrollmentIdOrderByAttemptNumberAsc(Long enrollmentId);
+
     @Query("SELECT ea FROM ExamAttempt ea " +
             "WHERE ea.enrollment.semesterPlan.userId = :userId " +
             "AND ea.enrollment.moduleOffering.module.id = :moduleId " +
@@ -22,15 +22,7 @@ public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, Long> 
             @Param("moduleId") Long moduleId);
     boolean existsByEnrollmentId(Long enrollmentId);
 
-    //Prüft vor dem Anlegen eines neuen Versuchs,
-    // ob diese Versuchsnummer für diese Belegung schon existiert
-    boolean existsByEnrollmentIdAndAttemptNumber(Long enrollmentId, Integer attemptNumber);
-
-    //Prüft z. B., ob eine Belegung schon einen Versuch mit einem bestimmten ExamStatus hat
-    boolean existsByEnrollmentIdAndStatus(Long enrollmentId, ExamStatus status);
-
-    long countByEnrollmentIdAndStatus(Long enrollmentId, ExamStatus status);
 
 
-    Optional<ExamAttempt> findByIdAndEnrollmentId(Long id, Long enrollmentId);
+
 }
