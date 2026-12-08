@@ -2,6 +2,8 @@ package htw.team1.studyPlanner.semesterplan.controller;
 
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanResponseDTO;
+import htw.team1.studyPlanner.enrollment.dto.ClearEnrollmentsResponseDTO;
+import htw.team1.studyPlanner.semesterplan.dto.LockSemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.service.SemesterPlanService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,4 +77,36 @@ public class SemesterPlanController
                 .noContent()
                 .build();
     }
+
+    // PUT /semesterplans/{semesterPlanId}/locked - sperrt oder entsperrt einen Semesterplan
+    // 200 OK | 404 Plan unbekannt | 400 Body fehlt/ungueltig
+    @PutMapping("/{semesterPlanId}/locked")
+    public ResponseEntity<SemesterPlanResponseDTO> setLocked(@PathVariable Long semesterPlanId,
+                                                             @RequestBody LockSemesterPlanRequestDTO request)
+    {
+        LOG.info("Sperrstatus von Semesterplan {} wird gesetzt: {}", semesterPlanId,
+                request != null ? request.locked() : null);
+
+        SemesterPlanResponseDTO plan = this.semesterPlanService.setLocked(semesterPlanId, request);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(plan);
+    }
+
+    // POST /semesterplans/clear-enrollments - entfernt in allen ungesperrten Plaenen der Studentin
+    // alle Belegungen ohne Pruefungsversuch. Gesperrte Plaene und Belegungen mit Pruefungsversuch
+    // bleiben unangetastet, geleerte Plaene bleiben als leere Plaene bestehen.
+    // 200 OK (auch wenn nichts zu entfernen war)
+    @PostMapping("/clear-enrollments")
+    public ResponseEntity<ClearEnrollmentsResponseDTO> clearEnrollments()
+    {
+        LOG.info("Alle ungeschuetzten Module aus ungesperrten Semesterplaenen werden entfernt");
+
+        ClearEnrollmentsResponseDTO result = this.semesterPlanService.clearEnrollments();
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(result);
+    }
+
+
 }

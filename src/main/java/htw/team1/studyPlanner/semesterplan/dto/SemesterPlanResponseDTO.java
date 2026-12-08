@@ -9,4 +9,5 @@ import java.util.List;
 // TODO: Im FE-Refinement anpassen: JSON-Feld modules -> enrollments (Eintraege sind Belegungen, id = Belegungs-ID),
 //  hier und im Frontend plan.modules (Interface Semesterplan). Nur gemeinsam aendern, sonst bricht die Planansicht.
 public record SemesterPlanResponseDTO(Long id, Long semesterId, String semesterLabel,
-                                      List<EnrollmentResponseDTO> modules) { }
+                                      List<EnrollmentResponseDTO> modules,
+                                      boolean locked) { }

@@ -4,6 +4,9 @@ import com.jayway.jsonpath.JsonPath;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
 import htw.team1.studyPlanner.enums.Cycle;
+import htw.team1.studyPlanner.enums.ExamStatus;
+import htw.team1.studyPlanner.examAttempt.entity.ExamAttempt;
+import htw.team1.studyPlanner.examAttempt.repository.ExamAttemptRepository; // NEU
 import htw.team1.studyPlanner.module.entity.StudyModule;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
 import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
@@ -56,6 +59,8 @@ class SemesterPlanControllerTest
     private JwtUtil jwtUtil;
     @Autowired
     private WebApplicationContext context;
+    @Autowired
+    private ExamAttemptRepository examAttemptRepository;
 
     private Semester winter;
     private Semester summer;
@@ -82,6 +87,7 @@ class SemesterPlanControllerTest
     // Reihenfolge wichtig: erst was auf andere Tabellen zeigt, dann das, worauf gezeigt wird
     private void cleanUp()
     {
+        examAttemptRepository.deleteAll();
         enrollmentRepository.deleteAll();
         semesterplanRepository.deleteAll();
         moduleOfferingRepository.deleteAll();
@@ -94,6 +100,46 @@ class SemesterPlanControllerTest
         plan.setUser(testUser);
         plan.setSemester(semester);
         return semesterplanRepository.save(plan);
+    }
+
+    // NEU (ganze Methode, Helfer fuer die Plan-leeren-Tests)
+    private StudyModule createModule(String name, String moduleNumber)
+    {
+        StudyModule module = new StudyModule();
+        module.setName(name);
+        module.setModuleNumber(moduleNumber);
+        module.setShortName(moduleNumber);
+        module.setEcts(5);
+        module.setWeeklyHours(4);
+        return moduleRepository.save(module);
+    }
+
+    // NEU (ganze Methode)
+    private ModuleOffering createOffering(StudyModule module, Semester semester)
+    {
+        ModuleOffering offering = new ModuleOffering();
+        offering.setModule(module);
+        offering.setSemester(semester);
+        return moduleOfferingRepository.save(offering);
+    }
+
+    // NEU (ganze Methode)
+    private Enrollment createEnrollment(SemesterPlan plan, ModuleOffering offering)
+    {
+        Enrollment enrollment = new Enrollment();
+        enrollment.setSemesterPlan(plan);
+        enrollment.setModuleOffering(offering);
+        return enrollmentRepository.save(enrollment);
+    }
+
+    // NEU (ganze Methode)
+    private void createExamAttempt(Enrollment enrollment)
+    {
+        ExamAttempt attempt = new ExamAttempt();
+        attempt.setEnrollment(enrollment);
+        attempt.setAttemptNumber(1);
+        attempt.setStatus(ExamStatus.BESTANDEN);
+        examAttemptRepository.save(attempt);
     }
 
     // ---------- Anlegen: POST /semesterplans ----------
@@ -423,4 +469,197 @@ class SemesterPlanControllerTest
         mockMvc.perform(delete("/semesterplans/abc"))
                 .andExpect(status().isBadRequest());
     }
-}
+
+
+    // ---------- Sperren/Entsperren: PUT /semesterplans/{id}/locked ----------
+
+    @Test
+    void setLocked_WhenPlanExists_ShouldLockPlanAndReturnIt() throws Exception
+    {
+        SemesterPlan plan = createPlan(winter);
+
+        mockMvc.perform(put("/semesterplans/" + plan.getId() + "/locked")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"locked\": true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", is(plan.getId().intValue())))
+                .andExpect(jsonPath("$.locked", is(true)));
+
+        assertThat(semesterplanRepository.findById(plan.getId()).orElseThrow().isLocked()).isTrue();
+    }
+
+    @Test
+    void setLocked_WhenPlanIsLocked_ShouldAllowUnlockingAgain() throws Exception
+    {
+        SemesterPlan plan = createPlan(winter);
+        plan.setLocked(true);
+        semesterplanRepository.save(plan);
+
+        mockMvc.perform(put("/semesterplans/" + plan.getId() + "/locked")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"locked\": false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.locked", is(false)));
+
+        assertThat(semesterplanRepository.findById(plan.getId()).orElseThrow().isLocked()).isFalse();
+    }
+
+    @Test
+    void setLocked_WhenPlanUnknown_ShouldReturnNotFound() throws Exception
+    {
+        mockMvc.perform(put("/semesterplans/999999/locked")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"locked\": true}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void setLocked_WhenPlanBelongsToOtherStudent_ShouldReturnNotFoundAndKeepUnlocked() throws Exception
+    {
+        SemesterPlan otherPlan = new SemesterPlan();
+        otherPlan.setUserId(2L);
+        otherPlan.setSemester(winter);
+        otherPlan = semesterplanRepository.save(otherPlan);
+
+        mockMvc.perform(put("/semesterplans/" + otherPlan.getId() + "/locked")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"locked\": true}"))
+                .andExpect(status().isNotFound());
+
+        assertThat(semesterplanRepository.findById(otherPlan.getId()).orElseThrow().isLocked()).isFalse();
+    }
+
+    @Test
+    void setLocked_WhenLockedMissingInBody_ShouldReturnBadRequest() throws Exception
+    {
+        SemesterPlan plan = createPlan(winter);
+
+        mockMvc.perform(put("/semesterplans/" + plan.getId() + "/locked")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void setLocked_WhenBodyMissing_ShouldReturnBadRequest() throws Exception
+    {
+        SemesterPlan plan = createPlan(winter);
+
+        mockMvc.perform(put("/semesterplans/" + plan.getId() + "/locked")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getPlans_WhenPlanIsLocked_ShouldReturnLockedTrue() throws Exception
+    {
+        SemesterPlan plan = createPlan(winter);
+        plan.setLocked(true);
+        semesterplanRepository.save(plan);
+
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].locked", is(true)));
+    }
+
+    @Test
+    void getPlans_WhenGap_ShouldReturnLockedFalse() throws Exception
+    {
+        // KORRIGIERT: WiSe 2030/31 und SoSe 2031 folgen direkt aufeinander, es gibt also keine
+        // Luecke dazwischen. Eine Luecke entsteht nur, wenn ein mittlerer Plan geloescht wird
+        // (siehe deletePlan_WhenMiddlePlanIsEmpty_ShouldShowGapInGet) - gleiches Muster hier.
+        createPlan(summer);
+        SemesterPlan winterPlan = createPlan(winter);
+        createPlan(semesterService.getOrCreate(Cycle.SOSE, 2031));
+
+        mockMvc.perform(delete("/semesterplans/" + winterPlan.getId()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].id", nullValue()))
+                .andExpect(jsonPath("$[1].locked", is(false)));
+    }
+
+    // ---------- Plan leeren: POST /semesterplans/clear-enrollments ----------
+
+    @Test
+    void clearEnrollments_WhenNoPlansExist_ShouldReturnZeroRemoved() throws Exception
+    {
+        mockMvc.perform(post("/semesterplans/clear-enrollments"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.removedCount", is(0)));
+    }
+
+    @Test
+    void clearEnrollments_WhenPlansAreEmpty_ShouldReturnZeroRemovedAndKeepPlans() throws Exception
+    {
+        createPlan(winter);
+        createPlan(summer);
+
+        mockMvc.perform(post("/semesterplans/clear-enrollments"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.removedCount", is(0)));
+
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    void clearEnrollments_WhenUnlockedPlanHasModulesWithoutExamAttempts_ShouldRemoveThemAndKeepPlan() throws Exception
+    {
+        StudyModule moduleA = createModule("Modul A", "T-CLR1");
+        StudyModule moduleB = createModule("Modul B", "T-CLR2");
+        ModuleOffering offeringA = createOffering(moduleA, winter);
+        ModuleOffering offeringB = createOffering(moduleB, winter);
+
+        SemesterPlan plan = createPlan(winter);
+        createEnrollment(plan, offeringA);
+        createEnrollment(plan, offeringB);
+
+        mockMvc.perform(post("/semesterplans/clear-enrollments"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.removedCount", is(2)));
+
+        assertThat(enrollmentRepository.findBySemesterPlanId(plan.getId())).isEmpty();
+        assertThat(semesterplanRepository.existsById(plan.getId())).isTrue();
+    }
+
+    @Test
+    void clearEnrollments_WhenEnrollmentHasExamAttempt_ShouldKeepIt() throws Exception
+    {
+        StudyModule moduleA = createModule("Modul mit Versuch", "T-CLR3");
+        StudyModule moduleB = createModule("Modul ohne Versuch", "T-CLR4");
+        ModuleOffering offeringA = createOffering(moduleA, winter);
+        ModuleOffering offeringB = createOffering(moduleB, winter);
+
+        SemesterPlan plan = createPlan(winter);
+        Enrollment protectedEnrollment = createEnrollment(plan, offeringA);
+        createExamAttempt(protectedEnrollment);
+        createEnrollment(plan, offeringB);
+
+        mockMvc.perform(post("/semesterplans/clear-enrollments"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.removedCount", is(1)));
+
+        assertThat(enrollmentRepository.findById(protectedEnrollment.getId())).isPresent();
+        assertThat(enrollmentRepository.findBySemesterPlanId(plan.getId())).hasSize(1);
+    }
+
+    @Test
+    void clearEnrollments_WhenPlanIsLocked_ShouldSkipItEntirely() throws Exception
+    {
+        StudyModule module = createModule("Modul im gesperrten Plan", "T-CLR5");
+        ModuleOffering offering = createOffering(module, winter);
+
+        SemesterPlan lockedPlan = createPlan(winter);
+        lockedPlan.setLocked(true);
+        semesterplanRepository.save(lockedPlan);
+        createEnrollment(lockedPlan, offering);
+
+        mockMvc.perform(post("/semesterplans/clear-enrollments"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.removedCount", is(0)));
+
+        assertThat(enrollmentRepository.findBySemesterPlanId(lockedPlan.getId())).hasSize(1);
+    }

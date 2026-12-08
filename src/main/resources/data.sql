@@ -422,6 +422,9 @@ UPDATE modules SET
                    methodological_competence = 'Erworbenes Fach- und Methodenwissen mit wissenschaftlichem Anspruch anwenden'
 WHERE module_number = 'B66';
 
+INSERT INTO semester_plans (target_ects, target_weekly_hours, fk_user_id, fk_semester_id, locked) VALUES (NULL, NULL, 1, (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026), FALSE);
+
+/* Modulangebote: WISE-Module im WiSe 2026/27, SOSE-Module im SoSe 2026 */
 /* TODO: Modulangebote soll es hier eigentlich nicht geben, sie entstehen ueber
    ModuleOfferingService.ensureOfferings (beim Start fuer alle Semester). Entfernen, sobald die
    Beispieldaten nicht mehr als Testdatenbank dienen. Zusaetzliche Angebote ergaenzt der Start automatisch. */
