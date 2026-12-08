@@ -23,6 +23,9 @@ public class StudyModule
 	@Column(name = "recommended_semester")
 	private Integer recommendedSemester;
 
+    @Column(name = "gradable", nullable = false)
+    private boolean gradable;
+
 	@Column(name = "ects", nullable = false)
 	private Integer ects;
 
@@ -88,6 +91,16 @@ public class StudyModule
         this.recommendedSemester = recommendedSemester;
     }
 
+    public boolean isGradable()
+    {
+        return gradable;
+    }
+
+    public void setGradable(boolean gradable)
+    {
+        this.gradable = gradable;
+    }
+
     public Integer getEcts()
     {
         return ects;
@@ -138,13 +151,25 @@ public class StudyModule
         this.moduleForm = moduleForm;
     }
 
-    public String getShortName() { return shortName; }
+    public String getShortName()
+    {
+        return shortName;
+    }
 
-    public void setShortName(String shortName) {this.shortName = shortName; }
+    public void setShortName(String shortName)
+    {
+        this.shortName = shortName;
+    }
 
-    public ModuleDescription getModuleDescription() { return moduleDescription; }
+    public ModuleDescription getModuleDescription()
+    {
+        return moduleDescription;
+    }
 
-    public void setModuleDescription(ModuleDescription moduleDescription)  { this.moduleDescription = moduleDescription; }
+    public void setModuleDescription(ModuleDescription moduleDescription)
+    {
+        this.moduleDescription = moduleDescription;
+    }
 
 
     // Kein fester Turnus: SONST und null werden IMMER zusammen behandelt.

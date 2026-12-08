@@ -3,43 +3,43 @@
 INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2025, '2025-10-01', '2026-03-31');
 INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('SOSE', 2026, '2026-04-01', '2026-09-30');
 INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2026, '2026-10-01', '2027-03-31');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Programmierung 1','Prog1','B11',1,6,'PFLICHT',6,'WISE','SL_PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Rechnerarchitektur/Betriebssysteme','RABS','B12',1,5,'PFLICHT',4,'WISE','SL_PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Grundlegende Konzepte der Informatik','GKI','B13',1,5,'PFLICHT',4,'WISE','SL');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('BWL 1: Grundlagen der BWL','BWL1','B14',1,5,'PFLICHT',4,'WISE','SL');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Mathematik 1','Mathe1','B15',1,5,'PFLICHT',4,'WISE','SL_PÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('1. Fremdsprache 1','Sprache1','B16',1,4,'WAHLPFLICHT',4,'WISE','PÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Programmierung 2','Prog2','B21',2,5,'PFLICHT',4,'SOSE','SL_PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Mathematik 2','Mathe2','B22',2,6,'PFLICHT',4,'SOSE','SL_PÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Software-Engineering 1','SWE1','B23',2,5,'PFLICHT',4,'SOSE','SL_PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Webtechnologien','WebTech','B24',2,5,'PFLICHT',4,'SOSE','SL_PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('BWL 2: Rechnungswesen','BWL2','B25',2,5,'PFLICHT',4,'SOSE','SL_PÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('1. Fremdsprache 2','Sprache2','B26',2,4,'PFLICHT',4,'SOSE','PÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Data-Science','DS','B31',3,5,'PFLICHT',4,'WISE','SL_PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Software-Engineering 2','SWE2','B32',3,5,'PFLICHT',4,'WISE','SL_PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Datenbanksysteme','DB','B33',3,5,'PFLICHT',4,'WISE','SL_PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Softwareentwicklungsprojekt','Projekt','B34',3,10,'WAHLPFLICHT',0,'WISE','PS');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form) VALUES ('Softwareentwicklungsprojekt','Projekt','B34.1',3,0,4,'WISE','PS');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form) VALUES ('Arbeitswelt IT','AWelt','B34.2',3,0,2,'WISE','PS');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle) VALUES ('Projektmanagement','PM','B35',3,5,'PFLICHT',0,'WISE');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form) VALUES ('Agiles Projektmanagement','Agile PM','B35.1',3,0,2,'WISE','PÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form) VALUES ('Konfliktmanagement und Mediation','Mediation','B35.2',3,0,2,'WISE','PÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Wahlpflichtmodul (Wirtschafts-)Informatik 1','WP1','B41',4,5,'WAHLPFLICHT',4,'SONST','PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Wissenschaftliches Schreiben','WiSchr','B42',4,5,'PFLICHT',2,'SOSE','PÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form) VALUES ('Fachpraktikum','Praktikum','B43',4,20,'WAHLPFLICHT',0,'PRAKTIKUM');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Human Computer Interaction','HCI','B51',5,5,'PFLICHT',4,'WISE','SL_PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Verteilte Systeme','VS','B52',5,5,'PFLICHT',4,'WISE','SL_PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Datenschutz und Datensicherheit','DaSchu','B53',5,5,'PFLICHT',4,'WISE','SL_PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Wahlpflichtmodul (Wirtschafts-)Informatik 2','WP2','B54',5,5,'WAHLPFLICHT',4,'SONST','PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Informatik und Gesellschaft','Info&Ges','B55',5,5,'PFLICHT',4,'WISE','SL');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Projekte in der Wirtschaft','PidW','B56',5,6,'WAHLPFLICHT',4,'WISE','PS');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('Modellierung von Informationssystemen','MvI','B61',6,5,'PFLICHT',4,'SOSE','SL_PCÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form) VALUES ('BWL 3: Berufspraxis IT-Wirtschaft','BWL3','B62',6,5,'PFLICHT',2,'SOSE','PÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form) VALUES ('AWE-Modul 1','AWE1','B63',6,2,'WAHLPFLICHT',2,'PÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form) VALUES ('AWE-Modul 2','AWE2','B64',6,2,'WAHLPFLICHT',2,'PÜ');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form) VALUES ('Bachelorseminar und Abschlusskolloquium','BA.Sem&Kol','B65',6,3,'PFLICHT',0,'BA');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, module_form) VALUES ('Bachelorseminar','BA.Sem','B65.1',6,0,1,'PS');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form) VALUES ('Bachelorarbeit','BA','B66',6,12,'PFLICHT',0,'BA');
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Programmierung 1','Prog1','B11',1,6,'PFLICHT',6,'WISE','SL_PCÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Rechnerarchitektur/Betriebssysteme','RABS','B12',1,5,'PFLICHT',4,'WISE','SL_PCÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Grundlegende Konzepte der Informatik','GKI','B13',1,5,'PFLICHT',4,'WISE','SL', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('BWL 1: Grundlagen der BWL','BWL1','B14',1,5,'PFLICHT',4,'WISE','SL', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Mathematik 1','Mathe1','B15',1,5,'PFLICHT',4,'WISE','SL_PÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('1. Fremdsprache 1','Sprache1','B16',1,4,'WAHLPFLICHT',4,'WISE','PÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Programmierung 2','Prog2','B21',2,5,'PFLICHT',4,'SOSE','SL_PCÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Mathematik 2','Mathe2','B22',2,6,'PFLICHT',4,'SOSE','SL_PÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Software-Engineering 1','SWE1','B23',2,5,'PFLICHT',4,'SOSE','SL_PCÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Webtechnologien','WebTech','B24',2,5,'PFLICHT',4,'SOSE','SL_PCÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('BWL 2: Rechnungswesen','BWL2','B25',2,5,'PFLICHT',4,'SOSE','SL_PÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('1. Fremdsprache 2','Sprache2','B26',2,4,'PFLICHT',4,'SOSE','PÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Data-Science','DS','B31',3,5,'PFLICHT',4,'WISE','SL_PCÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Software-Engineering 2','SWE2','B32',3,5,'PFLICHT',4,'WISE','SL_PCÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Datenbanksysteme','DB','B33',3,5,'PFLICHT',4,'WISE','SL_PCÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Softwareentwicklungsprojekt','Projekt','B34',3,10,'WAHLPFLICHT',0,'WISE','PS', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Softwareentwicklungsprojekt','Projekt','B34.1',3,0,4,'WISE','PS', false); -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Arbeitswelt IT','AWelt','B34.2',3,0,2,'WISE','PS', false);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, gradable) VALUES ('Projektmanagement','PM','B35',3,5,'PFLICHT',0,'WISE', false); -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Agiles Projektmanagement','Agile PM','B35.1',3,0,2,'WISE','PÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Konfliktmanagement und Mediation','Mediation','B35.2',3,0,2,'WISE','PÜ', false);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wahlpflichtmodul (Wirtschafts-)Informatik 1','WP1','B41',4,5,'WAHLPFLICHT',4,'SONST','PCÜ', false); -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wissenschaftliches Schreiben','WiSchr','B42',4,5,'PFLICHT',2,'SOSE','PÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Fachpraktikum','Praktikum','B43',4,20,'WAHLPFLICHT',0,'PRAKTIKUM', false);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Human Computer Interaction','HCI','B51',5,5,'PFLICHT',4,'WISE','SL_PCÜ', false); -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Verteilte Systeme','VS','B52',5,5,'PFLICHT',4,'WISE','SL_PCÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Datenschutz und Datensicherheit','DaSchu','B53',5,5,'PFLICHT',4,'WISE','SL_PCÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wahlpflichtmodul (Wirtschafts-)Informatik 2','WP2','B54',5,5,'WAHLPFLICHT',4,'SONST','PCÜ', false); -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Informatik und Gesellschaft','Info&Ges','B55',5,5,'PFLICHT',4,'WISE','SL', false); -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Projekte in der Wirtschaft','PidW','B56',5,6,'WAHLPFLICHT',4,'WISE','PS', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Modellierung von Informationssystemen','MvI','B61',6,5,'PFLICHT',4,'SOSE','SL_PCÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('BWL 3: Berufspraxis IT-Wirtschaft','BWL3','B62',6,5,'PFLICHT',2,'SOSE','PÜ', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('AWE-Modul 1','AWE1','B63',6,2,'WAHLPFLICHT',2,'PÜ', false);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('AWE-Modul 2','AWE2','B64',6,2,'WAHLPFLICHT',2,'PÜ', false);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Bachelorseminar und Abschlusskolloquium','BA.Sem&Kol','B65',6,3,'PFLICHT',0,'BA', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, module_form, gradable) VALUES ('Bachelorseminar','BA.Sem','B65.1',6,0,1,'PS', false); -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Bachelorarbeit','BA','B66',6,12,'PFLICHT',0,'BA', true);
 
 /* Modulbeschreibungen nach StuPO 2024 (aufbereitet). Stichpunkte durch Zeilenumbrueche getrennt. */
 UPDATE modules SET
@@ -496,5 +496,6 @@ INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_mod
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35.1','NOTWENDIG');
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35.2','NOTWENDIG');
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B65','B66','NOTWENDIG');
+
 -- Belegungen (Beispiel: Semesterplan 1)
 INSERT INTO enrollments (fk_semester_plan_id, fk_module_offering_id) VALUES (1, (SELECT id FROM module_offerings WHERE fk_module_id = (SELECT id FROM modules WHERE module_number = 'B12') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)));

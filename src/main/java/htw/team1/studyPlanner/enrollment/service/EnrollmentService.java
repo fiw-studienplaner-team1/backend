@@ -5,6 +5,7 @@ import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
 import htw.team1.studyPlanner.enrollment.dto.MoveEnrollmentRequestDTO;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
+import htw.team1.studyPlanner.examAttempt.repository.ExamAttemptRepository;
 import htw.team1.studyPlanner.exception.ConflictException;
 import htw.team1.studyPlanner.exception.InvalidRequestException;
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
@@ -29,16 +30,18 @@ public class EnrollmentService
     private final SemesterPlanRepository semesterPlanRepository;
     private final ModuleRepository moduleRepository;
     private final ModuleOfferingService moduleOfferingService;
+    private final ExamAttemptRepository examAttemptRepository;
 
     public EnrollmentService(EnrollmentRepository enrollmentRepository,
                              SemesterPlanRepository semesterPlanRepository,
                              ModuleRepository moduleRepository,
-                             ModuleOfferingService moduleOfferingService)
+                             ModuleOfferingService moduleOfferingService, ExamAttemptRepository examAttemptRepository)
     {
         this.enrollmentRepository = enrollmentRepository;
         this.semesterPlanRepository = semesterPlanRepository;
         this.moduleRepository = moduleRepository;
         this.moduleOfferingService = moduleOfferingService;
+        this.examAttemptRepository = examAttemptRepository;
     }
 
     //TODO: hat Keine ECTS/SWS-Validierung
@@ -101,6 +104,11 @@ public class EnrollmentService
                 .orElseThrow(() -> new ResourceNotFoundException
                         ("Belegung " + enrollmentId + " in Semesterplan "
                                 + semesterPlanId + " nicht gefunden."));
+        // 2b. Pruefungsversuche vorhanden -> Verschieben nicht erlaubt, sonst 409 (conflict)
+        if (examAttemptRepository.existsByEnrollmentId(enrollmentId)) {
+            throw new ConflictException(
+                    "Fuer dieses Modul sind bereits Pruefungsversuche eingetragen. Es kann nicht mehr verschoben werden.");
+        }
 
         // 3. Ziel-Semesterplan suchen, sonst 404 (not found)
         Long targetSemesterPlanId = request.targetSemesterPlanId();
@@ -159,7 +167,13 @@ public class EnrollmentService
         Enrollment enrollment = enrollmentRepository.findByIdAndSemesterPlanId(enrollmentId, semesterPlanId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Belegung " + enrollmentId + " in Semesterplan " + semesterPlanId + " nicht gefunden."));
+        if (examAttemptRepository.existsByEnrollmentId(enrollmentId)) {
+            throw new ConflictException("Belegung kann nicht geloescht werden, da bereits Pruefungsversuche existieren.");
+        }
+
         enrollmentRepository.delete(enrollment);
+
         LOG.info("Belegung {} aus Semesterplan {} geloescht", enrollmentId, semesterPlanId);
     }
+
 }
