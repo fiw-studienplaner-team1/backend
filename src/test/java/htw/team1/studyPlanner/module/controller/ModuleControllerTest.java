@@ -34,7 +34,9 @@ class ModuleControllerTest {
     @BeforeEach
     void setUp() {
         moduleRepository.deleteAll();
-        StudyModule m1 = moduleRepository.save(createModule("Testmodul Eins", "B1", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE, "T1"));
+        StudyModule m1 = createModule("Testmodul Eins", "B1", 1, 5, 4, ModuleType.PFLICHT, Cycle.WISE, "T1");
+        m1.setGradable(true);
+        m1 = moduleRepository.save(m1);
         StudyModule m2 = moduleRepository.save(createModule("Testmodul Zwei", "B2", 2, 6, 2, ModuleType.WAHLPFLICHT, null, "T2"));
         module1Id = m1.getId();
         module2Id = m2.getId();
@@ -72,6 +74,27 @@ class ModuleControllerTest {
                 .andExpect(jsonPath("$.weeklyHours", is(2)))
                 .andExpect(jsonPath("$.moduleType", is("WAHLPFLICHT")))
                 .andExpect(jsonPath("$.cycle").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    void getModuleById_WhenGradable_ShouldReturnGradableTrue() throws Exception {
+        mockMvc.perform(get("/modules/" + module1Id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gradable", is(true)));
+    }
+
+    @Test
+    void getModuleById_WhenNotGradable_ShouldReturnGradableFalse() throws Exception {
+        mockMvc.perform(get("/modules/" + module2Id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gradable", is(false)));
+    }
+
+    @Test
+    void getModuleByIdIncludingDescription_ShouldContainGradable() throws Exception {
+        mockMvc.perform(get("/modules/" + module1Id + "/details"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.module.gradable", is(true)));
     }
 
     @Test
