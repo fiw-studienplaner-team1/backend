@@ -2,6 +2,11 @@ package htw.team1.studyPlanner.prerequisite.service;
 
 import java.util.List;
 
+import htw.team1.studyPlanner.module.entity.StudyModule;
+import htw.team1.studyPlanner.prerequisite.dto.AllPrerequisitesOfModuleResponseDTO;
+import htw.team1.studyPlanner.prerequisite.dto.EctsPrerequisiteResponseDTO;
+import htw.team1.studyPlanner.prerequisite.entity.EctsPrerequisite;
+import htw.team1.studyPlanner.prerequisite.repository.EctsPrerequisiteRepository;
 import org.springframework.stereotype.Service;
 
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
@@ -16,11 +21,16 @@ public class PrerequisiteService
 {
 	private final PrerequisiteRepository prerequisiteRepository;
 	private final ModuleRepository moduleRepository;
+	private final EctsPrerequisiteRepository ectsPrerequisiteRepository;
 
-	public PrerequisiteService(PrerequisiteRepository prerequisiteRepository, ModuleRepository moduleRepository)
+	public PrerequisiteService(
+			PrerequisiteRepository prerequisiteRepository,
+			ModuleRepository moduleRepository,
+			EctsPrerequisiteRepository ectsPrerequisiteRepository)
 	{
 		this.prerequisiteRepository = prerequisiteRepository;
 		this.moduleRepository = moduleRepository;
+		this.ectsPrerequisiteRepository = ectsPrerequisiteRepository;
 	}
 	
 	public List<PrerequisiteResponseDTO> findAllPredecessors(String moduleNumber) {
@@ -42,6 +52,23 @@ public class PrerequisiteService
 		return prerequisiteRepository.findAll().stream()
 				.map(PrerequisiteService::prerequisiteToResponse)
 				.toList();
+	}
+
+	public AllPrerequisitesOfModuleResponseDTO findAllPrerequisitesOfModule(Long moduleId)
+	{
+		StudyModule studyModule = moduleRepository.findById(moduleId)
+				.orElseThrow(() -> new ResourceNotFoundException("Modul " + moduleId + " nicht gefunden."));
+
+		String moduleNumber = studyModule.getModuleNumber();
+		List<PrerequisiteResponseDTO> predecessorModules = findAllPredecessors(moduleNumber);
+		List<EctsPrerequisiteResponseDTO> ectsPrerequisites =
+				ectsPrerequisiteRepository
+						.findEctsPrerequisitesByStudyModule_ModuleNumber(moduleNumber)
+						.stream()
+						.map(PrerequisiteService::ectsPrerequisiteToResponse)
+						.toList();
+
+		return new AllPrerequisitesOfModuleResponseDTO(moduleId, moduleNumber, ectsPrerequisites,predecessorModules);
 	}
 
 	private void requireModule(String moduleNumber) {
@@ -76,5 +103,13 @@ public class PrerequisiteService
 				prerequisite.getSuccessorModule().getModuleNumber(),
 				prerequisite.getPrerequisiteMode()
 				);
+	}
+
+	public static EctsPrerequisiteResponseDTO ectsPrerequisiteToResponse(EctsPrerequisite ectsPrerequisite)
+	{
+		return new EctsPrerequisiteResponseDTO(
+				ectsPrerequisite.getMinimumEcts(),
+				ectsPrerequisite.getPrerequisiteMode()
+		);
 	}
 }

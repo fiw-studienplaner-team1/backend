@@ -6,8 +6,6 @@ import htw.team1.studyPlanner.prerequisite.entity.Prerequisite;
 
 import java.util.List;
 
-
-//TODO erweitern um nicht-Modul-Vorraussetzung-abfragen
 public interface PrerequisiteRepository extends JpaRepository<Prerequisite, Long>
 {
 	List<Prerequisite> findBySuccessorModule_ModuleNumber(String moduleNumber);
