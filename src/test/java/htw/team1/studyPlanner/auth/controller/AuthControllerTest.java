@@ -90,6 +90,17 @@ class AuthControllerTest
     }
 
     @Test
+    void register_WhenPasswordIsTooLong_ShouldReturnBadRequest() throws Exception
+    {
+        String tooLong = "a".repeat(65);
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody("long-" + java.util.UUID.randomUUID() + "@example.com",
+                                tooLong, tooLong)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void register_WhenRequiredFieldsAreMissing_ShouldReturnBadRequest() throws Exception
     {
         mockMvc.perform(post("/auth/register")
@@ -125,6 +136,35 @@ class AuthControllerTest
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerBody("anna@htw", "student123", "student123")))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void register_WhenEmailDiffersOnlyInCase_ShouldReturnConflict() throws Exception
+    {
+        String base = "case-" + java.util.UUID.randomUUID();
+
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody(base + "@example.com", "student123", "student123")))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody(base.toUpperCase() + "@EXAMPLE.COM", "student123", "student123")))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void login_WhenEmailHasDifferentCase_ShouldReturnToken() throws Exception
+    {
+        String base = "login-case-" + java.util.UUID.randomUUID();
+        userRepository.saveAndFlush(new User(base + "@example.com", "Studentin",
+                passwordEncoder.encode("student123")));
+
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + base.toUpperCase() + "@EXAMPLE.COM\",\"password\":\"student123\"}"))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -191,10 +231,46 @@ class AuthControllerTest
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void register_WhenYearIsAbsurd_ShouldReturnBadRequest() throws Exception
+    {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody("year-" + java.util.UUID.randomUUID() + "@example.com",
+                                "student123", "student123", "WISE", 99999)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void register_WhenSemesterIsInTheFuture_ShouldReturnBadRequest() throws Exception
+    {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody("future-" + java.util.UUID.randomUUID() + "@example.com",
+                                "student123", "student123", "WISE", java.time.Year.now().getValue() + 1)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void register_WhenCycleIsSonst_ShouldReturnBadRequest() throws Exception
+    {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody("sonst-" + java.util.UUID.randomUUID() + "@example.com",
+                                "student123", "student123", "SONST", 2020)))
+                .andExpect(status().isBadRequest());
+    }
+
     private static String registerBody(String email, String password, String repeatedPassword)
     {
-        return "{\"username\":\"Test Studentin\",\"matriculationCycle\":\"WISE\","
-                + "\"matriculationYear\":2032,\"email\":\"" + email + "\","
+        return registerBody(email, password, repeatedPassword, "WISE", 2020);
+    }
+
+    private static String registerBody(String email, String password, String repeatedPassword,
+                                       String cycle, int year)
+    {
+        return "{\"username\":\"Test Studentin\",\"matriculationCycle\":\"" + cycle + "\","
+                + "\"matriculationYear\":" + year + ",\"email\":\"" + email + "\","
                 + "\"password\":\"" + password + "\",\"passwordRepeat\":\"" + repeatedPassword + "\"}";
     }
 }

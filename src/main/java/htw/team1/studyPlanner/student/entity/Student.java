@@ -1,5 +1,6 @@
 package htw.team1.studyPlanner.student.entity;
 
+import htw.team1.studyPlanner.enums.StudyMode;
 import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.user.entity.User;
 import jakarta.persistence.*;
@@ -21,9 +22,9 @@ public class Student
     @JoinColumn(name = "fk_user_id")
     private User studentUser;
 
-    //TODO soll hierfuer ein enum angelegt werden? welche formen gibt es ausser voll und teilzeit?
+    @Enumerated(EnumType.STRING)
     @Column(name = "study_mode")
-    private String studyMode;
+    private StudyMode studyMode;
 
     @ManyToOne
     @JoinColumn(name ="matriculation_semester", nullable = false)
@@ -56,12 +57,12 @@ public class Student
         this.studentUser = studentUser;
     }
 
-    public String getStudyMode()
+    public StudyMode getStudyMode()
     {
         return studyMode;
     }
 
-    public void setStudyMode(String studyMode)
+    public void setStudyMode(StudyMode studyMode)
     {
         this.studyMode = studyMode;
     }
