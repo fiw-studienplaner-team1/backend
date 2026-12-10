@@ -1,6 +1,6 @@
 -- Test-Studentin (nur fuer die Entwicklung): Login test@studyplanner.de / Passwort test1234 (Passwort als BCrypt-Hash)
 INSERT INTO users (email_address, username, password, created_at) VALUES ('test@studyplanner.de', 'Test Studentin', '$2a$10$0nn4kRg3Agy3IAA2v3qTXuVNdRy8GAOX8DIeFQvXwFeO7xhItUfTe', NOW()) ON CONFLICT DO NOTHING;
-INSERT INTO students (fk_user_id, study_mode, matriculation_semester) VALUES ((SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), 'Vollzeit', (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2025)) ON CONFLICT DO NOTHING;
+INSERT INTO students (fk_user_id, study_mode, matriculation_semester) VALUES ((SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), 'VOLLZEIT', (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2025)) ON CONFLICT DO NOTHING;
 INSERT INTO semester_plans (target_ects, target_weekly_hours, fk_user_id, fk_semester_id) VALUES (NULL, NULL, (SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
 
 -- Belegungen (Beispiel: Semesterplan 1)
