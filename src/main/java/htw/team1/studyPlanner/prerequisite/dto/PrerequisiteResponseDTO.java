@@ -1,7 +1,7 @@
 package htw.team1.studyPlanner.prerequisite.dto;
 
 import htw.team1.studyPlanner.enums.PrerequisiteMode;
-import htw.team1.studyPlanner.enums.PrerequisiteStatus;
+import htw.team1.studyPlanner.enums.EnrollmentStatus;
 
 // Eine einzelne Modul-Voraussetzung, gesehen von dem Modul aus, das abgefragt wurde.
 public record PrerequisiteResponseDTO(
@@ -9,7 +9,7 @@ public record PrerequisiteResponseDTO(
         String moduleNumber,                // Die Nummer (zB B31) des Vorgaengers oder Nachfolgers
         PrerequisiteMode prerequisiteMode,  // NOTWENDIG oder EMPFOHLEN oder NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT
         String moduleName,
-        PrerequisiteStatus prerequisiteStatus,
+        EnrollmentStatus enrollmentStatus,
         boolean fulfilled
 )
 {
