@@ -275,7 +275,7 @@ public class ExamAttemptService {
         );
     }
 
-    private static boolean containsPassedAttempt(List<ExamAttempt> attempts) {
+    public static boolean containsPassedAttempt(List<ExamAttempt> attempts) {
         return attempts.stream()
                 .anyMatch(a -> a.getStatus() == ExamStatus.BESTANDEN);
     }

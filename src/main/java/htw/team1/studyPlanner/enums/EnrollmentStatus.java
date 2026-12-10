@@ -1,6 +1,6 @@
 package htw.team1.studyPlanner.enums;
 
-public enum PrerequisiteStatus
+public enum EnrollmentStatus
 {
     BESTANDEN,
     BELEGT,
