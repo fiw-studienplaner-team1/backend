@@ -82,7 +82,8 @@ public class ModuleService
                 studyModule.getModuleType(),
                 studyModule.getCycle(),
                 studyModule.getModuleForm(),
-                studyModule.getShortName()
+                studyModule.getShortName(),
+                studyModule.isGradable()
         );
     }
 
