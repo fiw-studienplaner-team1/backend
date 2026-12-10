@@ -32,21 +32,7 @@ public class PrerequisiteService
 		this.moduleRepository = moduleRepository;
 		this.ectsPrerequisiteRepository = ectsPrerequisiteRepository;
 	}
-	
-	public List<PrerequisiteResponseDTO> findAllPredecessors(String moduleNumber) {
-		requireModule(moduleNumber);
-		return prerequisiteRepository.findBySuccessorModule_ModuleNumber(moduleNumber).stream()
-				.map(PrerequisiteService::predecessorToResponse)
-				.toList();
-	}
-	
-	public List<PrerequisiteResponseDTO> findAllSuccessors(String moduleNumber) {
-		requireModule(moduleNumber);
-		return prerequisiteRepository.findByPredecessorModule_ModuleNumber(moduleNumber).stream()
-				.map(PrerequisiteService::successorToResponse)
-				.toList();
-	}
-	
+
 	public List<PrerequisitePredecessorAndSuccessorResponseDTO> findAllPrerequisites()
 	{
 		return prerequisiteRepository.findAll().stream()
@@ -60,7 +46,11 @@ public class PrerequisiteService
 				.orElseThrow(() -> new ResourceNotFoundException("Modul " + moduleId + " nicht gefunden."));
 
 		String moduleNumber = studyModule.getModuleNumber();
-		List<PrerequisiteResponseDTO> predecessorModules = findAllPredecessors(moduleNumber);
+		List<PrerequisiteResponseDTO> predecessorModules =
+				prerequisiteRepository.findBySuccessorModule_ModuleNumber(moduleNumber)
+						.stream()
+						.map(PrerequisiteService::predecessorToResponse)
+						.toList();
 		List<EctsPrerequisiteResponseDTO> ectsPrerequisites =
 				ectsPrerequisiteRepository
 						.findEctsPrerequisitesByStudyModule_ModuleNumber(moduleNumber)
@@ -71,28 +61,19 @@ public class PrerequisiteService
 		return new AllPrerequisitesOfModuleResponseDTO(moduleId, moduleNumber, ectsPrerequisites,predecessorModules);
 	}
 
-	private void requireModule(String moduleNumber) {
-		if (!moduleRepository.existsByModuleNumber(moduleNumber)) {
-			throw new ResourceNotFoundException("Modul " + moduleNumber + " wurde nicht gefunden.");
-		}
-	}
-	
 	public static PrerequisiteResponseDTO predecessorToResponse(Prerequisite prerequisite)
 	{
 		return new PrerequisiteResponseDTO(
 				prerequisite.getPredecessorModule().getId(),
 				prerequisite.getPredecessorModule().getModuleNumber(),
-				prerequisite.getPrerequisiteMode());
+				prerequisite.getPrerequisiteMode(),
+				prerequisite.getPredecessorModule().getName(),
+				null,     			// TODO: Status: Platzhalter, bis die Pruefung steht
+				false);   							// TODO: fulfilled: Platzhalter, bis die Pruefung steht
+
+
 	}
-	
-	public static PrerequisiteResponseDTO successorToResponse(Prerequisite prerequisite)
-	{
-		return new PrerequisiteResponseDTO(
-				prerequisite.getSuccessorModule().getId(),
-				prerequisite.getSuccessorModule().getModuleNumber(),
-				prerequisite.getPrerequisiteMode());
-	}
-	
+
 	public static PrerequisitePredecessorAndSuccessorResponseDTO prerequisiteToResponse(Prerequisite prerequisite)
 	{
 		return new PrerequisitePredecessorAndSuccessorResponseDTO(
