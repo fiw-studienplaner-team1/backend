@@ -9,6 +9,4 @@ import java.util.List;
 public interface PrerequisiteRepository extends JpaRepository<Prerequisite, Long>
 {
 	List<Prerequisite> findBySuccessorModule_ModuleNumber(String moduleNumber);
-
-	List<Prerequisite> findByPredecessorModule_ModuleNumber(String moduleNumber);
 }

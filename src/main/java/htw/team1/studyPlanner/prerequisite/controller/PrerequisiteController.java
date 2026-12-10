@@ -24,28 +24,6 @@ public class PrerequisiteController {
 		this.prerequisiteService = prerequisiteService;
 	}
 	
-	@GetMapping("/predecessors/{moduleNumber}")
-	public ResponseEntity<List<PrerequisiteResponseDTO>> getAllPredecessorsOfModuleByModuleNumber(@PathVariable String moduleNumber)
-	{
-		//TODO anpassen wenn erweitert um nicht-Modul-Vorraussetzungen
-        LOG.info("Vorausgesetzte Module der Modul-Nummer {} werden abgerufen", moduleNumber);
-		
-		//TODO anpassen wenn erweitert um nicht-Modul-Vorraussetzungen
-		List<PrerequisiteResponseDTO> predecessors = this.prerequisiteService.findAllPredecessors(moduleNumber);
-		return ResponseEntity.status(HttpStatus.OK)
-				.body(predecessors);
-	}
-	
-	@GetMapping("/successors/{moduleNumber}")
-	public ResponseEntity<List<PrerequisiteResponseDTO>> getAllSuccessorsOfModuleByModuleNumber(@PathVariable String moduleNumber)
-	{
-        LOG.info("Module, die Modul-Nummer {} als Voraussetzung haben, werden abgerufen", moduleNumber);
-
-		List<PrerequisiteResponseDTO> successors = this.prerequisiteService.findAllSuccessors(moduleNumber);
-		return ResponseEntity.status(HttpStatus.OK)
-				.body(successors);
-	}
-	
 	@GetMapping("/prerequisites")
 	public ResponseEntity<List<PrerequisitePredecessorAndSuccessorResponseDTO>> getAllPrerequisites()
 	{
