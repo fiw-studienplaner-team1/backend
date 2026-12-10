@@ -75,8 +75,7 @@ public class ExamAttemptService {
                 .findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(TEST_STUDENT_ID, moduleId);
 
         // Regel 1: Wurde das Modul schon bestanden, darf kein weiterer Versuch angelegt werden
-        boolean alreadyPassed = existingAttempts.stream()
-                .anyMatch(a -> a.getStatus() == ExamStatus.BESTANDEN);
+        boolean alreadyPassed = containsPassedAttempt(existingAttempts);
         if (alreadyPassed) {
             throw new ConflictException("Modul ist bereits bestanden. Es kann kein weiterer Versuch angelegt werden.");
         }
@@ -137,6 +136,15 @@ public class ExamAttemptService {
 
         LOG.info("Pruefungsversuch {} geloescht und {} verbleibende Versuche neu nummeriert",
                 id, remaining.size());
+    }
+
+    // Hat die Studentin dieses Modul bestanden? (egal in welcher Belegung)
+    @Transactional(readOnly = true)
+    public boolean isModulePassed(Long moduleId) {
+        List<ExamAttempt> attempts = examAttemptRepository
+                .findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(TEST_STUDENT_ID, moduleId);
+
+        return containsPassedAttempt(attempts);
     }
 
     private List<ExamAttempt> renumberAttempts(Long moduleId) {
@@ -243,7 +251,7 @@ public class ExamAttemptService {
         boolean isGradable = module.isGradable();
         Integer remainingAttempts = isGradable ? Math.max(0, MAX_ATTEMPTS - usedAttempts) : null;
 
-        boolean passed = attempts.stream().anyMatch(a -> a.getStatus() == ExamStatus.BESTANDEN);
+        boolean passed = containsPassedAttempt(attempts);
         ModuleExamStatus moduleExamStatus;
         if (passed) {
             moduleExamStatus = ModuleExamStatus.BESTANDEN;
@@ -265,6 +273,11 @@ public class ExamAttemptService {
                 critical,
                 attemptDtos
         );
+    }
+
+    private static boolean containsPassedAttempt(List<ExamAttempt> attempts) {
+        return attempts.stream()
+                .anyMatch(a -> a.getStatus() == ExamStatus.BESTANDEN);
     }
 
 
