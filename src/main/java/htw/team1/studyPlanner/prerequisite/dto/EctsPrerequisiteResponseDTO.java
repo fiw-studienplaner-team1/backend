@@ -6,6 +6,8 @@ import htw.team1.studyPlanner.enums.PrerequisiteMode;
 // Kein Modulbezug (id o.ae.) noetig: Zu welchem Modul sie gehoert, steht im umschliessenden DTO.
 public record EctsPrerequisiteResponseDTO(
         int minimumEcts,
-        PrerequisiteMode prerequisiteMode)
+        PrerequisiteMode prerequisiteMode,
+        int achievedEcts,
+        boolean fulfilled)
 {
 }

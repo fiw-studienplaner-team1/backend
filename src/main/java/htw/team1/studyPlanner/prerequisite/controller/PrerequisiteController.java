@@ -35,11 +35,12 @@ public class PrerequisiteController {
 	}
 
 	@GetMapping("/prerequisites/{moduleId}")
-	public ResponseEntity<AllPrerequisitesOfModuleResponseDTO> getAllPrerequisitesOfModule(@PathVariable Long moduleId)
+	public ResponseEntity<AllPrerequisitesOfModuleResponseDTO> getAllPrerequisitesOfModule(@PathVariable Long moduleId,
+																						   @RequestParam Long semesterPlanId)
 	{
 		LOG.info("Alle Voraussetzungen von diesem Modul {} werden geladen", moduleId);
 
-		AllPrerequisitesOfModuleResponseDTO allPrerequisites = this.prerequisiteService.findAllPrerequisitesOfModule(moduleId);
+		AllPrerequisitesOfModuleResponseDTO allPrerequisites = this.prerequisiteService.findAllPrerequisitesOfModule(moduleId, semesterPlanId);
 		return ResponseEntity.status(HttpStatus.OK)
 				.body(allPrerequisites);
 	}
