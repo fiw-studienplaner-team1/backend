@@ -10,5 +10,4 @@ public record PrerequisitePredecessorAndSuccessorResponseDTO(
 		String successorModuleNumber, 
 		PrerequisiteMode prerequisiteMode)
 {
-
 }

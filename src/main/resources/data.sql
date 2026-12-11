@@ -474,28 +474,11 @@ INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_mod
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B61','B51','EMPFOHLEN');
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B62','B14','EMPFOHLEN');
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B62','B25','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B11','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B12','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B13','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B14','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B15','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B16','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B21','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B22','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B23','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B24','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B25','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B26','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B31','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B32','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B33','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B34','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B34.1','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B34.2','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35.1','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35.2','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B65','B66','NOTWENDIG');
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B65','B66','NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT');
 
+INSERT INTO module_ects_prerequisites (fk_module_number, minimum_ects, prerequisite_mode) VALUES ('B43', 60, 'NOTWENDIG');
+INSERT INTO module_ects_prerequisites (fk_module_number, minimum_ects, prerequisite_mode) VALUES ('B66', 141, 'NOTWENDIG');
+INSERT INTO module_ects_prerequisites (fk_module_number, minimum_ects, prerequisite_mode) VALUES ('B66', 151, 'EMPFOHLEN');
+INSERT INTO module_ects_prerequisites (fk_module_number, minimum_ects, prerequisite_mode) VALUES ('B65', 177, 'NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT');
 -- Belegungen (Beispiel: Semesterplan 1)
 INSERT INTO enrollments (fk_semester_plan_id, fk_module_offering_id) VALUES (1, (SELECT id FROM module_offerings WHERE fk_module_id = (SELECT id FROM modules WHERE module_number = 'B12') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)));
