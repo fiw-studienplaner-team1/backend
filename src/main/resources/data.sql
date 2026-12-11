@@ -1,53 +1,56 @@
+-- Reihenfolge ist wichtig (Subselects brauchen die Zeilen, die vorher eingefuegt wurden):
+-- 1. Semester  2. Test-Studentin mit Plan  3. Module + Beschreibungen  4. Modulangebote
+-- 5. Belegung (braucht Plan und Modulangebot)  6. Voraussetzungen
+-- Alle INSERTs sind wiederholbar (ON CONFLICT DO NOTHING).
+
+/* TODO: Semester entstehen kuenftig ueber die App (config/StartupPreparation, SemesterService.getOrCreate).
+   Diese Zeilen entfernen, sobald die Beispieldaten nicht mehr als Testdatenbank dienen. */
+INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2025, '2025-10-01', '2026-03-31') ON CONFLICT DO NOTHING;
+INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('SOSE', 2026, '2026-04-01', '2026-09-30') ON CONFLICT DO NOTHING;
+INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2026, '2026-10-01', '2027-03-31') ON CONFLICT DO NOTHING;
+
 -- Test-Studentin (nur fuer die Entwicklung): Login test@studyplanner.de / Passwort test1234 (Passwort als BCrypt-Hash)
 INSERT INTO users (email_address, username, password, created_at) VALUES ('test@studyplanner.de', 'Test Studentin', '$2a$10$0nn4kRg3Agy3IAA2v3qTXuVNdRy8GAOX8DIeFQvXwFeO7xhItUfTe', NOW()) ON CONFLICT DO NOTHING;
 INSERT INTO students (fk_user_id, study_mode, matriculation_semester) VALUES ((SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), 'VOLLZEIT', (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2025)) ON CONFLICT DO NOTHING;
 INSERT INTO semester_plans (target_ects, target_weekly_hours, fk_user_id, fk_semester_id) VALUES (NULL, NULL, (SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
 
--- Belegungen (Beispiel: Semesterplan 1)
-INSERT INTO enrollments (fk_semester_plan_id, fk_module_offering_id) VALUES ((SELECT id FROM semester_plans WHERE fk_user_id = (SELECT id FROM users WHERE email_address = 'test@studyplanner.de') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)), (SELECT id FROM module_offerings WHERE fk_module_id = (SELECT id FROM modules WHERE module_number = 'B12') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026))) ON CONFLICT DO NOTHING;
-
-/* TODO: Semester entstehen kuenftig ueber die App (config/StartupPreparation, SemesterService.getOrCreate).
-   Diese Zeilen entfernen, sobald die Beispieldaten nicht mehr als Testdatenbank dienen. */
-INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2025, '2025-10-01', '2026-03-31');
-INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('SOSE', 2026, '2026-04-01', '2026-09-30');
-INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2026, '2026-10-01', '2027-03-31');
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Programmierung 1','Prog1','B11',1,6,'PFLICHT',6,'WISE','SL_PCÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Rechnerarchitektur/Betriebssysteme','RABS','B12',1,5,'PFLICHT',4,'WISE','SL_PCÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Grundlegende Konzepte der Informatik','GKI','B13',1,5,'PFLICHT',4,'WISE','SL', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('BWL 1: Grundlagen der BWL','BWL1','B14',1,5,'PFLICHT',4,'WISE','SL', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Mathematik 1','Mathe1','B15',1,5,'PFLICHT',4,'WISE','SL_PÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('1. Fremdsprache 1','Sprache1','B16',1,4,'WAHLPFLICHT',4,'WISE','PÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Programmierung 2','Prog2','B21',2,5,'PFLICHT',4,'SOSE','SL_PCÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Mathematik 2','Mathe2','B22',2,6,'PFLICHT',4,'SOSE','SL_PÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Software-Engineering 1','SWE1','B23',2,5,'PFLICHT',4,'SOSE','SL_PCÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Webtechnologien','WebTech','B24',2,5,'PFLICHT',4,'SOSE','SL_PCÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('BWL 2: Rechnungswesen','BWL2','B25',2,5,'PFLICHT',4,'SOSE','SL_PÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('1. Fremdsprache 2','Sprache2','B26',2,4,'PFLICHT',4,'SOSE','PÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Data-Science','DS','B31',3,5,'PFLICHT',4,'WISE','SL_PCÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Software-Engineering 2','SWE2','B32',3,5,'PFLICHT',4,'WISE','SL_PCÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Datenbanksysteme','DB','B33',3,5,'PFLICHT',4,'WISE','SL_PCÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Softwareentwicklungsprojekt','Projekt','B34',3,10,'WAHLPFLICHT',0,'WISE','PS', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Softwareentwicklungsprojekt','Projekt','B34.1',3,0,4,'WISE','PS', false); -- TODO: bewertbar?
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Arbeitswelt IT','AWelt','B34.2',3,0,2,'WISE','PS', false);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, gradable) VALUES ('Projektmanagement','PM','B35',3,5,'PFLICHT',0,'WISE', false); -- TODO: bewertbar?
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Agiles Projektmanagement','Agile PM','B35.1',3,0,2,'WISE','PÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Konfliktmanagement und Mediation','Mediation','B35.2',3,0,2,'WISE','PÜ', false);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wahlpflichtmodul (Wirtschafts-)Informatik 1','WP1','B41',4,5,'WAHLPFLICHT',4,'SONST','PCÜ', false); -- TODO: bewertbar?
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wissenschaftliches Schreiben','WiSchr','B42',4,5,'PFLICHT',2,'SOSE','PÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Fachpraktikum','Praktikum','B43',4,20,'WAHLPFLICHT',0,'PRAKTIKUM', false);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Human Computer Interaction','HCI','B51',5,5,'PFLICHT',4,'WISE','SL_PCÜ', false); -- TODO: bewertbar?
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Verteilte Systeme','VS','B52',5,5,'PFLICHT',4,'WISE','SL_PCÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Datenschutz und Datensicherheit','DaSchu','B53',5,5,'PFLICHT',4,'WISE','SL_PCÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wahlpflichtmodul (Wirtschafts-)Informatik 2','WP2','B54',5,5,'WAHLPFLICHT',4,'SONST','PCÜ', false); -- TODO: bewertbar?
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Informatik und Gesellschaft','Info&Ges','B55',5,5,'PFLICHT',4,'WISE','SL', false); -- TODO: bewertbar?
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Projekte in der Wirtschaft','PidW','B56',5,6,'WAHLPFLICHT',4,'WISE','PS', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Modellierung von Informationssystemen','MvI','B61',6,5,'PFLICHT',4,'SOSE','SL_PCÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('BWL 3: Berufspraxis IT-Wirtschaft','BWL3','B62',6,5,'PFLICHT',2,'SOSE','PÜ', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('AWE-Modul 1','AWE1','B63',6,2,'WAHLPFLICHT',2,'PÜ', false);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('AWE-Modul 2','AWE2','B64',6,2,'WAHLPFLICHT',2,'PÜ', false);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Bachelorseminar und Abschlusskolloquium','BA.Sem&Kol','B65',6,3,'PFLICHT',0,'BA', true);
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, module_form, gradable) VALUES ('Bachelorseminar','BA.Sem','B65.1',6,0,1,'PS', false); -- TODO: bewertbar?
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Bachelorarbeit','BA','B66',6,12,'PFLICHT',0,'BA', true);
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Programmierung 1','Prog1','B11',1,6,'PFLICHT',6,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Rechnerarchitektur/Betriebssysteme','RABS','B12',1,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Grundlegende Konzepte der Informatik','GKI','B13',1,5,'PFLICHT',4,'WISE','SL', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('BWL 1: Grundlagen der BWL','BWL1','B14',1,5,'PFLICHT',4,'WISE','SL', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Mathematik 1','Mathe1','B15',1,5,'PFLICHT',4,'WISE','SL_PÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('1. Fremdsprache 1','Sprache1','B16',1,4,'WAHLPFLICHT',4,'WISE','PÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Programmierung 2','Prog2','B21',2,5,'PFLICHT',4,'SOSE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Mathematik 2','Mathe2','B22',2,6,'PFLICHT',4,'SOSE','SL_PÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Software-Engineering 1','SWE1','B23',2,5,'PFLICHT',4,'SOSE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Webtechnologien','WebTech','B24',2,5,'PFLICHT',4,'SOSE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('BWL 2: Rechnungswesen','BWL2','B25',2,5,'PFLICHT',4,'SOSE','SL_PÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('1. Fremdsprache 2','Sprache2','B26',2,4,'PFLICHT',4,'SOSE','PÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Data-Science','DS','B31',3,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Software-Engineering 2','SWE2','B32',3,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Datenbanksysteme','DB','B33',3,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Softwareentwicklungsprojekt','Projekt','B34',3,10,'WAHLPFLICHT',0,'WISE','PS', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Softwareentwicklungsprojekt','Projekt','B34.1',3,0,4,'WISE','PS', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Arbeitswelt IT','AWelt','B34.2',3,0,2,'WISE','PS', false) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, gradable) VALUES ('Projektmanagement','PM','B35',3,5,'PFLICHT',0,'WISE', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Agiles Projektmanagement','Agile PM','B35.1',3,0,2,'WISE','PÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Konfliktmanagement und Mediation','Mediation','B35.2',3,0,2,'WISE','PÜ', false) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wahlpflichtmodul (Wirtschafts-)Informatik 1','WP1','B41',4,5,'WAHLPFLICHT',4,'SONST','PCÜ', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wissenschaftliches Schreiben','WiSchr','B42',4,5,'PFLICHT',2,'SOSE','PÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Fachpraktikum','Praktikum','B43',4,20,'WAHLPFLICHT',0,'PRAKTIKUM', false) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Human Computer Interaction','HCI','B51',5,5,'PFLICHT',4,'WISE','SL_PCÜ', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Verteilte Systeme','VS','B52',5,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Datenschutz und Datensicherheit','DaSchu','B53',5,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wahlpflichtmodul (Wirtschafts-)Informatik 2','WP2','B54',5,5,'WAHLPFLICHT',4,'SONST','PCÜ', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Informatik und Gesellschaft','Info&Ges','B55',5,5,'PFLICHT',4,'WISE','SL', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Projekte in der Wirtschaft','PidW','B56',5,6,'WAHLPFLICHT',4,'WISE','PS', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Modellierung von Informationssystemen','MvI','B61',6,5,'PFLICHT',4,'SOSE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('BWL 3: Berufspraxis IT-Wirtschaft','BWL3','B62',6,5,'PFLICHT',2,'SOSE','PÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('AWE-Modul 1','AWE1','B63',6,2,'WAHLPFLICHT',2,'PÜ', false) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('AWE-Modul 2','AWE2','B64',6,2,'WAHLPFLICHT',2,'PÜ', false) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Bachelorseminar und Abschlusskolloquium','BA.Sem&Kol','B65',6,3,'PFLICHT',0,'BA', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, module_form, gradable) VALUES ('Bachelorseminar','BA.Sem','B65.1',6,0,1,'PS', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Bachelorarbeit','BA','B66',6,12,'PFLICHT',0,'BA', true) ON CONFLICT DO NOTHING;
 
 /* Modulbeschreibungen nach StuPO 2024 (aufbereitet). Stichpunkte durch Zeilenumbrueche getrennt. */
 UPDATE modules SET
@@ -452,53 +455,56 @@ INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES ('
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES ('Klausur', (SELECT id FROM modules WHERE module_number = 'B22'), (SELECT id FROM semesters WHERE cycle = 'SOSE' AND year = 2026)) ON CONFLICT DO NOTHING;
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES ('Hausarbeit oder Hackathon und Klausur', (SELECT id FROM modules WHERE module_number = 'B31'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
 
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B21','B11','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B21','B13','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B22','B15','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B23','B11','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B23','B13','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B24','B11','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B25','B14','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B26','B16','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B31','B13','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B31','B22','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B32','B23','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B33','B24','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B34','B11','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B34','B21','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B34','B24','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B35','B23','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B51','B32','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B52','B24','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B52','B31','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B53','B12','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B53','B31','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B55','B42','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B56','B34','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B56','B21','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B61','B33','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B61','B51','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B62','B14','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B62','B25','EMPFOHLEN');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B11','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B12','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B13','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B14','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B15','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B16','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B21','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B22','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B23','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B24','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B25','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B26','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B31','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B32','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B33','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B34','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B34.1','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B34.2','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35.1','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35.2','NOTWENDIG');
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B65','B66','NOTWENDIG');
+-- Belegungen (Beispiel: Semesterplan 1)
+INSERT INTO enrollments (fk_semester_plan_id, fk_module_offering_id) VALUES ((SELECT id FROM semester_plans WHERE fk_user_id = (SELECT id FROM users WHERE email_address = 'test@studyplanner.de') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)), (SELECT id FROM module_offerings WHERE fk_module_id = (SELECT id FROM modules WHERE module_number = 'B12') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026))) ON CONFLICT DO NOTHING;
+
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B21','B11','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B21','B13','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B22','B15','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B23','B11','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B23','B13','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B24','B11','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B25','B14','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B26','B16','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B31','B13','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B31','B22','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B32','B23','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B33','B24','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B34','B11','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B34','B21','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B34','B24','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B35','B23','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B51','B32','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B52','B24','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B52','B31','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B53','B12','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B53','B31','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B55','B42','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B56','B34','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B56','B21','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B61','B33','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B61','B51','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B62','B14','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B62','B25','EMPFOHLEN') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B11','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B12','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B13','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B14','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B15','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B16','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B21','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B22','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B23','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B24','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B25','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B26','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B31','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B32','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B33','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B34','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B34.1','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B34.2','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35.1','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B66','B35.2','NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B65','B66','NOTWENDIG') ON CONFLICT DO NOTHING;

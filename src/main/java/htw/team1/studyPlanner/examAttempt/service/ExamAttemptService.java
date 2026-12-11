@@ -25,8 +25,6 @@ import java.util.*;
 @Service
 @Transactional
 public class ExamAttemptService {
-    //TODO: Durch die eingeloggte Studentin ersetzen, sobald der Login fertig ist
-    private static final Long TEST_STUDENT_ID = 1L;
     private static final int MAX_ATTEMPTS = 4;
 
     private static final Logger LOG = LoggerFactory.getLogger(ExamAttemptService.class);
@@ -42,10 +40,10 @@ public class ExamAttemptService {
 
     @Transactional(readOnly = true)
 
-    //GET: laedt alle Belegungen der Test-Studentin mit vorhandenen Pruefungsversuchen
-    public List<ModuleExamOverviewDTO> getExamAttemptsByModule() {
+    //GET: laedt alle Belegungen der eingeloggten Studentin mit vorhandenen Pruefungsversuchen
+    public List<ModuleExamOverviewDTO> getExamAttemptsByModule(Long userId) {
         List<ExamAttempt> allExamAttempts = examAttemptRepository
-                .findByEnrollmentSemesterPlanUserIdOrderByEnrollmentIdAscAttemptNumberAsc(TEST_STUDENT_ID);
+                .findByEnrollmentSemesterPlanUserIdOrderByEnrollmentIdAscAttemptNumberAsc(userId);
         if (allExamAttempts.isEmpty()) {
             return List.of();
         }
@@ -68,11 +66,11 @@ public class ExamAttemptService {
 
 
     // 3. POST
-    public ExamAttemptResponseDTO createExamAttempt(Long semesterPlanId, Long enrollmentId, ExamAttemptRequestDTO request) {
-        Enrollment enrollment = findEnrollmentOfStudent(semesterPlanId, enrollmentId);
+    public ExamAttemptResponseDTO createExamAttempt(Long userId, Long semesterPlanId, Long enrollmentId, ExamAttemptRequestDTO request) {
+        Enrollment enrollment = findEnrollmentOfStudent(userId, semesterPlanId, enrollmentId);
         Long moduleId = enrollment.getModuleOffering().getModule().getId();
         List<ExamAttempt> existingAttempts = examAttemptRepository
-                .findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(TEST_STUDENT_ID, moduleId);
+                .findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(userId, moduleId);
 
         // Regel 1: Wurde das Modul schon bestanden, darf kein weiterer Versuch angelegt werden
         boolean alreadyPassed = existingAttempts.stream()
@@ -96,7 +94,7 @@ public class ExamAttemptService {
         attempt.setStatus(status);
 
         ExamAttempt saved = examAttemptRepository.saveAndFlush(attempt);
-        List<ExamAttempt> renumberedAttempts = renumberAttempts(moduleId);
+        List<ExamAttempt> renumberedAttempts = renumberAttempts(userId, moduleId);
         validateAttemptSequence(renumberedAttempts, saved.getId(), status);
 
         LOG.info("Pruefungsversuch {} (Versuch #{}) fuer Belegung {} angelegt",
@@ -106,15 +104,15 @@ public class ExamAttemptService {
     }
 
     // 4. PUT /exam-attempts/{id} - aktualisiert Note & Status eines bestehenden Versuchs
-    public ExamAttemptResponseDTO updateExamAttempt(Long id, ExamAttemptRequestDTO request) {
-        ExamAttempt attempt = findAttemptOfStudent(id);
+    public ExamAttemptResponseDTO updateExamAttempt(Long userId, Long id, ExamAttemptRequestDTO request) {
+        ExamAttempt attempt = findAttemptOfStudent(userId, id);
         Enrollment enrollment = attempt.getEnrollment();
 
         ExamStatus newStatus = resolveAndValidateStatus(enrollment, request.grade(), request.passed());
 
         Long moduleId = enrollment.getModuleOffering().getModule().getId();
         List<ExamAttempt> attempts = examAttemptRepository
-                .findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(TEST_STUDENT_ID, moduleId);
+                .findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(userId, moduleId);
         validateAttemptSequence(attempts, id, newStatus);
         attempt.setGrade(request.grade());
         attempt.setStatus(newStatus);
@@ -126,22 +124,22 @@ public class ExamAttemptService {
     }
 
     // 5. DELETE /exam-attempts/{id} - loescht Versuch und nummeriert verbleibende neu durch (1, 2, ...)
-    public void deleteExamAttempt(Long id) {
-        ExamAttempt attempt = findAttemptOfStudent(id);
+    public void deleteExamAttempt(Long userId, Long id) {
+        ExamAttempt attempt = findAttemptOfStudent(userId, id);
         Long moduleId = attempt.getEnrollment().getModuleOffering().getModule().getId();
 
         examAttemptRepository.delete(attempt);
         examAttemptRepository.flush();
 
-        List<ExamAttempt> remaining = renumberAttempts(moduleId);
+        List<ExamAttempt> remaining = renumberAttempts(userId, moduleId);
 
         LOG.info("Pruefungsversuch {} geloescht und {} verbleibende Versuche neu nummeriert",
                 id, remaining.size());
     }
 
-    private List<ExamAttempt> renumberAttempts(Long moduleId) {
+    private List<ExamAttempt> renumberAttempts(Long userId, Long moduleId) {
         List<ExamAttempt> attempts = examAttemptRepository
-                .findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(TEST_STUDENT_ID, moduleId);
+                .findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(userId, moduleId);
 
         int number = 1;
         for (ExamAttempt current : attempts) {
@@ -155,21 +153,21 @@ public class ExamAttemptService {
 
     // --- Hilfsmethoden ---
 
-    private Enrollment findEnrollmentOfStudent(Long semesterPlanId, Long enrollmentId) {
+    private Enrollment findEnrollmentOfStudent(Long userId, Long semesterPlanId, Long enrollmentId) {
         Enrollment enrollment = enrollmentRepository.findByIdAndSemesterPlanId(enrollmentId, semesterPlanId)
                 .orElseThrow(() -> new ResourceNotFoundException("Belegung " + enrollmentId + " nicht gefunden."));
 
-        if (!enrollment.getSemesterPlan().getUserId().equals(TEST_STUDENT_ID)) {
+        if (!enrollment.getSemesterPlan().getUser().getId().equals(userId)) {
             throw new ResourceNotFoundException("Belegung " + enrollmentId + " nicht gefunden.");
         }
         return enrollment;
     }
 
-    private ExamAttempt findAttemptOfStudent(Long attemptId) {
+    private ExamAttempt findAttemptOfStudent(Long userId, Long attemptId) {
         ExamAttempt attempt = examAttemptRepository.findById(attemptId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pruefungsversuch " + attemptId + " nicht gefunden."));
 
-        if (!attempt.getEnrollment().getSemesterPlan().getUserId().equals(TEST_STUDENT_ID)) {
+        if (!attempt.getEnrollment().getSemesterPlan().getUser().getId().equals(userId)) {
             throw new ResourceNotFoundException("Pruefungsversuch " + attemptId + " nicht gefunden.");
         }
         return attempt;
@@ -266,10 +264,4 @@ public class ExamAttemptService {
                 attemptDtos
         );
     }
-
-
-
-
-
-
 }

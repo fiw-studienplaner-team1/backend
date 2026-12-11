@@ -13,7 +13,7 @@ public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, Long> 
     List<ExamAttempt> findByEnrollmentSemesterPlanUserIdOrderByEnrollmentIdAscAttemptNumberAsc(Long userId);
 
     @Query("SELECT ea FROM ExamAttempt ea " +
-            "WHERE ea.enrollment.semesterPlan.userId = :userId " +
+            "WHERE ea.enrollment.semesterPlan.user.id = :userId " +
             "AND ea.enrollment.moduleOffering.module.id = :moduleId " +
             "ORDER BY ea.enrollment.semesterPlan.semester.startDate ASC, ea.id ASC")
     List<ExamAttempt> findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(
