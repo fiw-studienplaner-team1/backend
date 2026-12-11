@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -27,9 +28,9 @@ public class ExamAttemptController {
     }
 
     @GetMapping("/exam-attempts/by-module")
-    public ResponseEntity<List<ModuleExamOverviewDTO>> getExamAttemptsByModule() {
+    public ResponseEntity<List<ModuleExamOverviewDTO>> getExamAttemptsByModule(@AuthenticationPrincipal Long userId) {
         LOG.info("Alle Pruefungsversuche der Studentin gruppiert nach Modul werden abgerufen");
-        List<ModuleExamOverviewDTO> attempts = this.examAttemptService.getExamAttemptsByModule();
+        List<ModuleExamOverviewDTO> attempts = this.examAttemptService.getExamAttemptsByModule(userId);
         return ResponseEntity.ok(attempts);
     }
 
@@ -37,26 +38,28 @@ public class ExamAttemptController {
 
     @PostMapping("/semesterplans/{semesterPlanId}/enrollments/{enrollmentId}/exam-attempts")
     public ResponseEntity<ExamAttemptResponseDTO> createExamAttempt(
+            @AuthenticationPrincipal Long userId,
             @PathVariable Long semesterPlanId,
             @PathVariable Long enrollmentId,
             @RequestBody ExamAttemptRequestDTO request) {
         LOG.info("Neuer Pruefungsversuch fuer Belegung {} im Semesterplan {} wird angelegt", enrollmentId, semesterPlanId);
-        ExamAttemptResponseDTO created = this.examAttemptService.createExamAttempt(semesterPlanId, enrollmentId, request);
+        ExamAttemptResponseDTO created = this.examAttemptService.createExamAttempt(userId, semesterPlanId, enrollmentId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/exam-attempts/{id}")
-    public ResponseEntity<ExamAttemptResponseDTO> updateExamAttempt(@PathVariable Long id,
+    public ResponseEntity<ExamAttemptResponseDTO> updateExamAttempt(@AuthenticationPrincipal Long userId,
+                                                                    @PathVariable Long id,
                                                                     @RequestBody ExamAttemptRequestDTO request) {
         LOG.info("Pruefungsversuch {} wird aktualisiert", id);
-        ExamAttemptResponseDTO updated = this.examAttemptService.updateExamAttempt(id, request);
+        ExamAttemptResponseDTO updated = this.examAttemptService.updateExamAttempt(userId, id, request);
         return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/exam-attempts/{id}")
-    public ResponseEntity<Void> deleteExamAttempt(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteExamAttempt(@AuthenticationPrincipal Long userId, @PathVariable Long id) {
         LOG.info("Pruefungsversuch {} wird geloescht", id);
-        this.examAttemptService.deleteExamAttempt(id);
+        this.examAttemptService.deleteExamAttempt(userId, id);
         return ResponseEntity.noContent().build();
     }
 

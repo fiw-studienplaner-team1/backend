@@ -10,6 +10,8 @@ import htw.team1.studyPlanner.semester.service.SemesterService;
 import htw.team1.studyPlanner.moduleoffering.repository.ModuleOfferingRepository;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
+import htw.team1.studyPlanner.user.entity.User;
+import htw.team1.studyPlanner.user.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +37,8 @@ class EnrollmentRepositoryTest
     private SemesterService semesterService;
     @Autowired
     private SemesterPlanRepository semesterplanRepository;
+    @Autowired
+    private UserRepository userRepository;
 
     @BeforeEach
     void setUp() {
@@ -89,13 +93,17 @@ class EnrollmentRepositoryTest
         moduleOfferingRepository.save(offering2);
 
         // Zwei Semesterplaene (verschiedene Studentinnen, wegen UniqueConstraint)
+        User user1 = userRepository.saveAndFlush(new User(
+                "enrollment-1-" + java.util.UUID.randomUUID() + "@example.com", "Studentin 1", "password-hash"));
+        User user2 = userRepository.saveAndFlush(new User(
+                "enrollment-2-" + java.util.UUID.randomUUID() + "@example.com", "Studentin 2", "password-hash"));
         SemesterPlan plan1 = new SemesterPlan();
-        plan1.setUserId(1L);
+        plan1.setUser(user1);
         plan1.setSemester(semester);
         semesterplanRepository.save(plan1);
 
         SemesterPlan plan2 = new SemesterPlan();
-        plan2.setUserId(2L);
+        plan2.setUser(user2);
         plan2.setSemester(semester);
         semesterplanRepository.save(plan2);
 

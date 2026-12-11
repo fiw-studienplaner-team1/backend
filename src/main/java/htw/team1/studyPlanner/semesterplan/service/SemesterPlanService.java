@@ -1,5 +1,11 @@
 package htw.team1.studyPlanner.semesterplan.service;
 
+import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
+import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
+import htw.team1.studyPlanner.semester.entity.Semester;
+import htw.team1.studyPlanner.semester.repository.SemesterRepository;
+import htw.team1.studyPlanner.user.entity.User;
+import htw.team1.studyPlanner.user.repository.UserRepository;
 import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
@@ -7,13 +13,10 @@ import htw.team1.studyPlanner.enrollment.service.EnrollmentService;
 import htw.team1.studyPlanner.exception.ConflictException;
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.moduleoffering.service.ModuleOfferingService;
-import htw.team1.studyPlanner.semester.entity.Semester;
-import htw.team1.studyPlanner.semester.repository.SemesterRepository;
 import htw.team1.studyPlanner.semester.service.SemesterService;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanResponseDTO;
-import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
-import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -27,44 +30,43 @@ import java.util.stream.Collectors;
 @Service
 public class SemesterPlanService
 {
-
-    // TODO: Durch die eingeloggte Studentin ersetzen, sobald der Login fertig ist
-    private static final Long TEST_STUDENT_ID = 1L;
-
     // Logger fuer Meldungen in der Konsole
     private final Logger LOG = LoggerFactory.getLogger(getClass());
 
     private final SemesterPlanRepository semesterPlanRepository;
     private final SemesterRepository semesterRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final UserRepository userRepository;
     private final SemesterService semesterService;
     private final ModuleOfferingService moduleOfferingService;
 
     public SemesterPlanService(SemesterPlanRepository semesterPlanRepository,
                                SemesterRepository semesterRepository,
                                EnrollmentRepository enrollmentRepository,
+                               UserRepository userRepository,
                                SemesterService semesterService,
                                ModuleOfferingService moduleOfferingService)
     {
         this.semesterPlanRepository = semesterPlanRepository;
         this.semesterRepository = semesterRepository;
         this.enrollmentRepository = enrollmentRepository;
+        this.userRepository = userRepository;
         this.semesterService = semesterService;
         this.moduleOfferingService = moduleOfferingService;
     }
 
-    // Legt fuer die Test-Studentin einen leeren Semesterplan an ("Semester hinzufuegen").
+    // Legt fuer die Studentin einen leeren Semesterplan an ("Semester hinzufuegen").
     // Welches Semester, entscheidet findSemesterForNewPlan (mit oder ohne semesterId).
     // TODO: Obergrenze fuer die Anzahl Semester pruefen (eigener Task)
-    public SemesterPlanResponseDTO createSemesterPlan(SemesterPlanRequestDTO request)
+    public SemesterPlanResponseDTO createSemesterPlan(Long userId, SemesterPlanRequestDTO request)
     {
         // 1. Semester bestimmen (404, wenn eine unbekannte semesterId geschickt wurde)
-        Semester semester = findSemesterForNewPlan(request);
+        Semester semester = findSemesterForNewPlan(userId, request);
 
         // 2. Gibt es schon einen Plan in diesem Semester? Dann 409 Conflict.
         //    Kommen zwei Anfragen gleichzeitig (Doppelklick), faengt der Unique-Constraint an
         //    SemesterPlan den zweiten ab -> ebenfalls 409 (GlobalExceptionHandler).
-        if (semesterPlanRepository.existsByUserIdAndSemesterId(TEST_STUDENT_ID, semester.getId()))
+        if (semesterPlanRepository.existsByUserIdAndSemesterId(userId, semester.getId()))
         {
             throw new ConflictException("Fuer " + semester.getSemesterLabel() + " gibt es bereits einen Semesterplan.");
         }
@@ -75,7 +77,8 @@ public class SemesterPlanService
 
         // 4. Neuen Plan anlegen und speichern
         SemesterPlan semesterPlan = new SemesterPlan();
-        semesterPlan.setUserId(TEST_STUDENT_ID);
+        User user = userRepository.getReferenceById(userId);
+        semesterPlan.setUser(user);
         semesterPlan.setSemester(semester);
         SemesterPlan saved = semesterPlanRepository.save(semesterPlan);
         LOG.info("Semesterplan {} fuer {} angelegt", saved.getId(), semester.getSemesterLabel());
@@ -89,7 +92,7 @@ public class SemesterPlanService
     // - ohne semesterId: das Semester nach dem letzten Plan der Studentin
     // - noch kein Plan:  das aktuelle Semester (erstes Semester ist immer das aktuelle)
     // TODO: Vergangene Semester und bestandene Module kommen in eigenen Tasks dazu
-    private Semester findSemesterForNewPlan(SemesterPlanRequestDTO request)
+    private Semester findSemesterForNewPlan(Long userId, SemesterPlanRequestDTO request)
     {
         if (request != null && request.semesterId() != null)
         {
@@ -98,19 +101,19 @@ public class SemesterPlanService
                             "Semester " + request.semesterId() + " nicht gefunden."));
         }
 
-        return semesterPlanRepository.findFirstByUserIdOrderBySemesterStartDateDesc(TEST_STUDENT_ID)
+        return semesterPlanRepository.findFirstByUserIdOrderBySemesterStartDateDesc(userId)
                 .map(lastPlan -> semesterService.getOrCreateFollowingSemester(lastPlan.getSemester()))
                 .orElseGet(semesterService::getOrCreateCurrentSemester);
     }
 
-    // Laedt alle Semesterplaene der Test-Studentin mit ihren eingeplanten Modulen.
+    // Laedt alle Semesterplaene der Studentin mit ihren eingeplanten Modulen.
     // Fehlende Semester zwischen erstem und letztem Plan (z. B. nach dem Entfernen eines mittleren
     // Plans) kommen als Luecke mit id null, damit das Frontend sie anzeigen und wieder fuellen kann.
-    public List<SemesterPlanResponseDTO> getSemesterPlans()
+    public List<SemesterPlanResponseDTO> getSemesterPlans(Long userId)
     {
 
         // 1. Alle Plaene der Studentin, sortiert nach Semester (1. Abfrage)
-        List<SemesterPlan> semesterPlans = semesterPlanRepository.findByUserIdOrderBySemesterStartDateAsc(TEST_STUDENT_ID);
+        List<SemesterPlan> semesterPlans = semesterPlanRepository.findByUserIdOrderBySemesterStartDateAsc(userId);
 
         // 2. Keine Plaene? Dann leere Liste statt Fehler
         if (semesterPlans.isEmpty())
@@ -146,12 +149,12 @@ public class SemesterPlanService
         return result;
     }
 
-    // Entfernt einen leeren Semesterplan der Test-Studentin (letzter oder mittlerer).
+    // Entfernt einen leeren Semesterplan der Studentin (letzter oder mittlerer).
     // Ein entfernter mittlerer Plan erscheint im GET danach als Luecke.
-    public void deleteSemesterPlan(Long semesterPlanId)
+    public void deleteSemesterPlan(Long userId, Long semesterPlanId)
     {
         // 1. Plan der Studentin suchen, sonst 404 Not Found (auch bei Plaenen anderer Studentinnen)
-        SemesterPlan semesterPlan = semesterPlanRepository.findByIdAndUserId(semesterPlanId, TEST_STUDENT_ID)
+        SemesterPlan semesterPlan = semesterPlanRepository.findByIdAndUserId(semesterPlanId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Semesterplan " + semesterPlanId + " nicht gefunden."));
 
