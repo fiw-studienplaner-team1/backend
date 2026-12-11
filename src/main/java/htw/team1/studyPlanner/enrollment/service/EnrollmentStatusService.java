@@ -14,9 +14,6 @@ import java.util.stream.Collectors;
 
 @Service
 public class EnrollmentStatusService {
-    //TODO: Durch die eingeloggte Studentin ersetzen, sobald der Login fertig ist
-    private static final Long TEST_STUDENT_ID = 1L;
-
     private final ExamAttemptRepository examAttemptRepository;
 
     public EnrollmentStatusService(ExamAttemptRepository examAttemptRepository) {
@@ -25,9 +22,9 @@ public class EnrollmentStatusService {
 
     // Status jeder Belegung der Studentin: BELEGT, BESTANDEN oder NICHT_BESTANDEN
     @Transactional(readOnly = true)
-    public Map<Long, EnrollmentStatus> getStatusByEnrollmentId(List<Enrollment> enrollments) {
+    public Map<Long, EnrollmentStatus> getStatusByEnrollmentId(Long userId, List<Enrollment> enrollments) {
         List<ExamAttempt> attempts = examAttemptRepository
-                .findByEnrollmentSemesterPlanUserIdOrderByEnrollmentIdAscAttemptNumberAsc(TEST_STUDENT_ID);
+                .findByEnrollmentSemesterPlanUserIdOrderByEnrollmentIdAscAttemptNumberAsc(userId);
 
         Map<Long, List<ExamAttempt>> attemptsByEnrollmentId = attempts.stream()
                 .collect(Collectors.groupingBy(a -> a.getEnrollment().getId()));

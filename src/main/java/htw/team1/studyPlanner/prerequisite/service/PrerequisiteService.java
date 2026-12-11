@@ -29,9 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PrerequisiteService
 {
-	//TODO: Durch die eingeloggte Studentin ersetzen, sobald der Login fertig ist
-	private static final Long TEST_STUDENT_ID = 1L;
-
 	private final SemesterPlanRepository semesterPlanRepository;
 	private final EnrollmentRepository enrollmentRepository;
 	private final EnrollmentStatusService enrollmentStatusService;
@@ -67,13 +64,13 @@ public class PrerequisiteService
 
 	// Alle Voraussetzungen eines Moduls, jeweils mit Status und ob sie fuer den Zielplan erfuellt sind
 	@Transactional(readOnly = true)
-	public AllPrerequisitesOfModuleResponseDTO findAllPrerequisitesOfModule(Long moduleId, Long semesterPlanId)
+	public AllPrerequisitesOfModuleResponseDTO findAllPrerequisitesOfModule(Long userId, Long moduleId, Long semesterPlanId)
 	{
 		StudyModule studyModule = moduleRepository.findById(moduleId)
 				.orElseThrow(() -> new ResourceNotFoundException("Modul " + moduleId + " nicht gefunden."));
 		String moduleNumber = studyModule.getModuleNumber();
 
-		StudentPlanData studentPlanData = loadStudentPlanData(semesterPlanId);
+		StudentPlanData studentPlanData = loadStudentPlanData(userId, semesterPlanId);
 
 		List<PrerequisiteResponseDTO> predecessorModules =
 				prerequisiteRepository.findBySuccessorModule_ModuleNumber(moduleNumber)
@@ -93,9 +90,9 @@ public class PrerequisiteService
 	// --- Daten laden ---
 
 	// Laedt Plaene, Belegungen und deren Status der Studentin und sucht den Zielplan heraus
-	private StudentPlanData loadStudentPlanData(Long semesterPlanId)
+	private StudentPlanData loadStudentPlanData(Long userId, Long semesterPlanId)
 	{
-		List<SemesterPlan> plans = semesterPlanRepository.findByUserIdOrderBySemesterStartDateAsc(TEST_STUDENT_ID);
+		List<SemesterPlan> plans = semesterPlanRepository.findByUserIdOrderBySemesterStartDateAsc(userId);
 
 		SemesterPlan targetPlan = plans.stream()
 				.filter(p -> p.getId().equals(semesterPlanId))
@@ -103,7 +100,7 @@ public class PrerequisiteService
 				.orElseThrow(() -> new ResourceNotFoundException("Semesterplan " + semesterPlanId + " nicht gefunden."));
 
 		List<Enrollment> enrollments = enrollmentRepository.findBySemesterPlanIn(plans);
-		Map<Long, EnrollmentStatus> statusByEnrollmentId = enrollmentStatusService.getStatusByEnrollmentId(enrollments);
+		Map<Long, EnrollmentStatus> statusByEnrollmentId = enrollmentStatusService.getStatusByEnrollmentId(userId, enrollments);
 
 		return new StudentPlanData(targetPlan, enrollments, statusByEnrollmentId);
 	}

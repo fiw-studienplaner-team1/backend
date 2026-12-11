@@ -6,6 +6,7 @@ import htw.team1.studyPlanner.prerequisite.dto.AllPrerequisitesOfModuleResponseD
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import htw.team1.studyPlanner.prerequisite.dto.PrerequisitePredecessorAndSuccessorResponseDTO;
@@ -35,12 +36,13 @@ public class PrerequisiteController {
 	}
 
 	@GetMapping("/prerequisites/{moduleId}")
-	public ResponseEntity<AllPrerequisitesOfModuleResponseDTO> getAllPrerequisitesOfModule(@PathVariable Long moduleId,
+	public ResponseEntity<AllPrerequisitesOfModuleResponseDTO> getAllPrerequisitesOfModule(@AuthenticationPrincipal Long userId,
+																										   @PathVariable Long moduleId,
 																						   @RequestParam Long semesterPlanId)
 	{
 		LOG.info("Alle Voraussetzungen von diesem Modul {} werden geladen", moduleId);
 
-		AllPrerequisitesOfModuleResponseDTO allPrerequisites = this.prerequisiteService.findAllPrerequisitesOfModule(moduleId, semesterPlanId);
+		AllPrerequisitesOfModuleResponseDTO allPrerequisites = this.prerequisiteService.findAllPrerequisitesOfModule(userId, moduleId, semesterPlanId);
 		return ResponseEntity.status(HttpStatus.OK)
 				.body(allPrerequisites);
 	}
