@@ -62,6 +62,13 @@ public class EnrollmentService
         // 1. Plan der Userin suchen, sonst 404 (auch bei Plaenen anderer Userinnen)
         SemesterPlan semesterPlan = findOwnPlanOrThrow(userId, semesterPlanId);
 
+        // 1b. Plan gesperrt - einplanen nicht erlaubt, sonst 409
+        if (semesterPlan.isLocked())
+        {
+            throw new ConflictException("Semesterplan " + semesterPlan.getSemester().getSemesterLabel()
+                    + " ist gesperrt. Es können keine Module mehr eingeplant werden.");
+        }
+
         // 2. Modul suchen, sonst 404
         StudyModule module = moduleRepository.findById(request.moduleId())
                 .orElseThrow(() -> new ResourceNotFoundException("Modul " + request.moduleId() + " nicht gefunden."));
@@ -83,7 +90,7 @@ public class EnrollmentService
         Enrollment saved = enrollmentRepository.save(enrollment);
 
         // 6. Als Response-DTO zurueckgeben
-        return toResponse(saved);
+        return toResponse(saved, false);
     }
 
     // VERSCHIEBEN einer Belegung vom aktuellen Semesterplan in einen anderen
@@ -114,12 +121,27 @@ public class EnrollmentService
                     "Fuer dieses Modul sind bereits Pruefungsversuche eingetragen. Es kann nicht mehr verschoben werden.");
         }
 
-        // 4. Ziel-Semesterplan suchen, er muss ebenfalls der Userin gehoeren, sonst 404 (not found)
+        SemesterPlan sourcePlan = enrollment.getSemesterPlan();
+
+        // 3c. Urspruenglicher Semesterplan gesperrt - Verschieben nicht erlaubt, sonst 409
+        if (sourcePlan.isLocked())
+        {
+            throw new ConflictException("Semesterplan " + sourcePlan.getSemester().getSemesterLabel()
+                    + " ist gesperrt. Module können daraus nicht mehr verschoben werden.");
+        }
+
+        // 4a. Ziel-Semesterplan suchen, er muss ebenfalls der Userin gehoeren, sonst 404 (not found)
         Long targetSemesterPlanId = request.targetSemesterPlanId();
 
         SemesterPlan targetPlan = semesterPlanRepository.findByIdAndUserId(targetSemesterPlanId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Der ausgewaehlte Semesterplan " + targetSemesterPlanId + " existiert nicht."));
-        SemesterPlan sourcePlan = enrollment.getSemesterPlan();
+
+        // 4b. Ziel-Semesterplan gesperrt -> Verschieben nicht erlaubt, sonst 409
+        if (targetPlan.isLocked())
+        {
+            throw new ConflictException("Semesterplan " + targetPlan.getSemester().getSemesterLabel()
+                    + " ist gesperrt. Es können keine Module mehr dorthin verschoben werden.");
+        }
 
         // 5. Kein sinnvolles Verschieben
         if (targetPlan.getId().equals(sourcePlan.getId()))
@@ -143,12 +165,13 @@ public class EnrollmentService
         enrollment.setSemesterPlan(targetPlan);
         enrollment.setModuleOffering(targetOffering);
         Enrollment saved = enrollmentRepository.save(enrollment);
-        return toResponse(saved);
+        boolean hasExamAttempt = examAttemptRepository.existsByEnrollmentId(saved.getId());
+        return toResponse(saved, hasExamAttempt);
 
     }
 
     // Wandelt eine Belegung in das Response-DTO um (wird auch von SemesterPlanService genutzt)
-    public static EnrollmentResponseDTO toResponse(Enrollment enrollment)
+    public static EnrollmentResponseDTO toResponse(Enrollment enrollment, boolean hasExamAttempt)
     {
         StudyModule module = enrollment.getModuleOffering().getModule();
         return new EnrollmentResponseDTO(
@@ -158,7 +181,8 @@ public class EnrollmentService
                 module.getId(),
                 module.getName(),
                 module.getEcts(),
-                module.getWeeklyHours()
+                module.getWeeklyHours(),
+                hasExamAttempt
         );
     }
 
@@ -172,6 +196,11 @@ public class EnrollmentService
                         "Belegung " + enrollmentId + " in Semesterplan " + semesterPlanId + " nicht gefunden."));
         if (examAttemptRepository.existsByEnrollmentId(enrollmentId)) {
             throw new ConflictException("Belegung kann nicht geloescht werden, da bereits Pruefungsversuche existieren.");
+        }
+
+        if (enrollment.getSemesterPlan().isLocked()) {
+            throw new ConflictException("Semesterplan " + enrollment.getSemesterPlan().getSemester().getSemesterLabel()
+                    + " ist gesperrt. Module koennen daraus nicht mehr entfernt werden.");
         }
 
         enrollmentRepository.delete(enrollment);

@@ -21,7 +21,6 @@ public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, Long> 
             @Param("moduleId") Long moduleId);
     boolean existsByEnrollmentId(Long enrollmentId);
 
-
-
+    List<ExamAttempt> findByEnrollmentSemesterPlanIdIn(List<Long> semesterPlanIds);
 
 }
