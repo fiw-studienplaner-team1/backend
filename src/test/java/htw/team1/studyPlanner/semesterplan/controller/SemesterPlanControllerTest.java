@@ -441,6 +441,22 @@ class SemesterPlanControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // NEU (ganzer Test): Review-Rueckmeldung zu PR #228 - "gesperrt" soll den Plan komplett
+    // unveraendert lassen, nicht nur Einplanen/Verschieben/Entfernen von Modulen betreffen.
+    // Ein gesperrter, aber leerer Plan durfte vorher trotzdem per DELETE entfernt werden,
+    // weil deleteSemesterPlan nur auf vorhandene Module geprueft hat, nicht auf isLocked().
+    @Test
+    void deletePlan_WhenPlanIsLocked_ShouldReturnConflictAndKeepPlan() throws Exception {
+        SemesterPlan plan = createPlan(winter);
+        plan.setLocked(true);
+        semesterplanRepository.save(plan);
+
+        mockMvc.perform(delete("/semesterplans/" + plan.getId()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("gesperrt")));
+
+        assertThat(semesterplanRepository.existsById(plan.getId())).isTrue();
+    }
 
     // ---------- Sperren/Entsperren: PUT /semesterplans/{id}/locked ----------
 

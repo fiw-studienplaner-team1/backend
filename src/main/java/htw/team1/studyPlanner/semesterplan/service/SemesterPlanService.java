@@ -170,7 +170,14 @@ public class SemesterPlanService
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Semesterplan " + semesterPlanId + " nicht gefunden."));
 
-        // 2. Enthaelt der Plan noch Module? Dann 409 Conflict
+        //2. Plan gesperrt - Loeschen nicht erlaubt, auch wenn er leer ist (Trash-Icon ist dafuer deaktiviert).
+        if (semesterPlan.isLocked())
+        {
+            throw new ConflictException("Semesterplan " + semesterPlan.getSemester().getSemesterLabel()
+                    + " ist gesperrt und kann nicht entfernt werden.");
+        }
+
+        // 3. Enthaelt der Plan noch Module? Dann 409 Conflict
         String label = semesterPlan.getSemester().getSemesterLabel();
         if (enrollmentRepository.existsBySemesterPlanId(semesterPlanId))
         {
@@ -178,7 +185,7 @@ public class SemesterPlanService
                     + " enthaelt noch Module. Bitte zuerst entfernen oder verschieben.");
         }
 
-        // 3. Loeschen. Wird genau zwischen Pruefung und Loeschen ein Modul eingeplant, greift der
+        // 4. Loeschen. Wird genau zwischen Pruefung und Loeschen ein Modul eingeplant, greift der
         //    Fremdschluessel der Belegung -> ebenfalls 409 (GlobalExceptionHandler), kein 500.
         semesterPlanRepository.delete(semesterPlan);
         LOG.info("Semesterplan {} ({}) entfernt", semesterPlanId, label);
