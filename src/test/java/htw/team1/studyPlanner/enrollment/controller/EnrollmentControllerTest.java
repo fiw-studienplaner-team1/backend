@@ -415,4 +415,3 @@ class EnrollmentControllerTest {
         assertThat(enrollmentRepository.findById(enrollment.getId())).isPresent();
     }
 }
-}

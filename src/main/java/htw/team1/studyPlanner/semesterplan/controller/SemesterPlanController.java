@@ -81,13 +81,14 @@ public class SemesterPlanController
     // PUT /semesterplans/{semesterPlanId}/locked - sperrt oder entsperrt einen Semesterplan
     // 200 OK | 404 Plan unbekannt | 400 Body fehlt/ungueltig
     @PutMapping("/{semesterPlanId}/locked")
-    public ResponseEntity<SemesterPlanResponseDTO> setLocked(@PathVariable Long semesterPlanId,
+    public ResponseEntity<SemesterPlanResponseDTO> setLocked(@AuthenticationPrincipal Long userId,
+                                                             @PathVariable Long semesterPlanId,
                                                              @RequestBody LockSemesterPlanRequestDTO request)
     {
         LOG.info("Sperrstatus von Semesterplan {} wird gesetzt: {}", semesterPlanId,
                 request != null ? request.locked() : null);
 
-        SemesterPlanResponseDTO plan = this.semesterPlanService.setLocked(semesterPlanId, request);
+        SemesterPlanResponseDTO plan = this.semesterPlanService.setLocked(userId, semesterPlanId, request);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(plan);
@@ -98,11 +99,11 @@ public class SemesterPlanController
     // bleiben unangetastet, geleerte Plaene bleiben als leere Plaene bestehen.
     // 200 OK (auch wenn nichts zu entfernen war)
     @PostMapping("/clear-enrollments")
-    public ResponseEntity<ClearEnrollmentsResponseDTO> clearEnrollments()
+    public ResponseEntity<ClearEnrollmentsResponseDTO> clearEnrollments(@AuthenticationPrincipal Long userId)
     {
         LOG.info("Alle ungeschuetzten Module aus ungesperrten Semesterplaenen werden entfernt");
 
-        ClearEnrollmentsResponseDTO result = this.semesterPlanService.clearEnrollments();
+        ClearEnrollmentsResponseDTO result = this.semesterPlanService.clearEnrollments(userId);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(result);

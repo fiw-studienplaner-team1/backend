@@ -38,8 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class SemesterPlanControllerTest
-{
+class SemesterPlanControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -68,8 +67,7 @@ class SemesterPlanControllerTest
     private User otherUser;
 
     @BeforeEach
-    void setUp()
-    {
+    void setUp() {
         cleanUp();
         testUser = JwtTestSupport.createUser(userRepository);
         otherUser = JwtTestSupport.createUser(userRepository);
@@ -79,14 +77,12 @@ class SemesterPlanControllerTest
     }
 
     @AfterEach
-    void tearDown()
-    {
+    void tearDown() {
         cleanUp();
     }
 
     // Reihenfolge wichtig: erst was auf andere Tabellen zeigt, dann das, worauf gezeigt wird
-    private void cleanUp()
-    {
+    private void cleanUp() {
         examAttemptRepository.deleteAll();
         enrollmentRepository.deleteAll();
         semesterplanRepository.deleteAll();
@@ -94,8 +90,7 @@ class SemesterPlanControllerTest
         moduleRepository.deleteAll();
     }
 
-    private SemesterPlan createPlan(Semester semester)
-    {
+    private SemesterPlan createPlan(Semester semester) {
         SemesterPlan plan = new SemesterPlan();
         plan.setUser(testUser);
         plan.setSemester(semester);
@@ -103,8 +98,7 @@ class SemesterPlanControllerTest
     }
 
     // NEU (ganze Methode, Helfer fuer die Plan-leeren-Tests)
-    private StudyModule createModule(String name, String moduleNumber)
-    {
+    private StudyModule createModule(String name, String moduleNumber) {
         StudyModule module = new StudyModule();
         module.setName(name);
         module.setModuleNumber(moduleNumber);
@@ -115,8 +109,7 @@ class SemesterPlanControllerTest
     }
 
     // NEU (ganze Methode)
-    private ModuleOffering createOffering(StudyModule module, Semester semester)
-    {
+    private ModuleOffering createOffering(StudyModule module, Semester semester) {
         ModuleOffering offering = new ModuleOffering();
         offering.setModule(module);
         offering.setSemester(semester);
@@ -124,8 +117,7 @@ class SemesterPlanControllerTest
     }
 
     // NEU (ganze Methode)
-    private Enrollment createEnrollment(SemesterPlan plan, ModuleOffering offering)
-    {
+    private Enrollment createEnrollment(SemesterPlan plan, ModuleOffering offering) {
         Enrollment enrollment = new Enrollment();
         enrollment.setSemesterPlan(plan);
         enrollment.setModuleOffering(offering);
@@ -133,8 +125,7 @@ class SemesterPlanControllerTest
     }
 
     // NEU (ganze Methode)
-    private void createExamAttempt(Enrollment enrollment)
-    {
+    private void createExamAttempt(Enrollment enrollment) {
         ExamAttempt attempt = new ExamAttempt();
         attempt.setEnrollment(enrollment);
         attempt.setAttemptNumber(1);
@@ -145,8 +136,7 @@ class SemesterPlanControllerTest
     // ---------- Anlegen: POST /semesterplans ----------
 
     @Test
-    void createPlan_WhenSemesterExists_ShouldReturnCreated() throws Exception
-    {
+    void createPlan_WhenSemesterExists_ShouldReturnCreated() throws Exception {
         mockMvc.perform(post("/semesterplans")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"semesterId\": " + summer.getId() + "}"))
@@ -158,8 +148,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void createPlan_WhenPlanAlreadyExists_ShouldReturnConflict() throws Exception
-    {
+    void createPlan_WhenPlanAlreadyExists_ShouldReturnConflict() throws Exception {
         createPlan(summer);
 
         mockMvc.perform(post("/semesterplans")
@@ -169,8 +158,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void createPlan_WhenSemesterUnknown_ShouldReturnNotFound() throws Exception
-    {
+    void createPlan_WhenSemesterUnknown_ShouldReturnNotFound() throws Exception {
         mockMvc.perform(post("/semesterplans")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"semesterId\": 999999}"))
@@ -180,8 +168,7 @@ class SemesterPlanControllerTest
     // ---------- Semester hinzufuegen: POST /semesterplans ohne semesterId ----------
 
     @Test
-    void createPlan_WhenNoBodyAndNoPlans_ShouldCreatePlanInCurrentSemester() throws Exception
-    {
+    void createPlan_WhenNoBodyAndNoPlans_ShouldCreatePlanInCurrentSemester() throws Exception {
         String currentLabel = semesterService.getOrCreateCurrentSemester().getSemesterLabel();
 
         mockMvc.perform(post("/semesterplans"))
@@ -191,8 +178,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void createPlan_WhenEmptyJsonBody_ShouldCreatePlanInCurrentSemester() throws Exception
-    {
+    void createPlan_WhenEmptyJsonBody_ShouldCreatePlanInCurrentSemester() throws Exception {
         String currentLabel = semesterService.getOrCreateCurrentSemester().getSemesterLabel();
 
         // Vorher fuehrte {} zu 500 (findById(null))
@@ -204,8 +190,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void createPlan_WhenNoBodyAndPlanExists_ShouldCreatePlanInFollowingSemester() throws Exception
-    {
+    void createPlan_WhenNoBodyAndPlanExists_ShouldCreatePlanInFollowingSemester() throws Exception {
         createPlan(winter);
 
         // WiSe 2030/31 -> SoSe 2031 (Jahreswechsel)
@@ -215,8 +200,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void createPlan_WhenCalledTwiceWithoutBody_ShouldCreateConsecutiveSemesters() throws Exception
-    {
+    void createPlan_WhenCalledTwiceWithoutBody_ShouldCreateConsecutiveSemesters() throws Exception {
         createPlan(summer);
 
         mockMvc.perform(post("/semesterplans"))
@@ -228,8 +212,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void createPlan_WhenSemesterIdOfGap_ShouldFillGapAndSecondTimeReturnConflict() throws Exception
-    {
+    void createPlan_WhenSemesterIdOfGap_ShouldFillGapAndSecondTimeReturnConflict() throws Exception {
         // Plaene im SoSe 2030 und SoSe 2031, dazwischen fehlt WiSe 2030/31
         createPlan(summer);
         createPlan(semesterService.getOrCreate(Cycle.SOSE, 2031));
@@ -248,8 +231,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void createPlan_WhenNewPlanCreated_ModuleCanBeEnrolledThere() throws Exception
-    {
+    void createPlan_WhenNewPlanCreated_ModuleCanBeEnrolledThere() throws Exception {
         // Modul ohne festen Turnus; Angebote gibt es noch keine, die legt der POST an (ensureOfferings)
         StudyModule module = new StudyModule();
         module.setName("Wahlpflicht");
@@ -275,16 +257,14 @@ class SemesterPlanControllerTest
     // ---------- Laden: GET /semesterplans ----------
 
     @Test
-    void getPlans_WhenNoPlans_ShouldReturnEmptyList() throws Exception
-    {
+    void getPlans_WhenNoPlans_ShouldReturnEmptyList() throws Exception {
         mockMvc.perform(get("/semesterplans"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test
-    void getPlans_ShouldNotReturnPlansOwnedByAnotherUser() throws Exception
-    {
+    void getPlans_ShouldNotReturnPlansOwnedByAnotherUser() throws Exception {
         SemesterPlan otherPlan = new SemesterPlan();
         otherPlan.setUser(otherUser);
         otherPlan.setSemester(winter);
@@ -296,8 +276,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void getPlans_WhenPlansExist_ShouldReturnSortedPlansWithModules() throws Exception
-    {
+    void getPlans_WhenPlansExist_ShouldReturnSortedPlansWithModules() throws Exception {
         // Arrange: Modul, angeboten im WiSe 2030
         StudyModule module = new StudyModule();
         module.setName("Testmodul");
@@ -339,8 +318,7 @@ class SemesterPlanControllerTest
     // ---------- Entfernen: DELETE /semesterplans/{id} und Luecken im GET ----------
 
     @Test
-    void deletePlan_WhenLastPlanIsEmpty_ShouldReturnNoContentAndRemoveItFromGet() throws Exception
-    {
+    void deletePlan_WhenLastPlanIsEmpty_ShouldReturnNoContentAndRemoveItFromGet() throws Exception {
         createPlan(summer);
         SemesterPlan winterPlan = createPlan(winter);
 
@@ -354,8 +332,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void deletePlan_WhenMiddlePlanIsEmpty_ShouldShowGapInGet() throws Exception
-    {
+    void deletePlan_WhenMiddlePlanIsEmpty_ShouldShowGapInGet() throws Exception {
         createPlan(summer);
         SemesterPlan winterPlan = createPlan(winter);
         createPlan(semesterService.getOrCreate(Cycle.SOSE, 2031));
@@ -374,8 +351,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void deletePlan_WhenGapFilledViaPost_ShouldShowNoGapAnymore() throws Exception
-    {
+    void deletePlan_WhenGapFilledViaPost_ShouldShowNoGapAnymore() throws Exception {
         createPlan(summer);
         SemesterPlan winterPlan = createPlan(winter);
         createPlan(semesterService.getOrCreate(Cycle.SOSE, 2031));
@@ -395,8 +371,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void deletePlan_WhenMiddleRemovedAndPostWithoutBody_ShouldAppendAtEndAndKeepGap() throws Exception
-    {
+    void deletePlan_WhenMiddleRemovedAndPostWithoutBody_ShouldAppendAtEndAndKeepGap() throws Exception {
         createPlan(summer);
         SemesterPlan winterPlan = createPlan(winter);
         createPlan(semesterService.getOrCreate(Cycle.SOSE, 2031));
@@ -414,8 +389,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void deletePlan_WhenPlanHasModules_ShouldReturnConflictAndKeepPlan() throws Exception
-    {
+    void deletePlan_WhenPlanHasModules_ShouldReturnConflictAndKeepPlan() throws Exception {
         StudyModule module = new StudyModule();
         module.setName("Testmodul");
         module.setModuleNumber("T-DEL1");
@@ -443,15 +417,13 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void deletePlan_WhenPlanUnknown_ShouldReturnNotFound() throws Exception
-    {
+    void deletePlan_WhenPlanUnknown_ShouldReturnNotFound() throws Exception {
         mockMvc.perform(delete("/semesterplans/999999"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    void deletePlan_WhenPlanBelongsToOtherStudent_ShouldReturnNotFoundAndKeepPlan() throws Exception
-    {
+    void deletePlan_WhenPlanBelongsToOtherStudent_ShouldReturnNotFoundAndKeepPlan() throws Exception {
         SemesterPlan otherPlan = new SemesterPlan();
         otherPlan.setUser(otherUser);
         otherPlan.setSemester(winter);
@@ -464,8 +436,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void deletePlan_WhenIdIsNotANumber_ShouldReturnBadRequest() throws Exception
-    {
+    void deletePlan_WhenIdIsNotANumber_ShouldReturnBadRequest() throws Exception {
         mockMvc.perform(delete("/semesterplans/abc"))
                 .andExpect(status().isBadRequest());
     }
@@ -474,8 +445,7 @@ class SemesterPlanControllerTest
     // ---------- Sperren/Entsperren: PUT /semesterplans/{id}/locked ----------
 
     @Test
-    void setLocked_WhenPlanExists_ShouldLockPlanAndReturnIt() throws Exception
-    {
+    void setLocked_WhenPlanExists_ShouldLockPlanAndReturnIt() throws Exception {
         SemesterPlan plan = createPlan(winter);
 
         mockMvc.perform(put("/semesterplans/" + plan.getId() + "/locked")
@@ -489,8 +459,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void setLocked_WhenPlanIsLocked_ShouldAllowUnlockingAgain() throws Exception
-    {
+    void setLocked_WhenPlanIsLocked_ShouldAllowUnlockingAgain() throws Exception {
         SemesterPlan plan = createPlan(winter);
         plan.setLocked(true);
         semesterplanRepository.save(plan);
@@ -505,8 +474,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void setLocked_WhenPlanUnknown_ShouldReturnNotFound() throws Exception
-    {
+    void setLocked_WhenPlanUnknown_ShouldReturnNotFound() throws Exception {
         mockMvc.perform(put("/semesterplans/999999/locked")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"locked\": true}"))
@@ -514,10 +482,9 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void setLocked_WhenPlanBelongsToOtherStudent_ShouldReturnNotFoundAndKeepUnlocked() throws Exception
-    {
+    void setLocked_WhenPlanBelongsToOtherStudent_ShouldReturnNotFoundAndKeepUnlocked() throws Exception {
         SemesterPlan otherPlan = new SemesterPlan();
-        otherPlan.setUserId(2L);
+        otherPlan.setUser(otherUser);
         otherPlan.setSemester(winter);
         otherPlan = semesterplanRepository.save(otherPlan);
 
@@ -530,8 +497,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void setLocked_WhenLockedMissingInBody_ShouldReturnBadRequest() throws Exception
-    {
+    void setLocked_WhenLockedMissingInBody_ShouldReturnBadRequest() throws Exception {
         SemesterPlan plan = createPlan(winter);
 
         mockMvc.perform(put("/semesterplans/" + plan.getId() + "/locked")
@@ -541,8 +507,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void setLocked_WhenBodyMissing_ShouldReturnBadRequest() throws Exception
-    {
+    void setLocked_WhenBodyMissing_ShouldReturnBadRequest() throws Exception {
         SemesterPlan plan = createPlan(winter);
 
         mockMvc.perform(put("/semesterplans/" + plan.getId() + "/locked")
@@ -551,8 +516,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void getPlans_WhenPlanIsLocked_ShouldReturnLockedTrue() throws Exception
-    {
+    void getPlans_WhenPlanIsLocked_ShouldReturnLockedTrue() throws Exception {
         SemesterPlan plan = createPlan(winter);
         plan.setLocked(true);
         semesterplanRepository.save(plan);
@@ -563,8 +527,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void getPlans_WhenGap_ShouldReturnLockedFalse() throws Exception
-    {
+    void getPlans_WhenGap_ShouldReturnLockedFalse() throws Exception {
         // KORRIGIERT: WiSe 2030/31 und SoSe 2031 folgen direkt aufeinander, es gibt also keine
         // Luecke dazwischen. Eine Luecke entsteht nur, wenn ein mittlerer Plan geloescht wird
         // (siehe deletePlan_WhenMiddlePlanIsEmpty_ShouldShowGapInGet) - gleiches Muster hier.
@@ -584,16 +547,14 @@ class SemesterPlanControllerTest
     // ---------- Plan leeren: POST /semesterplans/clear-enrollments ----------
 
     @Test
-    void clearEnrollments_WhenNoPlansExist_ShouldReturnZeroRemoved() throws Exception
-    {
+    void clearEnrollments_WhenNoPlansExist_ShouldReturnZeroRemoved() throws Exception {
         mockMvc.perform(post("/semesterplans/clear-enrollments"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.removedCount", is(0)));
     }
 
     @Test
-    void clearEnrollments_WhenPlansAreEmpty_ShouldReturnZeroRemovedAndKeepPlans() throws Exception
-    {
+    void clearEnrollments_WhenPlansAreEmpty_ShouldReturnZeroRemovedAndKeepPlans() throws Exception {
         createPlan(winter);
         createPlan(summer);
 
@@ -606,8 +567,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void clearEnrollments_WhenUnlockedPlanHasModulesWithoutExamAttempts_ShouldRemoveThemAndKeepPlan() throws Exception
-    {
+    void clearEnrollments_WhenUnlockedPlanHasModulesWithoutExamAttempts_ShouldRemoveThemAndKeepPlan() throws Exception {
         StudyModule moduleA = createModule("Modul A", "T-CLR1");
         StudyModule moduleB = createModule("Modul B", "T-CLR2");
         ModuleOffering offeringA = createOffering(moduleA, winter);
@@ -626,8 +586,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void clearEnrollments_WhenEnrollmentHasExamAttempt_ShouldKeepIt() throws Exception
-    {
+    void clearEnrollments_WhenEnrollmentHasExamAttempt_ShouldKeepIt() throws Exception {
         StudyModule moduleA = createModule("Modul mit Versuch", "T-CLR3");
         StudyModule moduleB = createModule("Modul ohne Versuch", "T-CLR4");
         ModuleOffering offeringA = createOffering(moduleA, winter);
@@ -647,8 +606,7 @@ class SemesterPlanControllerTest
     }
 
     @Test
-    void clearEnrollments_WhenPlanIsLocked_ShouldSkipItEntirely() throws Exception
-    {
+    void clearEnrollments_WhenPlanIsLocked_ShouldSkipItEntirely() throws Exception {
         StudyModule module = createModule("Modul im gesperrten Plan", "T-CLR5");
         ModuleOffering offering = createOffering(module, winter);
 
@@ -663,3 +621,4 @@ class SemesterPlanControllerTest
 
         assertThat(enrollmentRepository.findBySemesterPlanId(lockedPlan.getId())).hasSize(1);
     }
+}

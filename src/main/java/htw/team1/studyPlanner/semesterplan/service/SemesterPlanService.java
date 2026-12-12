@@ -185,7 +185,7 @@ public class SemesterPlanService
     }
 
     //Sperrt oder entsperrt einen Semesterplan der Test-Studentin.
-    public SemesterPlanResponseDTO setLocked(Long semesterPlanId, LockSemesterPlanRequestDTO request)
+    public SemesterPlanResponseDTO setLocked(Long userId, Long semesterPlanId, LockSemesterPlanRequestDTO request)
     {
         // 1. Body mit locked vorhanden, sonst 400 Bad Request
         if (request == null || request.locked() == null)
@@ -194,7 +194,7 @@ public class SemesterPlanService
         }
 
         // 2. Plan der Studentin suchen, sonst 404 Not Found
-        SemesterPlan semesterPlan = semesterPlanRepository.findByIdAndUserId(semesterPlanId, TEST_STUDENT_ID)
+        SemesterPlan semesterPlan = semesterPlanRepository.findByIdAndUserId(semesterPlanId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Semesterplan " + semesterPlanId + " nicht gefunden."));
 
@@ -215,10 +215,10 @@ public class SemesterPlanService
     // "Plan leeren" - entfernt in allen ungesperrten Plaenen der Test-Studentin
     // alle Belegungen, fuer die noch kein Pruefungsversuch eingetragen ist. Gesperrte Plaene bleiben
     // unangetastet, geleerte Plaene bleiben als leere Plaene bestehen (werden nicht geloescht).
-    public ClearEnrollmentsResponseDTO clearEnrollments()
+    public ClearEnrollmentsResponseDTO clearEnrollments(Long userId)
     {
         // 1. Alle ungesperrten Plaene der Studentin (1. Abfrage)
-        List<SemesterPlan> unlockedPlans = semesterPlanRepository.findByUserIdAndLockedFalse(TEST_STUDENT_ID);
+        List<SemesterPlan> unlockedPlans = semesterPlanRepository.findByUserIdAndLockedFalse(userId);
         if (unlockedPlans.isEmpty())
         {
             return new ClearEnrollmentsResponseDTO(0);
