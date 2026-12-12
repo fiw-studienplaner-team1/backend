@@ -16,14 +16,10 @@ import htw.team1.studyPlanner.exception.ConflictException;
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.exception.InvalidRequestException;
 import htw.team1.studyPlanner.moduleoffering.service.ModuleOfferingService;
-import htw.team1.studyPlanner.semester.entity.Semester;
-import htw.team1.studyPlanner.semester.repository.SemesterRepository;
 import htw.team1.studyPlanner.semester.service.SemesterService;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanResponseDTO;
 import htw.team1.studyPlanner.semesterplan.dto.LockSemesterPlanRequestDTO;
-import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
-import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -136,7 +132,15 @@ public class SemesterPlanService
         // 3. Alle Belegungen dieser Plaene auf einmal laden (2. Abfrage, gegen N+1)
         List<Enrollment> allEnrollments = enrollmentRepository.findBySemesterPlanIn(semesterPlans);
 
-        // 4. Alle Semester vom ersten bis zum letzten Plan laden (3. Abfrage).
+        // Welche dieser Belegungen haben schon einen Pruefungsversuch? Auch in einer Abfrage (3.),
+        // damit das Frontend (Task #228, "Plan leeren"-Button) pro Belegung weiss, ob sie entfernbar
+        // waere, ohne clearEnrollments() testweise aufzurufen.
+        List<Long> planIds = semesterPlans.stream().map(SemesterPlan::getId).toList();
+        Set<Long> enrollmentIdsWithAttempts = examAttemptRepository.findByEnrollmentSemesterPlanIdIn(planIds).stream()
+                .map(attempt -> attempt.getEnrollment().getId())
+                .collect(Collectors.toSet());
+
+        // 4. Alle Semester vom ersten bis zum letzten Plan laden (4. Abfrage).
         //    Der GET legt dabei nichts an, er liest nur vorhandene Semester.
         Semester firstSemester = semesterPlans.get(0).getSemester();
         Semester lastSemester = semesterPlans.get(semesterPlans.size() - 1).getSemester();
@@ -155,7 +159,7 @@ public class SemesterPlanService
                 result.add(toGapResponse(semester));
             } else
             {
-                result.add(toResponse(semesterPlan, findEnrollmentsOfSemesterPlan(semesterPlan, allEnrollments)));
+                result.add(toResponse(semesterPlan, findEnrollmentsOfSemesterPlan(semesterPlan, allEnrollments, enrollmentIdsWithAttempts)));
             }
         }
         return result;
@@ -192,11 +196,9 @@ public class SemesterPlanService
     }
 
     //Sperrt oder entsperrt einen Semesterplan der Test-Studentin.
-    public SemesterPlanResponseDTO setLocked(Long userId, Long semesterPlanId, LockSemesterPlanRequestDTO request)
-    {
+    public SemesterPlanResponseDTO setLocked(Long userId, Long semesterPlanId, LockSemesterPlanRequestDTO request) {
         // 1. Body mit locked vorhanden, sonst 400 Bad Request
-        if (request == null || request.locked() == null)
-        {
+        if (request == null || request.locked() == null) {
             throw new InvalidRequestException("locked fehlt im Request-Body.");
         }
 
@@ -213,8 +215,12 @@ public class SemesterPlanService
 
         // 4. Als Response-DTO zurueckgeben, inkl. seiner aktuellen Belegungen
         List<Enrollment> enrollments = enrollmentRepository.findBySemesterPlanId(semesterPlanId);
+        //hasExamAttempt pro Belegung dieses einen Plans, gleiche Abfrage wie in getSemesterPlans/clearEnrollments
+        Set<Long> enrollmentIdsWithAttempts = examAttemptRepository.findByEnrollmentSemesterPlanIdIn(List.of(semesterPlanId)).stream()
+                .map(attempt -> attempt.getEnrollment().getId())
+                .collect(Collectors.toSet());
         List<EnrollmentResponseDTO> enrollmentDtos = enrollments.stream()
-                .map(EnrollmentService::toResponse)
+                .map(enrollment -> EnrollmentService.toResponse(enrollment, enrollmentIdsWithAttempts.contains(enrollment.getId())))
                 .toList();
         return toResponse(saved, enrollmentDtos);
     }
@@ -258,14 +264,17 @@ public class SemesterPlanService
     }
 
     // Sucht aus allen geladenen Belegungen die des einen Plans heraus und wandelt sie in DTOs um
-    private static List<EnrollmentResponseDTO> findEnrollmentsOfSemesterPlan(SemesterPlan semesterPlan, List<Enrollment> allEnrollments)
+    private static List<EnrollmentResponseDTO> findEnrollmentsOfSemesterPlan(SemesterPlan semesterPlan,
+                                                                             List<Enrollment> allEnrollments,
+                                                                             Set<Long> enrollmentIdsWithAttempts)
     {
         List<EnrollmentResponseDTO> enrollmentsOfPlan = new ArrayList<>();
         for (Enrollment enrollment : allEnrollments)
         {
             if (enrollment.getSemesterPlan().getId().equals(semesterPlan.getId()))
             {
-                enrollmentsOfPlan.add(EnrollmentService.toResponse(enrollment));
+                boolean hasExamAttempt = enrollmentIdsWithAttempts.contains(enrollment.getId());
+                enrollmentsOfPlan.add(EnrollmentService.toResponse(enrollment, hasExamAttempt));
             }
         }
         return enrollmentsOfPlan;

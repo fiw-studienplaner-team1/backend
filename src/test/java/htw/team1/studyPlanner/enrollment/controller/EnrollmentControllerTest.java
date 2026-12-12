@@ -173,7 +173,8 @@ class EnrollmentControllerTest {
                 .andExpect(jsonPath("$.moduleId", is(movableModule.getId().intValue())))
                 .andExpect(jsonPath("$.moduleName", is(movableModule.getName())))
                 .andExpect(jsonPath("$.ects", is(5)))
-                .andExpect(jsonPath("$.weeklyHours", is(4)));
+                .andExpect(jsonPath("$.weeklyHours", is(4)))
+                .andExpect(jsonPath("$.hasExamAttempt", is(false)));
     }
 
     @Test
@@ -222,7 +223,13 @@ class EnrollmentControllerTest {
     void moveEnrollment_WhenTargetOffersModule_ShouldReturnOkAndMoveEnrollment() throws Exception {
         Enrollment enrollment = createEnrollment(winterPlan, winterOffering);
 
-        mockMvc.perform(put(moveUrl(winterPlan.getId(), enrollment.getId())).contentType(MediaType.APPLICATION_JSON).content("{\"targetSemesterPlanId\": " + summerPlan.getId() + "}")).andExpect(status().isOk()).andExpect(jsonPath("$.id", is(enrollment.getId().intValue()))).andExpect(jsonPath("$.semesterPlanId", is(summerPlan.getId().intValue()))).andExpect(jsonPath("$.moduleOfferingId", is(summerOffering.getId().intValue()))).andExpect(jsonPath("$.moduleId", is(movableModule.getId().intValue())));
+        mockMvc.perform(put(moveUrl(winterPlan.getId(), enrollment.getId())).contentType(MediaType.APPLICATION_JSON).content("{\"targetSemesterPlanId\": " + summerPlan.getId() + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", is(enrollment.getId().intValue())))
+                .andExpect(jsonPath("$.semesterPlanId", is(summerPlan.getId().intValue())))
+                .andExpect(jsonPath("$.moduleOfferingId", is(summerOffering.getId().intValue())))
+                .andExpect(jsonPath("$.moduleId", is(movableModule.getId().intValue())))
+                .andExpect(jsonPath("$.hasExamAttempt", is(false)));
 
         // Gleiche Belegung (gleiche id), nur umgehaengt - nicht geloescht und neu angelegt
         assertThat(enrollmentRepository.findByIdAndSemesterPlanId(enrollment.getId(), winterPlan.getId())).isEmpty();

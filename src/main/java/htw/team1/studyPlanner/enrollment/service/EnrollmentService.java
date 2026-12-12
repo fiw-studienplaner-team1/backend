@@ -69,8 +69,6 @@ public class EnrollmentService
                     + " ist gesperrt. Es können keine Module mehr eingeplant werden.");
         }
 
-
-
         // 2. Modul suchen, sonst 404
         StudyModule module = moduleRepository.findById(request.moduleId())
                 .orElseThrow(() -> new ResourceNotFoundException("Modul " + request.moduleId() + " nicht gefunden."));
@@ -92,7 +90,7 @@ public class EnrollmentService
         Enrollment saved = enrollmentRepository.save(enrollment);
 
         // 6. Als Response-DTO zurueckgeben
-        return toResponse(saved);
+        return toResponse(saved, false);
     }
 
     // VERSCHIEBEN einer Belegung vom aktuellen Semesterplan in einen anderen
@@ -167,12 +165,13 @@ public class EnrollmentService
         enrollment.setSemesterPlan(targetPlan);
         enrollment.setModuleOffering(targetOffering);
         Enrollment saved = enrollmentRepository.save(enrollment);
-        return toResponse(saved);
+        boolean hasExamAttempt = examAttemptRepository.existsByEnrollmentId(saved.getId());
+        return toResponse(saved, hasExamAttempt);
 
     }
 
     // Wandelt eine Belegung in das Response-DTO um (wird auch von SemesterPlanService genutzt)
-    public static EnrollmentResponseDTO toResponse(Enrollment enrollment)
+    public static EnrollmentResponseDTO toResponse(Enrollment enrollment, boolean hasExamAttempt)
     {
         StudyModule module = enrollment.getModuleOffering().getModule();
         return new EnrollmentResponseDTO(
@@ -182,7 +181,8 @@ public class EnrollmentService
                 module.getId(),
                 module.getName(),
                 module.getEcts(),
-                module.getWeeklyHours()
+                module.getWeeklyHours(),
+                hasExamAttempt
         );
     }
 
