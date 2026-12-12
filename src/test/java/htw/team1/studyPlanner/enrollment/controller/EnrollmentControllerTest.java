@@ -267,7 +267,6 @@ class EnrollmentControllerTest {
         assertThat(enrollmentRepository.findByIdAndSemesterPlanId(enrollment.getId(), winterPlan.getId())).isPresent();
     }
 
-    // === NEU ===
     @Test
     void moveEnrollment_WhenTargetPlanUnknown_ShouldReturnNotFound() throws Exception {
         Enrollment enrollment = createEnrollment(winterPlan, winterOffering);
@@ -285,7 +284,6 @@ class EnrollmentControllerTest {
         mockMvc.perform(put(moveUrl(winterPlan.getId(), enrollment.getId())).contentType(MediaType.APPLICATION_JSON).content("{\"targetSemesterPlanId\": " + winterPlan.getId() + "}")).andExpect(status().isBadRequest());
     }
 
-    // === NEU: deckt den AK-Satzteil "Ziel-Fachsemester ungueltig (nicht vorhanden)" ab ===
     @Test
     void moveEnrollment_WhenModuleNotOfferedInTargetSemester_ShouldReturnConflict() throws Exception {
         Enrollment enrollment = createEnrollment(winterPlan, winterOffering);
@@ -364,5 +362,56 @@ class EnrollmentControllerTest {
         mockMvc.perform(delete(deleteUrl(winterPlan.getId(), enrollment.getId()))).andExpect(status().isNoContent());
 
         mockMvc.perform(post(url()).contentType(MediaType.APPLICATION_JSON).content("{\"moduleId\": " + movableModule.getId() + "}")).andExpect(status().isCreated()).andExpect(jsonPath("$.moduleId", is(movableModule.getId().intValue())));
+    }
+
+    @Test
+    void enrollToSemesterPlan_WhenPlanIsLocked_ShouldReturnConflictAndNotEnroll() throws Exception {
+        winterPlan.setLocked(true);
+        semesterPlanRepository.save(winterPlan);
+
+        mockMvc.perform(post(url()).contentType(MediaType.APPLICATION_JSON).content("{\"moduleId\": " + movableModule.getId() + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("gesperrt")));
+
+        assertThat(enrollmentRepository.existsBySemesterPlanIdAndModuleOfferingId(winterPlan.getId(), winterOffering.getId())).isFalse();
+    }
+
+    @Test
+    void moveEnrollment_WhenSourcePlanIsLocked_ShouldReturnConflictAndNotMove() throws Exception {
+        Enrollment enrollment = createEnrollment(winterPlan, winterOffering);
+        winterPlan.setLocked(true);
+        semesterPlanRepository.save(winterPlan);
+
+        mockMvc.perform(put(moveUrl(winterPlan.getId(), enrollment.getId())).contentType(MediaType.APPLICATION_JSON).content("{\"targetSemesterPlanId\": " + summerPlan.getId() + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("gesperrt")));
+
+        assertThat(enrollmentRepository.findByIdAndSemesterPlanId(enrollment.getId(), winterPlan.getId())).isPresent();
+    }
+
+    @Test
+    void moveEnrollment_WhenTargetPlanIsLocked_ShouldReturnConflictAndNotMove() throws Exception {
+        Enrollment enrollment = createEnrollment(winterPlan, winterOffering);
+        summerPlan.setLocked(true);
+        semesterPlanRepository.save(summerPlan);
+
+        mockMvc.perform(put(moveUrl(winterPlan.getId(), enrollment.getId())).contentType(MediaType.APPLICATION_JSON).content("{\"targetSemesterPlanId\": " + summerPlan.getId() + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("gesperrt")));
+
+        assertThat(enrollmentRepository.findByIdAndSemesterPlanId(enrollment.getId(), winterPlan.getId())).isPresent();
+    }
+
+    @Test
+    void deleteEnrollment_WhenPlanIsLocked_ShouldReturnConflictAndKeepEnrollment() throws Exception {
+        Enrollment enrollment = createEnrollment(winterPlan, winterOffering);
+        winterPlan.setLocked(true);
+        semesterPlanRepository.save(winterPlan);
+
+        mockMvc.perform(delete(deleteUrl(winterPlan.getId(), enrollment.getId())))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("gesperrt")));
+
+        assertThat(enrollmentRepository.findById(enrollment.getId())).isPresent();
     }
 }

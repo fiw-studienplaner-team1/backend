@@ -36,6 +36,12 @@ public class SemesterPlan
     @JoinColumn(name = "fk_semester_id", nullable = false)
     private Semester semester;
 
+    // Gesperrter Plan: Einplanen, Verschieben und Entfernen von Modulen ist nicht mehr moeglich,
+    // der Plan wird auch vom globalen "Plan leeren" uebersprungen (siehe EnrollmentService, SemesterPlanService).
+    @Column(name = "locked", nullable = false)
+    private boolean locked = false;
+
+
     public SemesterPlan()
     {
     }
@@ -85,4 +91,8 @@ public class SemesterPlan
     {
         this.semester = semester;
     }
+
+    public boolean isLocked() { return locked; }
+
+    public void setLocked(boolean locked) { this.locked = locked; }
 }
