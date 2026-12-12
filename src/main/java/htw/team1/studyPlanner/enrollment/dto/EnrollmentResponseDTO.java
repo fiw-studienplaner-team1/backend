@@ -7,4 +7,5 @@ public record EnrollmentResponseDTO(Long id,
                                     Long moduleId,
                                     String moduleName,
                                     Integer ects,
-                                    Integer weeklyHours) { }
+                                    Integer weeklyHours,
+                                    boolean hasExamAttempt) { }
