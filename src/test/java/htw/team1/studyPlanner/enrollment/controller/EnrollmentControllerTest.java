@@ -1,6 +1,7 @@
 package htw.team1.studyPlanner.enrollment.controller;
 
 import htw.team1.studyPlanner.enums.Cycle;
+import htw.team1.studyPlanner.enums.SemesterPlanType;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
 import htw.team1.studyPlanner.semester.entity.Semester;
@@ -420,5 +421,41 @@ class EnrollmentControllerTest {
                 .andExpect(jsonPath("$.message", containsString("gesperrt")));
 
         assertThat(enrollmentRepository.findById(enrollment.getId())).isPresent();
+    }
+
+    @Test
+    void enrollToSemesterPlan_WhenPlanIsUrlaub_ShouldReturnConflictAndNotEnroll() throws Exception {
+        winterPlan.setSemesterPlanType(SemesterPlanType.URLAUB);
+        semesterPlanRepository.save(winterPlan);
+
+        mockMvc.perform(post(url()).contentType(MediaType.APPLICATION_JSON).content("{\"moduleId\": " + movableModule.getId() + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("Urlaubssemester")));
+
+        assertThat(enrollmentRepository.existsBySemesterPlanId(winterPlan.getId())).isFalse();
+    }
+
+    @Test
+    void moveEnrollment_WhenTargetPlanIsUrlaub_ShouldReturnConflictAndNotMove() throws Exception {
+        Enrollment enrollment = createEnrollment(winterPlan, winterOffering);
+        summerPlan.setSemesterPlanType(SemesterPlanType.URLAUB);
+        semesterPlanRepository.save(summerPlan);
+
+        mockMvc.perform(put(moveUrl(winterPlan.getId(), enrollment.getId())).contentType(MediaType.APPLICATION_JSON).content("{\"targetSemesterPlanId\": " + summerPlan.getId() + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("Urlaubssemester")));
+
+        assertThat(enrollmentRepository.findByIdAndSemesterPlanId(enrollment.getId(), winterPlan.getId())).isPresent();
+    }
+
+    @Test
+    void enrollToSemesterPlan_WhenPlanIsAusland_ShouldReturnCreated() throws Exception {
+        winterPlan.setSemesterPlanType(SemesterPlanType.AUSLAND);
+        semesterPlanRepository.save(winterPlan);
+
+        mockMvc.perform(post(url()).contentType(MediaType.APPLICATION_JSON).content("{\"moduleId\": " + movableModule.getId() + "}"))
+                .andExpect(status().isCreated());
+
+        assertThat(enrollmentRepository.existsBySemesterPlanIdAndModuleOfferingId(winterPlan.getId(), winterOffering.getId())).isTrue();
     }
 }
