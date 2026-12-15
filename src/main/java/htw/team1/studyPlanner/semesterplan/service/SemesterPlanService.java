@@ -216,15 +216,7 @@ public class SemesterPlanService
                 saved.getSemester().getSemesterLabel(), saved.isLocked());
 
         // 4. Als Response-DTO zurueckgeben, inkl. seiner aktuellen Belegungen
-        List<Enrollment> enrollments = enrollmentRepository.findBySemesterPlanId(semesterPlanId);
-        //hasExamAttempt pro Belegung dieses einen Plans, gleiche Abfrage wie in getSemesterPlans/clearEnrollments
-        Set<Long> enrollmentIdsWithAttempts = examAttemptRepository.findByEnrollmentSemesterPlanIdIn(List.of(semesterPlanId)).stream()
-                .map(attempt -> attempt.getEnrollment().getId())
-                .collect(Collectors.toSet());
-        List<EnrollmentResponseDTO> enrollmentDtos = enrollments.stream()
-                .map(enrollment -> EnrollmentService.toResponse(enrollment, enrollmentIdsWithAttempts.contains(enrollment.getId())))
-                .toList();
-        return toResponse(saved, enrollmentDtos);
+        return toResponseWithEnrollments(saved);
     }
 
     // "Plan leeren" - entfernt in allen ungesperrten Plaenen der Studentin
@@ -287,6 +279,25 @@ public class SemesterPlanService
     private static SemesterPlanResponseDTO toGapResponse(Semester semester)
     {
         return new SemesterPlanResponseDTO(null, semester.getId(), semester.getSemesterLabel(), List.of(), false, SemesterPlanType.REGULAER);
+    }
+
+    // Laedt die Belegungen eines einzelnen Plans und wandelt ihn damit in das Response-DTO um.
+    // Nur fuer einen Plan gedacht; getSemesterPlans laedt die Belegungen aller Plaene auf einmal (gegen N+1).
+    private SemesterPlanResponseDTO toResponseWithEnrollments(SemesterPlan semesterPlan)
+    {
+        List<Enrollment> enrollments = enrollmentRepository.findBySemesterPlanId(semesterPlan.getId());
+
+        // Welche dieser Belegungen haben schon einen Pruefungsversuch?
+        Set<Long> enrollmentIdsWithAttempts = examAttemptRepository
+                .findByEnrollmentSemesterPlanIdIn(List.of(semesterPlan.getId())).stream()
+                .map(attempt -> attempt.getEnrollment().getId())
+                .collect(Collectors.toSet());
+
+        List<EnrollmentResponseDTO> enrollmentDtos = enrollments.stream()
+                .map(enrollment -> EnrollmentService.toResponse(enrollment,
+                        enrollmentIdsWithAttempts.contains(enrollment.getId())))
+                .toList();
+        return toResponse(semesterPlan, enrollmentDtos);
     }
 
     // Wandelt die Entity in das Response-DTO um (POST: Belegungen leer, GET: mit Belegungen)
