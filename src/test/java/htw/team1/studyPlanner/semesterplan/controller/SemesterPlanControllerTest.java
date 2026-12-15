@@ -441,7 +441,7 @@ class SemesterPlanControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // NEU (ganzer Test): Review-Rueckmeldung zu PR #228 - "gesperrt" soll den Plan komplett
+    // Review-Rueckmeldung: "gesperrt" soll den Plan komplett
     // unveraendert lassen, nicht nur Einplanen/Verschieben/Entfernen von Modulen betreffen.
     // Ein gesperrter, aber leerer Plan durfte vorher trotzdem per DELETE entfernt werden,
     // weil deleteSemesterPlan nur auf vorhandene Module geprueft hat, nicht auf isLocked().

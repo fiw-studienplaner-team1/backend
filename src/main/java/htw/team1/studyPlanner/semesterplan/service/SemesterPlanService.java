@@ -133,7 +133,7 @@ public class SemesterPlanService
         List<Enrollment> allEnrollments = enrollmentRepository.findBySemesterPlanIn(semesterPlans);
 
         // Welche dieser Belegungen haben schon einen Pruefungsversuch? Auch in einer Abfrage (3.),
-        // damit das Frontend (Task #228, "Plan leeren"-Button) pro Belegung weiss, ob sie entfernbar
+        // damit das Frontend ("Plan leeren"-Button) pro Belegung weiss, ob sie entfernbar
         // waere, ohne clearEnrollments() testweise aufzurufen.
         List<Long> planIds = semesterPlans.stream().map(SemesterPlan::getId).toList();
         Set<Long> enrollmentIdsWithAttempts = examAttemptRepository.findByEnrollmentSemesterPlanIdIn(planIds).stream()
@@ -142,8 +142,8 @@ public class SemesterPlanService
 
         // 4. Alle Semester vom ersten bis zum letzten Plan laden (4. Abfrage).
         //    Der GET legt dabei nichts an, er liest nur vorhandene Semester.
-        Semester firstSemester = semesterPlans.get(0).getSemester();
-        Semester lastSemester = semesterPlans.get(semesterPlans.size() - 1).getSemester();
+        Semester firstSemester = semesterPlans.getFirst().getSemester();
+        Semester lastSemester = semesterPlans.getLast().getSemester();
         List<Semester> semestersInRange = semesterService.findSemestersFromTo(firstSemester, lastSemester);
 
         // 5. Pro Semester: vorhandener Plan mit seinen Belegungen, sonst eine Luecke
@@ -195,7 +195,7 @@ public class SemesterPlanService
         LOG.info("Semesterplan {} ({}) entfernt", semesterPlanId, label);
     }
 
-    //Sperrt oder entsperrt einen Semesterplan der Test-Studentin.
+    // Sperrt oder entsperrt einen Semesterplan der Studentin.
     public SemesterPlanResponseDTO setLocked(Long userId, Long semesterPlanId, LockSemesterPlanRequestDTO request)
     {
         // 1. Body mit locked vorhanden, sonst 400 Bad Request
@@ -227,7 +227,7 @@ public class SemesterPlanService
         return toResponse(saved, enrollmentDtos);
     }
 
-    // "Plan leeren" - entfernt in allen ungesperrten Plaenen der Test-Studentin
+    // "Plan leeren" - entfernt in allen ungesperrten Plaenen der Studentin
     // alle Belegungen, fuer die noch kein Pruefungsversuch eingetragen ist. Gesperrte Plaene bleiben
     // unangetastet, geleerte Plaene bleiben als leere Plaene bestehen (werden nicht geloescht).
     public ClearEnrollmentsResponseDTO clearEnrollments(Long userId)
@@ -290,8 +290,6 @@ public class SemesterPlanService
     }
 
     // Wandelt die Entity in das Response-DTO um (POST: Belegungen leer, GET: mit Belegungen)
-    // TODO: Im FE-Refinement anpassen: JSON-Feld modules -> enrollments, hier im DTO (SemesterPlanResponseDTO)
-    //  und im Frontend plan.modules (Interface Semesterplan). Nur gemeinsam aendern, sonst bricht die Planansicht.
     private static SemesterPlanResponseDTO toResponse(SemesterPlan semesterPlan, List<EnrollmentResponseDTO> enrollments)
     {
         return new SemesterPlanResponseDTO(
