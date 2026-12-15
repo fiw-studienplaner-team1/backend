@@ -17,6 +17,7 @@ import htw.team1.studyPlanner.semester.service.SemesterService;
 import htw.team1.studyPlanner.semesterplan.dto.LockSemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanResponseDTO;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanTypeRequestDTO;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
 import htw.team1.studyPlanner.user.entity.User;
@@ -216,6 +217,44 @@ public class SemesterPlanService
                 saved.getSemester().getSemesterLabel(), saved.isLocked());
 
         // 4. Als Response-DTO zurueckgeben, inkl. seiner aktuellen Belegungen
+        return toResponseWithEnrollments(saved);
+    }
+
+    // Kennzeichnet einen Semesterplan der Studentin als regulaeres, Urlaubs- oder Auslandssemester.
+    public SemesterPlanResponseDTO setSemesterPlanType(Long userId, Long semesterPlanId, SemesterPlanTypeRequestDTO request)
+    {
+        // 1. Body mit semesterPlanType vorhanden, sonst 400 Bad Request
+        if (request == null || request.semesterPlanType() == null)
+        {
+            throw new InvalidRequestException("semesterPlanType fehlt im Request-Body.");
+        }
+
+        // 2. Plan der Studentin suchen, sonst 404 Not Found (auch bei Plaenen anderer Studentinnen)
+        SemesterPlan semesterPlan = semesterPlanRepository.findByIdAndUserId(semesterPlanId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Semesterplan " + semesterPlanId + " nicht gefunden."));
+        String label = semesterPlan.getSemester().getSemesterLabel();
+
+        // 3. Plan gesperrt - Kennzeichnen nicht erlaubt, sonst 409 Conflict
+        if (semesterPlan.isLocked())
+        {
+            throw new ConflictException("Semesterplan " + label + " ist gesperrt und kann nicht gekennzeichnet werden.");
+        }
+
+        // 4. Im Urlaubssemester sind keine Module erlaubt. Enthaelt der Plan noch welche, dann 409 Conflict
+        if (request.semesterPlanType() == SemesterPlanType.URLAUB
+                && enrollmentRepository.existsBySemesterPlanId(semesterPlanId))
+        {
+            throw new ConflictException("Semesterplan " + label + " enthaelt noch Module und kann kein Urlaubssemester"
+                    + " werden. Bitte zuerst entfernen oder verschieben.");
+        }
+
+        // 5. Typ setzen und speichern
+        semesterPlan.setSemesterPlanType(request.semesterPlanType());
+        SemesterPlan saved = semesterPlanRepository.save(semesterPlan);
+        LOG.info("Semesterplan {} ({}): semesterPlanType = {}", semesterPlanId, label, saved.getSemesterPlanType());
+
+        // 6. Als Response-DTO zurueckgeben, inkl. seiner aktuellen Belegungen
         return toResponseWithEnrollments(saved);
     }
 

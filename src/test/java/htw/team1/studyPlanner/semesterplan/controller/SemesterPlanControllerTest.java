@@ -5,6 +5,7 @@ import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enums.ExamStatus;
+import htw.team1.studyPlanner.enums.SemesterPlanType;
 import htw.team1.studyPlanner.examAttempt.entity.ExamAttempt;
 import htw.team1.studyPlanner.examAttempt.repository.ExamAttemptRepository; // NEU
 import htw.team1.studyPlanner.module.entity.StudyModule;
@@ -26,8 +27,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.web.FilterChainProxy;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -636,5 +640,149 @@ class SemesterPlanControllerTest {
                 .andExpect(jsonPath("$.removedCount", is(0)));
 
         assertThat(enrollmentRepository.findBySemesterPlanId(lockedPlan.getId())).hasSize(1);
+    }
+
+    // ---------- Kennzeichnen: PUT /semesterplans/{id}/semester-plan-type ----------
+
+    private ResultActions putSemesterPlanType(Long semesterPlanId, String body) throws Exception {
+        return mockMvc.perform(put("/semesterplans/" + semesterPlanId + "/semester-plan-type")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    private SemesterPlanType savedType(SemesterPlan plan) {
+        return semesterplanRepository.findById(plan.getId()).orElseThrow().getSemesterPlanType();
+    }
+
+    @Test
+    void createPlan_WhenNoTypeGiven_ShouldBeRegulaer() throws Exception {
+        mockMvc.perform(post("/semesterplans"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.semesterPlanType", is("REGULAER")));
+
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].semesterPlanType", is("REGULAER")));
+    }
+
+    @Test
+    void getPlans_WhenGap_ShouldReturnTypeRegulaer() throws Exception {
+        // Mittleres Semester (winter) bleibt ohne Plan und kommt als Luecke. Das Semester selbst gibt es (setUp).
+        createPlan(summer);
+        createPlan(semesterService.getOrCreate(Cycle.SOSE, 2031));
+
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[1].id", nullValue()))
+                .andExpect(jsonPath("$[1].semesterPlanType", is("REGULAER")));
+    }
+
+    @Test
+    void setSemesterPlanType_WhenPlanIsEmpty_ShouldSaveTypeAndReturnPlan() throws Exception {
+        SemesterPlan plan = createPlan(winter);
+
+        putSemesterPlanType(plan.getId(), "{\"semesterPlanType\": \"URLAUB\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", is(plan.getId().intValue())))
+                .andExpect(jsonPath("$.semesterPlanType", is("URLAUB")))
+                .andExpect(jsonPath("$.modules", hasSize(0)));
+
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].semesterPlanType", is("URLAUB")));
+    }
+
+    @Test
+    void setSemesterPlanType_WhenAuslandAndPlanHasModules_ShouldReturnPlanWithModules() throws Exception {
+        SemesterPlan plan = createPlan(winter);
+        Enrollment withAttempt = createEnrollment(plan, createOffering(createModule("Modul mit Versuch", "T-TYP1"), winter));
+        createExamAttempt(withAttempt);
+        Enrollment withoutAttempt = createEnrollment(plan, createOffering(createModule("Modul ohne Versuch", "T-TYP2"), winter));
+
+        putSemesterPlanType(plan.getId(), "{\"semesterPlanType\": \"AUSLAND\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.semesterPlanType", is("AUSLAND")))
+                .andExpect(jsonPath("$.modules", hasSize(2)))
+                .andExpect(jsonPath("$.modules[?(@.id == " + withAttempt.getId() + ")].hasExamAttempt", contains(true)))
+                .andExpect(jsonPath("$.modules[?(@.id == " + withoutAttempt.getId() + ")].hasExamAttempt", contains(false)));
+
+        assertThat(savedType(plan)).isEqualTo(SemesterPlanType.AUSLAND);
+    }
+
+    @Test
+    void setSemesterPlanType_WhenUrlaubAndPlanHasModules_ShouldReturnConflictAndChangeNothing() throws Exception {
+        SemesterPlan plan = createPlan(winter);
+        createEnrollment(plan, createOffering(createModule("Modul im Plan", "T-TYP3"), winter));
+
+        putSemesterPlanType(plan.getId(), "{\"semesterPlanType\": \"URLAUB\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("enthaelt noch Module")));
+
+        assertThat(savedType(plan)).isEqualTo(SemesterPlanType.REGULAER);
+        assertThat(enrollmentRepository.findBySemesterPlanId(plan.getId())).hasSize(1);
+    }
+
+    @Test
+    void setSemesterPlanType_WhenPlanIsLocked_ShouldReturnConflictAndKeepType() throws Exception {
+        SemesterPlan plan = createPlan(winter);
+        plan.setLocked(true);
+        semesterplanRepository.save(plan);
+
+        putSemesterPlanType(plan.getId(), "{\"semesterPlanType\": \"AUSLAND\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("gesperrt")));
+
+        assertThat(savedType(plan)).isEqualTo(SemesterPlanType.REGULAER);
+    }
+
+    @Test
+    void setSemesterPlanType_WhenPlanUnknown_ShouldReturnNotFound() throws Exception {
+        putSemesterPlanType(999999L, "{\"semesterPlanType\": \"URLAUB\"}")
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void setSemesterPlanType_WhenPlanBelongsToOtherStudent_ShouldReturnNotFoundAndKeepType() throws Exception {
+        SemesterPlan otherPlan = new SemesterPlan();
+        otherPlan.setUser(otherUser);
+        otherPlan.setSemester(winter);
+        otherPlan = semesterplanRepository.save(otherPlan);
+
+        putSemesterPlanType(otherPlan.getId(), "{\"semesterPlanType\": \"URLAUB\"}")
+                .andExpect(status().isNotFound());
+
+        assertThat(savedType(otherPlan)).isEqualTo(SemesterPlanType.REGULAER);
+    }
+
+    @Test
+    void setSemesterPlanType_WhenTypeMissingOrInvalid_ShouldReturnBadRequest() throws Exception {
+        SemesterPlan plan = createPlan(winter);
+
+        // Typ fehlt, Typ unbekannt, Body fehlt
+        putSemesterPlanType(plan.getId(), "{}")
+                .andExpect(status().isBadRequest());
+        putSemesterPlanType(plan.getId(), "{\"semesterPlanType\": \"FERIEN\"}")
+                .andExpect(status().isBadRequest());
+        putSemesterPlanType(plan.getId(), "")
+                .andExpect(status().isBadRequest());
+
+        assertThat(savedType(plan)).isEqualTo(SemesterPlanType.REGULAER);
+    }
+
+    @Test
+    void setSemesterPlanType_WithoutToken_ShouldReturnUnauthorized() throws Exception {
+        SemesterPlan plan = createPlan(winter);
+        // Eigenes MockMvc ohne Default-Token
+        MockMvc anonymous = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean(FilterChainProxy.class))
+                .build();
+
+        anonymous.perform(put("/semesterplans/" + plan.getId() + "/semester-plan-type")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"semesterPlanType\": \"URLAUB\"}"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(savedType(plan)).isEqualTo(SemesterPlanType.REGULAER);
     }
 }

@@ -4,6 +4,7 @@ import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanResponseDTO;
 import htw.team1.studyPlanner.enrollment.dto.ClearEnrollmentsResponseDTO;
 import htw.team1.studyPlanner.semesterplan.dto.LockSemesterPlanRequestDTO;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanTypeRequestDTO;
 import htw.team1.studyPlanner.semesterplan.service.SemesterPlanService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -89,6 +90,22 @@ public class SemesterPlanController
                 request != null ? request.locked() : null);
 
         SemesterPlanResponseDTO plan = this.semesterPlanService.setLocked(userId, semesterPlanId, request);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(plan);
+    }
+
+    // PUT /semesterplans/{semesterPlanId}/semester-plan-type - kennzeichnet einen Semesterplan
+    // als regulaeres, Urlaubs- oder Auslandssemester
+    // 200 OK | 400 Typ fehlt/ungueltig | 404 Plan unbekannt | 409 Plan gesperrt oder URLAUB mit Modulen
+    @PutMapping("/{semesterPlanId}/semester-plan-type")
+    public ResponseEntity<SemesterPlanResponseDTO> setSemesterPlanType(@AuthenticationPrincipal Long userId,
+                                                                       @PathVariable Long semesterPlanId,
+                                                                       @RequestBody SemesterPlanTypeRequestDTO request)
+    {
+        LOG.info("Typ von Semesterplan {} wird gesetzt: {}", semesterPlanId, request.semesterPlanType());
+
+        SemesterPlanResponseDTO plan = this.semesterPlanService.setSemesterPlanType(userId, semesterPlanId, request);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(plan);
