@@ -1,26 +1,26 @@
 package htw.team1.studyPlanner.semesterplan.service;
 
-import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
-import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
-import htw.team1.studyPlanner.semester.entity.Semester;
-import htw.team1.studyPlanner.semester.repository.SemesterRepository;
-import htw.team1.studyPlanner.user.entity.User;
-import htw.team1.studyPlanner.user.repository.UserRepository;
-import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
 import htw.team1.studyPlanner.enrollment.dto.ClearEnrollmentsResponseDTO;
+import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
 import htw.team1.studyPlanner.enrollment.service.EnrollmentService;
+import htw.team1.studyPlanner.enums.SemesterPlanType;
 import htw.team1.studyPlanner.examAttempt.repository.ExamAttemptRepository;
 import htw.team1.studyPlanner.exception.ConflictException;
-import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.exception.InvalidRequestException;
+import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.moduleoffering.service.ModuleOfferingService;
+import htw.team1.studyPlanner.semester.entity.Semester;
+import htw.team1.studyPlanner.semester.repository.SemesterRepository;
 import htw.team1.studyPlanner.semester.service.SemesterService;
+import htw.team1.studyPlanner.semesterplan.dto.LockSemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanResponseDTO;
-import htw.team1.studyPlanner.semesterplan.dto.LockSemesterPlanRequestDTO;
-
+import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
+import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
+import htw.team1.studyPlanner.user.entity.User;
+import htw.team1.studyPlanner.user.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -196,9 +196,11 @@ public class SemesterPlanService
     }
 
     //Sperrt oder entsperrt einen Semesterplan der Test-Studentin.
-    public SemesterPlanResponseDTO setLocked(Long userId, Long semesterPlanId, LockSemesterPlanRequestDTO request) {
+    public SemesterPlanResponseDTO setLocked(Long userId, Long semesterPlanId, LockSemesterPlanRequestDTO request)
+    {
         // 1. Body mit locked vorhanden, sonst 400 Bad Request
-        if (request == null || request.locked() == null) {
+        if (request == null || request.locked() == null)
+        {
             throw new InvalidRequestException("locked fehlt im Request-Body.");
         }
 
@@ -284,7 +286,7 @@ public class SemesterPlanService
     // ueber semesterId kann das Frontend die Luecke per POST /semesterplans wieder fuellen.
     private static SemesterPlanResponseDTO toGapResponse(Semester semester)
     {
-        return new SemesterPlanResponseDTO(null, semester.getId(), semester.getSemesterLabel(), List.of(), false);
+        return new SemesterPlanResponseDTO(null, semester.getId(), semester.getSemesterLabel(), List.of(), false, SemesterPlanType.REGULAER);
     }
 
     // Wandelt die Entity in das Response-DTO um (POST: Belegungen leer, GET: mit Belegungen)
@@ -297,7 +299,8 @@ public class SemesterPlanService
                 semesterPlan.getSemester().getId(),
                 semesterPlan.getSemester().getSemesterLabel(),
                 enrollments,
-                semesterPlan.isLocked()
+                semesterPlan.isLocked(),
+                semesterPlan.getSemesterPlanType()
         );
     }
 }

@@ -1,6 +1,7 @@
 package htw.team1.studyPlanner.semesterplan.dto;
 
 import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
+import htw.team1.studyPlanner.enums.SemesterPlanType;
 
 import java.util.List;
 
@@ -10,4 +11,8 @@ import java.util.List;
 //  hier und im Frontend plan.modules (Interface Semesterplan). Nur gemeinsam aendern, sonst bricht die Planansicht.
 public record SemesterPlanResponseDTO(Long id, Long semesterId, String semesterLabel,
                                       List<EnrollmentResponseDTO> modules,
-                                      boolean locked) { }
+                                      boolean locked,
+                                      SemesterPlanType semesterPlanType)
+{
+}
+
