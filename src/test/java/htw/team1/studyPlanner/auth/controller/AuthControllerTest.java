@@ -58,6 +58,7 @@ class AuthControllerTest
         String token = JsonPath.read(response, "$.token");
         assertThat(user.getId()).isEqualTo(jwtUtil.extractUserId(token));
         assertThat(passwordEncoder.matches("student123", user.getPassword())).isTrue();
+        assertThat(user.getRoles()).containsExactly(Role.STUDENT);
         assertThat(studentRepository.findById(user.getId())).isPresent();
         assertThat(studentRepository.findById(user.getId()).orElseThrow()
                 .getMatriculationSemester().getCycle()).isEqualTo(Cycle.WISE);
