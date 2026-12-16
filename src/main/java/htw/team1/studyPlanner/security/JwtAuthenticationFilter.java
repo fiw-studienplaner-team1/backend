@@ -9,13 +9,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 // Prueft bei jedem Request den Token im Header "Authorization: Bearer <token>".
@@ -49,9 +50,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 // Archivierte oder geloeschte Accounts duerfen nicht mehr zugreifen (Soft-Delete)
                 if (user.isPresent() && user.get().getArchivedAt() == null) {
+                    // Rollen an Spring Security uebergeben. Der Prefix ROLE_ wird von hasRole(...) erwartet.
+                    List<SimpleGrantedAuthority> authorities = user.get().getRoles().stream()
+                            .map(role -> new SimpleGrantedAuthority("ROLE_" + role.name()))
+                            .toList();
+
                     // Principal ist die User-ID, im Controller per @AuthenticationPrincipal Long userId abrufbar
                     UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(userId, null, new ArrayList<>());
+                            new UsernamePasswordAuthenticationToken(userId, null, authorities);
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                     SecurityContextHolder.getContext().setAuthentication(authentication);
