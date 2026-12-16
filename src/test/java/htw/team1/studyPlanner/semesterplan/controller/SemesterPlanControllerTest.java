@@ -5,6 +5,7 @@ import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enums.ExamStatus;
+import htw.team1.studyPlanner.enums.Role;
 import htw.team1.studyPlanner.enums.SemesterPlanType;
 import htw.team1.studyPlanner.examAttempt.entity.ExamAttempt;
 import htw.team1.studyPlanner.examAttempt.repository.ExamAttemptRepository; // NEU
@@ -23,6 +24,8 @@ import htw.team1.studyPlanner.user.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -33,6 +36,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -784,5 +789,19 @@ class SemesterPlanControllerTest {
                 .andExpect(status().isUnauthorized());
 
         assertThat(savedType(plan)).isEqualTo(SemesterPlanType.REGULAER);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Role.class)
+    void createSemesterPlan_WithEveryRole_ShouldReturnCreated(Role role) throws Exception
+    {
+        User user = JwtTestSupport.createUser(userRepository, Set.of(role));
+        MockMvc mockMvcWithRole = JwtTestSupport.mockMvcAsUser(context, jwtUtil, user.getId());
+
+        mockMvcWithRole.perform(post("/semesterplans"))
+                .andExpect(status().isCreated());
+        mockMvcWithRole.perform(get("/semesterplans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)));
     }
 }

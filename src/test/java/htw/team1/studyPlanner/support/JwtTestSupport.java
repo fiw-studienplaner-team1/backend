@@ -22,10 +22,15 @@ public final class JwtTestSupport
 
     public static User createUser(UserRepository userRepository)
     {
+        return createUser(userRepository, Set.of(Role.STUDENT));
+    }
+
+    public static User createUser(UserRepository userRepository, Set<Role> roles)
+    {
         return userRepository.saveAndFlush(new User(
                 "test-" + java.util.UUID.randomUUID() + "@example.com",
-                "Test Studentin",
-                "not-used-as-a-password-hash", Set.of(Role.STUDENT)));
+                "Test Konto",
+                "not-used-as-a-password-hash", roles));
     }
 
     public static MockMvc mockMvcAsUser(WebApplicationContext context, JwtUtil jwtUtil, Long userId)
