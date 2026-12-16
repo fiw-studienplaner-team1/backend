@@ -73,8 +73,7 @@ public class ExamAttemptService {
                 .findAllByUserIdAndModuleIdOrderBySemesterStartDateAsc(userId, moduleId);
 
         // Regel 1: Wurde das Modul schon bestanden, darf kein weiterer Versuch angelegt werden
-        boolean alreadyPassed = existingAttempts.stream()
-                .anyMatch(a -> a.getStatus() == ExamStatus.BESTANDEN);
+        boolean alreadyPassed = containsPassedAttempt(existingAttempts);
         if (alreadyPassed) {
             throw new ConflictException("Modul ist bereits bestanden. Es kann kein weiterer Versuch angelegt werden.");
         }
@@ -241,7 +240,7 @@ public class ExamAttemptService {
         boolean isGradable = module.isGradable();
         Integer remainingAttempts = isGradable ? Math.max(0, MAX_ATTEMPTS - usedAttempts) : null;
 
-        boolean passed = attempts.stream().anyMatch(a -> a.getStatus() == ExamStatus.BESTANDEN);
+        boolean passed = containsPassedAttempt(attempts);
         ModuleExamStatus moduleExamStatus;
         if (passed) {
             moduleExamStatus = ModuleExamStatus.BESTANDEN;
@@ -263,5 +262,10 @@ public class ExamAttemptService {
                 critical,
                 attemptDtos
         );
+    }
+
+    public static boolean containsPassedAttempt(List<ExamAttempt> attempts) {
+        return attempts.stream()
+                .anyMatch(a -> a.getStatus() == ExamStatus.BESTANDEN);
     }
 }
