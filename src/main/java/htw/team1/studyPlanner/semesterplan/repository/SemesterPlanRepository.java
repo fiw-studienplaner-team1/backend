@@ -25,6 +25,4 @@ public interface SemesterPlanRepository extends JpaRepository<SemesterPlan, Long
 
     // Alle ungesperrten Plaene einer Studentin (fuer "Plan leeren": gesperrte Plaene werden uebersprungen)
     List<SemesterPlan> findByUserIdAndLockedFalse(Long userId);
-
-    List<SemesterPlan> userId(Long userId);
 }

@@ -1,5 +1,6 @@
 package htw.team1.studyPlanner.semesterplan.entity;
 
+import htw.team1.studyPlanner.enums.SemesterPlanType;
 import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.user.entity.User;
 import jakarta.persistence.*;
@@ -40,6 +41,11 @@ public class SemesterPlan
     // der Plan wird auch vom globalen "Plan leeren" uebersprungen (siehe EnrollmentService, SemesterPlanService).
     @Column(name = "locked", nullable = false)
     private boolean locked = false;
+
+    // Kennzeichnung als regulaeres, Urlaubs- oder Auslandssemester; neue Plaene sind immer regulaer
+    @Enumerated(EnumType.STRING)
+    @Column(name = "semester_plan_type", nullable = false)
+    private SemesterPlanType semesterPlanType = SemesterPlanType.REGULAER;
 
 
     public SemesterPlan()
@@ -92,7 +98,23 @@ public class SemesterPlan
         this.semester = semester;
     }
 
-    public boolean isLocked() { return locked; }
+    public boolean isLocked()
+    {
+        return locked;
+    }
 
-    public void setLocked(boolean locked) { this.locked = locked; }
+    public void setLocked(boolean locked)
+    {
+        this.locked = locked;
+    }
+
+    public SemesterPlanType getSemesterPlanType()
+    {
+        return semesterPlanType;
+    }
+
+    public void setSemesterPlanType(SemesterPlanType semesterPlanType)
+    {
+        this.semesterPlanType = semesterPlanType;
+    }
 }

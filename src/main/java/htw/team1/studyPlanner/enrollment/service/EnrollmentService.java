@@ -5,6 +5,7 @@ import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
 import htw.team1.studyPlanner.enrollment.dto.MoveEnrollmentRequestDTO;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
+import htw.team1.studyPlanner.enums.SemesterPlanType;
 import htw.team1.studyPlanner.examAttempt.repository.ExamAttemptRepository;
 import htw.team1.studyPlanner.exception.ConflictException;
 import htw.team1.studyPlanner.exception.InvalidRequestException;
@@ -67,6 +68,13 @@ public class EnrollmentService
         {
             throw new ConflictException("Semesterplan " + semesterPlan.getSemester().getSemesterLabel()
                     + " ist gesperrt. Es können keine Module mehr eingeplant werden.");
+        }
+
+        // 1c. Urlaubssemester - einplanen nicht erlaubt, sonst 409
+        if (semesterPlan.getSemesterPlanType() == SemesterPlanType.URLAUB)
+        {
+            throw new ConflictException(semesterPlan.getSemester().getSemesterLabel()
+                    + " ist ein Urlaubssemester. Es können keine Module eingeplant werden.");
         }
 
         // 2. Modul suchen, sonst 404
@@ -141,6 +149,13 @@ public class EnrollmentService
         {
             throw new ConflictException("Semesterplan " + targetPlan.getSemester().getSemesterLabel()
                     + " ist gesperrt. Es können keine Module mehr dorthin verschoben werden.");
+        }
+
+        // 4c. Ziel ist ein Urlaubssemester -> Verschieben nicht erlaubt, sonst 409
+        if (targetPlan.getSemesterPlanType() == SemesterPlanType.URLAUB)
+        {
+            throw new ConflictException(targetPlan.getSemester().getSemesterLabel()
+                    + " ist ein Urlaubssemester. Es können keine Module dorthin verschoben werden.");
         }
 
         // 5. Kein sinnvolles Verschieben

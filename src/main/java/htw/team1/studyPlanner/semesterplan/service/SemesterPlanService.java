@@ -1,26 +1,27 @@
 package htw.team1.studyPlanner.semesterplan.service;
 
-import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
-import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
-import htw.team1.studyPlanner.semester.entity.Semester;
-import htw.team1.studyPlanner.semester.repository.SemesterRepository;
-import htw.team1.studyPlanner.user.entity.User;
-import htw.team1.studyPlanner.user.repository.UserRepository;
-import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
 import htw.team1.studyPlanner.enrollment.dto.ClearEnrollmentsResponseDTO;
+import htw.team1.studyPlanner.enrollment.dto.EnrollmentResponseDTO;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
 import htw.team1.studyPlanner.enrollment.service.EnrollmentService;
+import htw.team1.studyPlanner.enums.SemesterPlanType;
 import htw.team1.studyPlanner.examAttempt.repository.ExamAttemptRepository;
 import htw.team1.studyPlanner.exception.ConflictException;
-import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.exception.InvalidRequestException;
+import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.moduleoffering.service.ModuleOfferingService;
+import htw.team1.studyPlanner.semester.entity.Semester;
+import htw.team1.studyPlanner.semester.repository.SemesterRepository;
 import htw.team1.studyPlanner.semester.service.SemesterService;
+import htw.team1.studyPlanner.semesterplan.dto.LockSemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanResponseDTO;
-import htw.team1.studyPlanner.semesterplan.dto.LockSemesterPlanRequestDTO;
-
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanTypeRequestDTO;
+import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
+import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
+import htw.team1.studyPlanner.user.entity.User;
+import htw.team1.studyPlanner.user.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -133,7 +134,7 @@ public class SemesterPlanService
         List<Enrollment> allEnrollments = enrollmentRepository.findBySemesterPlanIn(semesterPlans);
 
         // Welche dieser Belegungen haben schon einen Pruefungsversuch? Auch in einer Abfrage (3.),
-        // damit das Frontend (Task #228, "Plan leeren"-Button) pro Belegung weiss, ob sie entfernbar
+        // damit das Frontend ("Plan leeren"-Button) pro Belegung weiss, ob sie entfernbar
         // waere, ohne clearEnrollments() testweise aufzurufen.
         List<Long> planIds = semesterPlans.stream().map(SemesterPlan::getId).toList();
         Set<Long> enrollmentIdsWithAttempts = examAttemptRepository.findByEnrollmentSemesterPlanIdIn(planIds).stream()
@@ -142,8 +143,8 @@ public class SemesterPlanService
 
         // 4. Alle Semester vom ersten bis zum letzten Plan laden (4. Abfrage).
         //    Der GET legt dabei nichts an, er liest nur vorhandene Semester.
-        Semester firstSemester = semesterPlans.get(0).getSemester();
-        Semester lastSemester = semesterPlans.get(semesterPlans.size() - 1).getSemester();
+        Semester firstSemester = semesterPlans.getFirst().getSemester();
+        Semester lastSemester = semesterPlans.getLast().getSemester();
         List<Semester> semestersInRange = semesterService.findSemestersFromTo(firstSemester, lastSemester);
 
         // 5. Pro Semester: vorhandener Plan mit seinen Belegungen, sonst eine Luecke
@@ -195,10 +196,12 @@ public class SemesterPlanService
         LOG.info("Semesterplan {} ({}) entfernt", semesterPlanId, label);
     }
 
-    //Sperrt oder entsperrt einen Semesterplan der Test-Studentin.
-    public SemesterPlanResponseDTO setLocked(Long userId, Long semesterPlanId, LockSemesterPlanRequestDTO request) {
+    // Sperrt oder entsperrt einen Semesterplan der Studentin.
+    public SemesterPlanResponseDTO setLocked(Long userId, Long semesterPlanId, LockSemesterPlanRequestDTO request)
+    {
         // 1. Body mit locked vorhanden, sonst 400 Bad Request
-        if (request == null || request.locked() == null) {
+        if (request == null || request.locked() == null)
+        {
             throw new InvalidRequestException("locked fehlt im Request-Body.");
         }
 
@@ -214,18 +217,48 @@ public class SemesterPlanService
                 saved.getSemester().getSemesterLabel(), saved.isLocked());
 
         // 4. Als Response-DTO zurueckgeben, inkl. seiner aktuellen Belegungen
-        List<Enrollment> enrollments = enrollmentRepository.findBySemesterPlanId(semesterPlanId);
-        //hasExamAttempt pro Belegung dieses einen Plans, gleiche Abfrage wie in getSemesterPlans/clearEnrollments
-        Set<Long> enrollmentIdsWithAttempts = examAttemptRepository.findByEnrollmentSemesterPlanIdIn(List.of(semesterPlanId)).stream()
-                .map(attempt -> attempt.getEnrollment().getId())
-                .collect(Collectors.toSet());
-        List<EnrollmentResponseDTO> enrollmentDtos = enrollments.stream()
-                .map(enrollment -> EnrollmentService.toResponse(enrollment, enrollmentIdsWithAttempts.contains(enrollment.getId())))
-                .toList();
-        return toResponse(saved, enrollmentDtos);
+        return toResponseWithEnrollments(saved);
     }
 
-    // "Plan leeren" - entfernt in allen ungesperrten Plaenen der Test-Studentin
+    // Kennzeichnet einen Semesterplan der Studentin als regulaeres, Urlaubs- oder Auslandssemester.
+    public SemesterPlanResponseDTO setSemesterPlanType(Long userId, Long semesterPlanId, SemesterPlanTypeRequestDTO request)
+    {
+        // 1. Body mit semesterPlanType vorhanden, sonst 400 Bad Request
+        if (request == null || request.semesterPlanType() == null)
+        {
+            throw new InvalidRequestException("semesterPlanType fehlt im Request-Body.");
+        }
+
+        // 2. Plan der Studentin suchen, sonst 404 Not Found (auch bei Plaenen anderer Studentinnen)
+        SemesterPlan semesterPlan = semesterPlanRepository.findByIdAndUserId(semesterPlanId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Semesterplan " + semesterPlanId + " nicht gefunden."));
+        String label = semesterPlan.getSemester().getSemesterLabel();
+
+        // 3. Plan gesperrt - Kennzeichnen nicht erlaubt, sonst 409 Conflict
+        if (semesterPlan.isLocked())
+        {
+            throw new ConflictException("Semesterplan " + label + " ist gesperrt und kann nicht gekennzeichnet werden.");
+        }
+
+        // 4. Im Urlaubssemester sind keine Module erlaubt. Enthaelt der Plan noch welche, dann 409 Conflict
+        if (request.semesterPlanType() == SemesterPlanType.URLAUB
+                && enrollmentRepository.existsBySemesterPlanId(semesterPlanId))
+        {
+            throw new ConflictException("Semesterplan " + label + " enthaelt noch Module und kann kein Urlaubssemester"
+                    + " werden. Bitte zuerst entfernen oder verschieben.");
+        }
+
+        // 5. Typ setzen und speichern
+        semesterPlan.setSemesterPlanType(request.semesterPlanType());
+        SemesterPlan saved = semesterPlanRepository.save(semesterPlan);
+        LOG.info("Semesterplan {} ({}): semesterPlanType = {}", semesterPlanId, label, saved.getSemesterPlanType());
+
+        // 6. Als Response-DTO zurueckgeben, inkl. seiner aktuellen Belegungen
+        return toResponseWithEnrollments(saved);
+    }
+
+    // "Plan leeren" - entfernt in allen ungesperrten Plaenen der Studentin
     // alle Belegungen, fuer die noch kein Pruefungsversuch eingetragen ist. Gesperrte Plaene bleiben
     // unangetastet, geleerte Plaene bleiben als leere Plaene bestehen (werden nicht geloescht).
     public ClearEnrollmentsResponseDTO clearEnrollments(Long userId)
@@ -284,12 +317,29 @@ public class SemesterPlanService
     // ueber semesterId kann das Frontend die Luecke per POST /semesterplans wieder fuellen.
     private static SemesterPlanResponseDTO toGapResponse(Semester semester)
     {
-        return new SemesterPlanResponseDTO(null, semester.getId(), semester.getSemesterLabel(), List.of(), false);
+        return new SemesterPlanResponseDTO(null, semester.getId(), semester.getSemesterLabel(), List.of(), false, SemesterPlanType.REGULAER);
+    }
+
+    // Laedt die Belegungen eines einzelnen Plans und wandelt ihn damit in das Response-DTO um.
+    // Nur fuer einen Plan gedacht; getSemesterPlans laedt die Belegungen aller Plaene auf einmal (gegen N+1).
+    private SemesterPlanResponseDTO toResponseWithEnrollments(SemesterPlan semesterPlan)
+    {
+        List<Enrollment> enrollments = enrollmentRepository.findBySemesterPlanId(semesterPlan.getId());
+
+        // Welche dieser Belegungen haben schon einen Pruefungsversuch?
+        Set<Long> enrollmentIdsWithAttempts = examAttemptRepository
+                .findByEnrollmentSemesterPlanIdIn(List.of(semesterPlan.getId())).stream()
+                .map(attempt -> attempt.getEnrollment().getId())
+                .collect(Collectors.toSet());
+
+        List<EnrollmentResponseDTO> enrollmentDtos = enrollments.stream()
+                .map(enrollment -> EnrollmentService.toResponse(enrollment,
+                        enrollmentIdsWithAttempts.contains(enrollment.getId())))
+                .toList();
+        return toResponse(semesterPlan, enrollmentDtos);
     }
 
     // Wandelt die Entity in das Response-DTO um (POST: Belegungen leer, GET: mit Belegungen)
-    // TODO: Im FE-Refinement anpassen: JSON-Feld modules -> enrollments, hier im DTO (SemesterPlanResponseDTO)
-    //  und im Frontend plan.modules (Interface Semesterplan). Nur gemeinsam aendern, sonst bricht die Planansicht.
     private static SemesterPlanResponseDTO toResponse(SemesterPlan semesterPlan, List<EnrollmentResponseDTO> enrollments)
     {
         return new SemesterPlanResponseDTO(
@@ -297,7 +347,8 @@ public class SemesterPlanService
                 semesterPlan.getSemester().getId(),
                 semesterPlan.getSemester().getSemesterLabel(),
                 enrollments,
-                semesterPlan.isLocked()
+                semesterPlan.isLocked(),
+                semesterPlan.getSemesterPlanType()
         );
     }
 }
