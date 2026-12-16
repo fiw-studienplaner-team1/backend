@@ -1,5 +1,6 @@
 package htw.team1.studyPlanner.support;
 
+import htw.team1.studyPlanner.enums.Role;
 import htw.team1.studyPlanner.security.JwtUtil;
 import htw.team1.studyPlanner.user.entity.User;
 import htw.team1.studyPlanner.user.repository.UserRepository;
@@ -8,6 +9,8 @@ import org.springframework.security.web.FilterChainProxy;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+
+import java.util.Set;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
@@ -22,7 +25,7 @@ public final class JwtTestSupport
         return userRepository.saveAndFlush(new User(
                 "test-" + java.util.UUID.randomUUID() + "@example.com",
                 "Test Studentin",
-                "not-used-as-a-password-hash"));
+                "not-used-as-a-password-hash", Set.of(Role.STUDENT)));
     }
 
     public static MockMvc mockMvcAsUser(WebApplicationContext context, JwtUtil jwtUtil, Long userId)
