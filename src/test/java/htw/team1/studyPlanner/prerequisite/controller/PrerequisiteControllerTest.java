@@ -289,4 +289,16 @@ public class PrerequisiteControllerTest
 		mockMvc.perform(get("/prerequisites/" + testm1.getId()).param("semesterPlanId", "999999"))
 				.andExpect(status().isNotFound());
 	}
+
+	@Test
+	void getAllPrerequisitesOfModule_withSemesterPlanOfOtherStudent_shouldReturnNotFound() throws Exception {
+		User otherStudent = JwtTestSupport.createUser(userRepository);
+		SemesterPlan otherPlan = new SemesterPlan();
+		otherPlan.setUser(otherStudent);
+		otherPlan.setSemester(sose26);
+		otherPlan = semesterPlanRepository.save(otherPlan);
+
+		mockMvc.perform(get("/prerequisites/" + testm1.getId()).param("semesterPlanId", otherPlan.getId().toString()))
+				.andExpect(status().isNotFound());
+	}
 }
