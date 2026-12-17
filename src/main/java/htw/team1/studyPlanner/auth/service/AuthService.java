@@ -17,11 +17,13 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import htw.team1.studyPlanner.enums.Cycle;
+import htw.team1.studyPlanner.enums.Role;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.Year;
 import java.util.Locale;
+import java.util.Set;
 
 @Service
 public class AuthService
@@ -58,8 +60,10 @@ public class AuthService
         if (userRepository.existsByEmailAddress(email))
             throw new ConflictException("E-Mail ist bereits registriert");
 
+        // Wer sich selbst registriert, ist immer Studentin
         User user = userRepository.save(new User(email,
-                req.username(), passwordEncoder.encode(req.password()))); //hasht passwoerter
+                req.username(), passwordEncoder.encode(req.password()), //hasht passwoerter
+                Set.of(Role.STUDENT)));
         Semester semester = semesterService.getOrCreate(
                 req.matriculationCycle(), req.matriculationYear());
         studentRepository.save(new Student(user, semester));

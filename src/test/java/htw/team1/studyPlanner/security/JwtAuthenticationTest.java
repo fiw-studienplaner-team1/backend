@@ -1,5 +1,6 @@
 package htw.team1.studyPlanner.security;
 
+import htw.team1.studyPlanner.enums.Role;
 import htw.team1.studyPlanner.support.JwtTestSupport;
 import htw.team1.studyPlanner.user.entity.User;
 import htw.team1.studyPlanner.user.repository.UserRepository;
@@ -10,6 +11,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -17,7 +21,11 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -103,6 +111,30 @@ class JwtAuthenticationTest
 
         mockMvc.perform(withBearer(get("/semesterplans"), expiredToken))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void filter_WithSeveralRoles_ShouldPassRolesToSpringSecurity() throws Exception
+    {
+        User lecturerAdmin = userRepository.saveAndFlush(new User(
+                "filter-" + java.util.UUID.randomUUID() + "@example.com", "Test Lehrende", "password-hash",
+                Set.of(Role.LECTURER, Role.ADMIN)));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer " + jwtUtil.generateToken(lecturerAdmin.getId()));
+        List<String> authorities = new ArrayList<>();
+
+        try
+        {
+            // Statt des Controllers merkt sich der Test, welche Rollen nach dem Filter gesetzt sind
+            new JwtAuthenticationFilter(jwtUtil, userRepository).doFilter(request, new MockHttpServletResponse(),
+                    (req, res) -> SecurityContextHolder.getContext().getAuthentication().getAuthorities()
+                            .forEach(authority -> authorities.add(authority.getAuthority())));
+        } finally
+        {
+            SecurityContextHolder.clearContext();
+        }
+
+        assertThat(authorities).containsExactlyInAnyOrder("ROLE_LECTURER", "ROLE_ADMIN");
     }
 
     private static MockHttpServletRequestBuilder withBearer(MockHttpServletRequestBuilder request, String token)

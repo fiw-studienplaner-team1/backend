@@ -2,6 +2,7 @@ package htw.team1.studyPlanner.auth.controller;
 
 import com.jayway.jsonpath.JsonPath;
 import htw.team1.studyPlanner.enums.Cycle;
+import htw.team1.studyPlanner.enums.Role;
 import htw.team1.studyPlanner.security.JwtUtil;
 import htw.team1.studyPlanner.student.repository.StudentRepository;
 import htw.team1.studyPlanner.user.entity.User;
@@ -16,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.not;
@@ -56,6 +58,7 @@ class AuthControllerTest
         String token = JsonPath.read(response, "$.token");
         assertThat(user.getId()).isEqualTo(jwtUtil.extractUserId(token));
         assertThat(passwordEncoder.matches("student123", user.getPassword())).isTrue();
+        assertThat(user.getRoles()).containsExactly(Role.STUDENT);
         assertThat(studentRepository.findById(user.getId())).isPresent();
         assertThat(studentRepository.findById(user.getId()).orElseThrow()
                 .getMatriculationSemester().getCycle()).isEqualTo(Cycle.WISE);
@@ -65,7 +68,7 @@ class AuthControllerTest
     void register_WhenEmailAlreadyExists_ShouldReturnConflict() throws Exception
     {
         String email = "duplicate-" + java.util.UUID.randomUUID() + "@example.com";
-        userRepository.saveAndFlush(new User(email, "Existing", passwordEncoder.encode("student123")));
+        userRepository.saveAndFlush(new User(email, "Existing", passwordEncoder.encode("student123"), Set.of(Role.STUDENT)));
 
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -161,7 +164,7 @@ class AuthControllerTest
     {
         String base = "login-case-" + java.util.UUID.randomUUID();
         userRepository.saveAndFlush(new User(base + "@example.com", "Studentin",
-                passwordEncoder.encode("student123")));
+                passwordEncoder.encode("student123"), Set.of(Role.STUDENT)));
 
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -173,7 +176,7 @@ class AuthControllerTest
     void login_WhenCredentialsAreValid_ShouldReturnTokenAndSetLastLogin() throws Exception
     {
         String email = "login-" + java.util.UUID.randomUUID() + "@example.com";
-        User user = userRepository.saveAndFlush(new User(email, "Login Studentin", passwordEncoder.encode("student123")));
+        User user = userRepository.saveAndFlush(new User(email, "Login Studentin", passwordEncoder.encode("student123"), Set.of(Role.STUDENT)));
         LocalDateTime beforeLogin = LocalDateTime.now();
 
         String response = mockMvc.perform(post("/auth/login")
@@ -202,7 +205,7 @@ class AuthControllerTest
     void login_WhenPasswordIsWrong_ShouldReturnUnauthorized() throws Exception
     {
         String email = "wrong-password-" + java.util.UUID.randomUUID() + "@example.com";
-        userRepository.saveAndFlush(new User(email, "Studentin", passwordEncoder.encode("student123")));
+        userRepository.saveAndFlush(new User(email, "Studentin", passwordEncoder.encode("student123"), Set.of(Role.STUDENT)));
 
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -223,7 +226,7 @@ class AuthControllerTest
     void login_WhenUserIsArchived_ShouldReturnUnauthorized() throws Exception
     {
         String email = "archived-login-" + java.util.UUID.randomUUID() + "@example.com";
-        User user = new User(email, "Archived Studentin", passwordEncoder.encode("student123"));
+        User user = new User(email, "Archived Studentin", passwordEncoder.encode("student123"), Set.of(Role.STUDENT));
         user.setArchivedAt(LocalDateTime.now());
         userRepository.saveAndFlush(user);
 

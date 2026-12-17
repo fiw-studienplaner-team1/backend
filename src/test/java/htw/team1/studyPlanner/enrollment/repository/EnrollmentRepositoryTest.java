@@ -2,6 +2,7 @@ package htw.team1.studyPlanner.enrollment.repository;
 
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
+import htw.team1.studyPlanner.enums.Role;
 import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
 import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
@@ -19,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -94,9 +96,9 @@ class EnrollmentRepositoryTest
 
         // Zwei Semesterplaene (verschiedene Studentinnen, wegen UniqueConstraint)
         User user1 = userRepository.saveAndFlush(new User(
-                "enrollment-1-" + java.util.UUID.randomUUID() + "@example.com", "Studentin 1", "password-hash"));
+                "enrollment-1-" + java.util.UUID.randomUUID() + "@example.com", "Studentin 1", "password-hash", Set.of(Role.STUDENT)));
         User user2 = userRepository.saveAndFlush(new User(
-                "enrollment-2-" + java.util.UUID.randomUUID() + "@example.com", "Studentin 2", "password-hash"));
+                "enrollment-2-" + java.util.UUID.randomUUID() + "@example.com", "Studentin 2", "password-hash", Set.of(Role.STUDENT)));
         SemesterPlan plan1 = new SemesterPlan();
         plan1.setUser(user1);
         plan1.setSemester(semester);

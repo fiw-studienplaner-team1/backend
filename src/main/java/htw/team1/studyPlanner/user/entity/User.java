@@ -1,8 +1,13 @@
 package htw.team1.studyPlanner.user.entity;
 
+import htw.team1.studyPlanner.enums.Role;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotEmpty;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "users")
@@ -32,6 +37,8 @@ public class User
     private LocalDateTime createdAt;
 
     // Soft-Delete: gesetzt = Account archiviert, Login nicht mehr erlaubt
+    // TODO: Endpunkt zum Archivieren eines Kontos anlegen, bisher setzt die App den Wert nirgends.
+    //  Das Konto, seine Rollen und seine Plaene bleiben dabei gespeichert.
     @Column(name = "archived_at")
     private LocalDateTime archivedAt;
 
@@ -39,17 +46,29 @@ public class User
     @Column(name = "last_login")
     private LocalDateTime lastLogin;
 
-    // Wird von JPA benoetigt
-    public User() {}
+    // Rollen des Kontos, mindestens eine.
+    // EAGER: Die Rollen werden immer sofort zusammen mit dem User geladen.
+    @NotEmpty
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    private Set<UserRole> userRoles = new HashSet<>();
 
-    // Ein User wird nur mit E-Mail, Username und Passwort-Hash angelegt.
+    // Wird von JPA benoetigt
+    public User()
+    {
+    }
+
+    // Ein User wird nur mit E-Mail, Username, Passwort-Hash und Rollen angelegt.
     // Der Registrierungszeitpunkt wird automatisch gesetzt.
-    public User(String emailAddress, String username, String password)
+    public User(String emailAddress, String username, String password, Set<Role> roles)
     {
         this.emailAddress = emailAddress;
         this.username = username;
         this.password = password;
         this.createdAt = LocalDateTime.now();
+        for (Role role : roles)
+        {
+            this.userRoles.add(new UserRole(this, role));
+        }
     }
 
     public Long getId()
@@ -95,5 +114,10 @@ public class User
     public void setLastLogin(LocalDateTime lastLogin)
     {
         this.lastLogin = lastLogin;
+    }
+
+    public Set<Role> getRoles()
+    {
+        return userRoles.stream().map(UserRole::getRole).collect(Collectors.toSet());
     }
 }

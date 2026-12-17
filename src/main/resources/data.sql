@@ -1,5 +1,6 @@
 -- Reihenfolge ist wichtig (Subselects brauchen die Zeilen, die vorher eingefuegt wurden):
--- 1. Semester  2. Test-Studentin mit Plan  3. Module + Beschreibungen  4. Modulangebote
+-- 1. Semester  2. Testkonten und ihre Rollen, Semesterplan der Test-Studentin
+-- 3. Module + Beschreibungen  4. Modulangebote
 -- 5. Belegung (braucht Plan und Modulangebot)  6. Voraussetzungen
 -- Alle INSERTs sind wiederholbar (ON CONFLICT DO NOTHING).
 
@@ -13,6 +14,24 @@ INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2026, 
 INSERT INTO users (email_address, username, password, created_at) VALUES ('test@studyplanner.de', 'Test Studentin', '$2a$10$0nn4kRg3Agy3IAA2v3qTXuVNdRy8GAOX8DIeFQvXwFeO7xhItUfTe', NOW()) ON CONFLICT DO NOTHING;
 INSERT INTO students (fk_user_id, study_mode, matriculation_semester) VALUES ((SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), 'VOLLZEIT', (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2025)) ON CONFLICT DO NOTHING;
 INSERT INTO semester_plans (target_ects, target_weekly_hours, fk_user_id, fk_semester_id, locked, semester_plan_type) VALUES (NULL, NULL, (SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026), FALSE, 'REGULAER') ON CONFLICT DO NOTHING;
+
+-- Weitere Testkonten (nur fuer die Entwicklung), Passwort wie bei der Test-Studentin.
+-- Ohne Eintrag in students, weil sie nicht studieren.
+-- TODO: Vor dem Live-Gang alle Testkonten entfernen, das Passwort steht im oeffentlichen Repo.
+INSERT INTO users (email_address, username, password, created_at) VALUES ('lehrende@studyplanner.de', 'Test Lehrende', '$2a$10$0nn4kRg3Agy3IAA2v3qTXuVNdRy8GAOX8DIeFQvXwFeO7xhItUfTe', NOW()) ON CONFLICT DO NOTHING;
+INSERT INTO users (email_address, username, password, created_at) VALUES ('admin@studyplanner.de', 'Test Admin', '$2a$10$0nn4kRg3Agy3IAA2v3qTXuVNdRy8GAOX8DIeFQvXwFeO7xhItUfTe', NOW()) ON CONFLICT DO NOTHING;
+INSERT INTO users (email_address, username, password, created_at) VALUES ('lehrende-admin@studyplanner.de', 'Test Lehrende und Admin', '$2a$10$0nn4kRg3Agy3IAA2v3qTXuVNdRy8GAOX8DIeFQvXwFeO7xhItUfTe', NOW()) ON CONFLICT DO NOTHING;
+
+-- Rollen der Testkonten
+INSERT INTO user_roles (fk_user_id, role, assigned_at) VALUES ((SELECT id FROM users WHERE email_address = 'lehrende@studyplanner.de'), 'LECTURER', NOW()) ON CONFLICT DO NOTHING;
+INSERT INTO user_roles (fk_user_id, role, assigned_at) VALUES ((SELECT id FROM users WHERE email_address = 'admin@studyplanner.de'), 'ADMIN', NOW()) ON CONFLICT DO NOTHING;
+INSERT INTO user_roles (fk_user_id, role, assigned_at) VALUES ((SELECT id FROM users WHERE email_address = 'lehrende-admin@studyplanner.de'), 'LECTURER', NOW()) ON CONFLICT DO NOTHING;
+INSERT INTO user_roles (fk_user_id, role, assigned_at) VALUES ((SELECT id FROM users WHERE email_address = 'lehrende-admin@studyplanner.de'), 'ADMIN', NOW()) ON CONFLICT DO NOTHING;
+
+-- Alle Konten ohne Rolle (Test-Studentin und aeltere Konten) bekommen STUDENT, sonst schlaegt ihr Login fehl.
+-- Muss nach den Rollen der Testkonten stehen.
+INSERT INTO user_roles (fk_user_id, role, assigned_at)
+SELECT id, 'STUDENT', NOW() FROM users WHERE id NOT IN (SELECT fk_user_id FROM user_roles);
 
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Programmierung 1','Prog1','B11',1,6,'PFLICHT',6,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Rechnerarchitektur/Betriebssysteme','RABS','B12',1,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
