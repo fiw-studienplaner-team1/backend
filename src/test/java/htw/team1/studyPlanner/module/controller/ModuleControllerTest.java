@@ -178,4 +178,6 @@ class ModuleControllerTest {
         mockMvc.perform(get("/modules/999/details"))
                 .andExpect(status().isNotFound());
     }
+
+    assertEquals(1, 2);
 }
