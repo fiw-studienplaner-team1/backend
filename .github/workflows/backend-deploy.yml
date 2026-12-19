@@ -1,0 +1,41 @@
+# Deploy-Pipeline: Läuft nur nach einem Merge nach main, auf dem Self-hosted Runner auf team1.
+# Baut erneut (sicherheitshalber, nicht nur auf den PR-Stand vertrauen), kopiert das JAR
+# in den Zielordner und startet den systemd-Service neu.
+
+name: Deploy Backend
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-test-deploy:
+    runs-on: [self-hosted, planit-fiw-server]
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v7
+
+      - name: JDK 21 einrichten
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Kompilieren und testen
+        run: ./mvnw -B clean verify
+
+      - name: JAR in Zielordner kopieren
+        # Maven legt das frisch gebaute JAR in target/ ab, mit Versionsnummer im Namen
+        # (z.B. studyPlanner-0.0.1-SNAPSHOT.jar) - das "*" fängt das ab, egal welche
+        # Version gerade in der pom.xml steht. Ziel ist bewusst ein fester Dateiname,
+        # weil die systemd-Unit (studyplanner-backend.service) genau diesen Pfad erwartet.
+        run: cp target/studyPlanner-*.jar /opt/studienplaner/backend/studyPlanner.jar
+
+      - name: Backend-Service neu starten
+        # Der laufende Java-Prozess hat den alten Code bereits im Speicher - nur die
+        # Datei auf der Platte zu ersetzen reicht nicht. Der Neustart lädt die gerade
+        # kopierte JAR-Datei neu ein. "sudo" funktioniert hier ohne Passwortabfrage,
+        # weil ghrunner in /etc/sudoers NUR für genau diesen einen Befehl eine
+        # passwortlose Freigabe hat (NOPASSWD), sonst keine Root-Rechte besitzt.
+        run: sudo systemctl restart studyplanner-backend
