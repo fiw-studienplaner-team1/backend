@@ -1,0 +1,36 @@
+# PR-Pipeline: Build + Tests gegen H2 (in-memory) auf einem GitHub-gehosteten Runner.
+# Läuft bei jedem Pull Request gegen main. Kein Deployment, kein Zugriff auf team1 nötig.
+
+name: CI Backend
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v7
+
+      - name: JDK 21 einrichten
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Kompilieren und testen (H2, keine externe DB nötig)
+        run: ./mvnw -B clean verify
+
+      - name: Test-Reports als Artifact sichern
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          retention-days: 7

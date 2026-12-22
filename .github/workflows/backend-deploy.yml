@@ -1,0 +1,58 @@
+# Deploy-Pipeline: Läuft nur nach einem Merge nach main, auf dem Self-hosted Runner auf team1.
+# Baut erneut (sicherheitshalber, nicht nur auf den PR-Stand vertrauen), kopiert das JAR
+# in den Zielordner und startet den systemd-Service neu.
+
+name: Deploy Backend
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-deploy:
+    runs-on: [self-hosted, planit-fiw-server]
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v7
+
+      - name: JDK 21 einrichten
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Kompilieren und testen
+        run: ./mvnw -B clean verify
+
+      - name: JAR sichern und sicher austauschen
+        # Backup der aktuellen Version anlegen (falls vorhanden - beim allerersten
+        # Deploy existiert noch keine, "|| true" verhindert dann einen Fehlschlag).
+        # Die neue JAR wird zunächst unter anderem Namen abgelegt und erst per "mv"
+        # (atomare Umbenennung im selben Dateisystem) ausgetauscht - so entsteht nie
+        # eine halb kopierte, kaputte JAR-Datei, falls der Kopiervorgang abbricht
+        # (z.B. durch eine volle Festplatte).
+        run: |
+            cp /opt/studienplaner/backend/studyPlanner.jar /opt/studienplaner/backend/studyPlanner.jar.bak || true
+            cp target/studyPlanner-*.jar /opt/studienplaner/backend/studyPlanner.jar.new
+            mv /opt/studienplaner/backend/studyPlanner.jar.new /opt/studienplaner/backend/studyPlanner.jar
+
+      - name: Backend-Service neu starten
+        # Der laufende Java-Prozess hat den alten Code bereits im Speicher - nur die
+        # Datei auf der Platte zu ersetzen reicht nicht. Der Neustart lädt die gerade
+        # kopierte JAR-Datei neu ein. "sudo" funktioniert hier ohne Passwortabfrage,
+        # weil ghrunner in /etc/sudoers NUR für genau diesen einen Befehl eine
+        # passwortlose Freigabe hat (NOPASSWD), sonst keine Root-Rechte besitzt.
+        run: sudo systemctl restart studyplanner-backend
+
+      - name: Prüfen, ob das Backend tatsächlich läuft
+        # systemctl restart meldet nur, dass der Neustart-Befehl angenommen wurde,
+        # nicht ob die Anwendung danach erfolgreich hochgefahren ist. Die kurze
+        # Wartezeit gibt Spring Boot Zeit zum Starten, danach wird geprüft, ob der
+        # Dienst wirklich aktiv ist. Ist er es nicht, liefert systemctl einen
+        # Exit-Code ungleich 0 - dadurch schlägt dieser Schritt fehl und die
+        # Pipeline zeigt korrekt rot an, statt fälschlich grün.
+        run: sleep 15 && systemctl is-active --quiet studyplanner-backend
