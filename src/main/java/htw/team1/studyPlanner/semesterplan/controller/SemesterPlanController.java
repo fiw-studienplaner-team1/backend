@@ -33,7 +33,8 @@ public class SemesterPlanController
     // POST /semesterplans - legt einen leeren Semesterplan an ("Semester hinzufuegen")
     // Body optional: ohne semesterId das Semester nach dem letzten Plan (bzw. das aktuelle),
     // mit semesterId genau dieses Semester (z. B. eine Luecke wieder fuellen).
-    // 201 Created | 404 Semester unbekannt (nur mit semesterId) | 409 Plan existiert schon
+    // 201 Created | 400 Semester vor dem Studienbeginn (nur mit semesterId)
+    // | 404 Semester unbekannt (nur mit semesterId) | 409 Plan existiert schon
     @PostMapping
     public ResponseEntity<SemesterPlanResponseDTO> createSemesterPlan(
             @AuthenticationPrincipal Long userId,
@@ -48,6 +49,22 @@ public class SemesterPlanController
                 .status(HttpStatus.CREATED)
                 .body(plan);
 
+    }
+
+    // POST /semesterplans/start-plans - legt ab dem Startsemester alle Semesterplaene an
+    // (mindestens die Regelstudienzeit, bei laengerem Studium bis zum aktuellen Semester).
+    // Mehrfach aufrufbar, vorhandene Plaene werden uebersprungen. Kein Body.
+    // 200 OK statt 201: Es kann auch nichts neu entstehen; zurueck kommen immer alle Plaene wie beim GET.
+    // 200 OK | 401 nicht angemeldet | 404 Konto ohne Studierendenprofil
+    @PostMapping("/start-plans")
+    public ResponseEntity<List<SemesterPlanResponseDTO>> createStartPlans(@AuthenticationPrincipal Long userId)
+    {
+        LOG.info("Startplaene werden angelegt");
+
+        List<SemesterPlanResponseDTO> plans = this.semesterPlanService.createStartPlans(userId);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(plans);
     }
 
     // GET /semesterplans - laedt alle Semesterplaene der Studentin mit ihren Modulen.
