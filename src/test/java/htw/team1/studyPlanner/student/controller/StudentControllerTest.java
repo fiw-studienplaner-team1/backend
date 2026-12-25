@@ -9,6 +9,7 @@ import htw.team1.studyPlanner.student.repository.StudentRepository;
 import htw.team1.studyPlanner.support.JwtTestSupport;
 import htw.team1.studyPlanner.user.entity.User;
 import htw.team1.studyPlanner.user.repository.UserRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,6 +39,14 @@ class StudentControllerTest
     private JwtUtil jwtUtil;
     @Autowired
     private WebApplicationContext context;
+
+    // Studierendenprofile zeigen auf ihr Startsemester. Bleiben sie liegen, schlaegt
+    // semesterRepository.deleteAll() in anderen Testklassen fehl (je nach Testreihenfolge/OS).
+    @AfterEach
+    void tearDown()
+    {
+        studentRepository.deleteAll();
+    }
 
     @Test
     void getSemesterOfStudy_WhenStudentStartsInCurrentSemester_ShouldReturn1And6() throws Exception

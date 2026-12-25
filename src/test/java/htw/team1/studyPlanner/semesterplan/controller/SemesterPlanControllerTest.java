@@ -101,6 +101,9 @@ class SemesterPlanControllerTest {
         semesterplanRepository.deleteAll();
         moduleOfferingRepository.deleteAll();
         moduleRepository.deleteAll();
+        // Studierendenprofile zeigen auf ihr Startsemester. Bleiben sie liegen, schlaegt
+        // semesterRepository.deleteAll() in anderen Testklassen fehl (je nach Testreihenfolge/OS).
+        studentRepository.deleteAll();
     }
 
     private SemesterPlan createPlan(Semester semester) {
