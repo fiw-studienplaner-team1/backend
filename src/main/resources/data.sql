@@ -73,372 +73,383 @@ INSERT INTO modules (name, short_name, module_number, recommended_semester, ects
 
 /* Modulbeschreibungen nach StuPO 2024 (aufbereitet). Stichpunkte durch Zeilenumbrueche getrennt. */
 UPDATE modules SET
-                   learning_content = 'Grundkonzepte des Programmierens: Variablen, Datentypen, Schleifen, Bedingungen und Methoden
-Objektorientierung: Klassen, Objekte, Vererbung, Datenkapselung und Polymorphie
-Grundlegende Datenstrukturen wie Arrays und Collections
-Algorithmen und wie man ihre Effizienz einschätzt',
+                   learning_content = 'Die Grundbausteine jedes Programms: Variablen, Datentypen, Schleifen, Bedingungen und Methoden
+Objektorientierung: Programme aus Klassen und Objekten aufbauen, Code mit Vererbung wiederverwenden und Daten mit Kapselung schützen
+Einfache Datenstrukturen wie Arrays (Listen fester Länge) und Collections (flexible Listen und Mengen)
+Was ein Algorithmus ist und wie man einschätzt, ob er schnell oder langsam ist',
                    tools = 'Java
-Entwicklungsumgebung (IDE)
-Debugging-Tools',
-                   practical_skills = 'Eigene Programme schreiben, die Probleme lösen und Aufgaben automatisieren
-Fehler im Programm finden und behandeln, damit es robust läuft',
-                   methodological_competence = 'Probleme in Algorithmen übersetzen und effizient lösen
-Systematisch Fehler suchen (Debugging)'
+Eine Entwicklungsumgebung (IDE)
+Debugger zum Fehlersuchen',
+                   practical_skills = 'Eigene Programme schreiben, die Aufgaben lösen oder automatisieren
+Fehler im Programm finden und so abfangen, dass es nicht abstürzt',
+                   methodological_competence = 'Ein Problem in einzelne Schritte zerlegen und daraus einen Algorithmus machen
+Systematisch nach Fehlern suchen (Debugging)'
 WHERE module_number = 'B11';
 UPDATE modules SET
-                   learning_content = 'Aufbau eines Computers: CPU, Hauptspeicher, Ein-/Ausgabegeräte und Speichermedien und wie sie zusammenspielen
-Wie Betriebssysteme arbeiten: Prozess-, Speicher- und Dateiverwaltung
-Sicherheit im Betriebssystem: Zugriffskontrolle, Authentifizierung und Datenschutz',
-                   tools = 'PC-Hardware',
-                   practical_skills = 'Einen Standard-PC auseinander- und wieder zusammenbauen
-Hardware- und Softwareprobleme diagnostizieren und beheben',
-                   methodological_competence = 'Probleme systematisch eingrenzen und ihre Ursache finden
-Betriebssystemkonzepte und Architekturentscheidungen vergleichen und Vor- und Nachteile abwägen'
+                   learning_content = 'Woraus ein Computer besteht (Prozessor, Arbeitsspeicher, Festplatte, Ein- und Ausgabegeräte) und wie die Teile zusammenarbeiten
+Was ein Betriebssystem macht: Programme starten und verwalten, Speicher verteilen, Dateien organisieren
+Wie ein Betriebssystem schützt, wer worauf zugreifen darf',
+                   tools = 'Echte PC-Hardware',
+                   practical_skills = 'Einen PC auseinander- und wieder zusammenbauen
+Herausfinden, ob ein Problem an der Hardware oder an der Software liegt, und es beheben',
+                   methodological_competence = 'Ein Problem Schritt für Schritt eingrenzen, bis die Ursache klar ist
+Verschiedene Lösungen vergleichen und Vor- und Nachteile abwägen'
 WHERE module_number = 'B12';
 UPDATE modules SET
-                   learning_content = 'Grundbegriffe aus Graphentheorie, Logik, formalen Sprachen, Automatentheorie und Berechenbarkeit
-Beschreibungs-, Analyse- und Beweisverfahren aus Aussagenlogik, Graphentheorie und formalen Sprachen
-Wo die Grenzen der Berechenbarkeit und Entscheidbarkeit liegen',
+                   learning_content = 'Die theoretischen Grundlagen der Informatik: Logik, Graphen (Punkte und Verbindungen, z. B. ein Straßennetz), formale Sprachen und Automaten (einfache Rechenmodelle)
+Wie man Aussagen über Programme und Systeme beweist
+Welche Probleme ein Computer grundsätzlich nicht lösen kann',
                    tools = NULL,
-                   practical_skills = 'Anwendungsprobleme formal beschreiben
-Eigenschaften von Systemen anhand formaler Beschreibungen nachweisen
-Den Aufwand einfacher Algorithmen mathematisch berechnen',
-                   methodological_competence = 'Typische Problemklassen erkennen und systematisch lösen
-Algorithmen nach ihrem Aufwand einordnen und vergleichen'
+                   practical_skills = 'Ein Problem aus der Praxis exakt (formal) beschreiben
+Mit dieser Beschreibung zeigen, dass ein System bestimmte Eigenschaften hat
+Ausrechnen, wie viel Aufwand ein einfacher Algorithmus hat',
+                   methodological_competence = 'Erkennen, zu welcher Art von Problem eine Aufgabe gehört, und sie mit der passenden Methode lösen
+Algorithmen danach vergleichen, wie schnell sie sind'
 WHERE module_number = 'B13';
 UPDATE modules SET
-                   learning_content = 'Grundmodelle wirtschaftlichen Handelns
-Volkswirtschaftliche Grundbegriffe: Angebot und Nachfrage, Markt, Marktmodelle, Konjunktur und Wirtschaftspolitik
-Aufbau- und Ablauforganisation von Unternehmen
-Management, Führungsstile und Führungstheorien
-Personalwirtschaft
-Investition und Finanzierung
-Wertschöpfung in Produktion, Logistik und Dienstleistung
+                   learning_content = 'Wie Unternehmen und Märkte funktionieren: Angebot und Nachfrage, Konjunktur, Wirtschaftspolitik
+Wie Unternehmen aufgebaut und organisiert sind
+Führung und Management: Welche Führungsstile es gibt und was dahintersteckt
+Personal, Investition und Finanzierung
+Wie in Produktion, Logistik und Dienstleistung Werte entstehen
 Grundlagen des Marketings',
                    tools = NULL,
-                   practical_skills = 'Theorie aus dem Lehrbuch mit Studien und Praxisbeispielen verknüpfen',
+                   practical_skills = 'Theorie aus dem Lehrbuch mit echten Beispielen und Studien verbinden',
                    methodological_competence = 'Im Team arbeiten
 Wissenschaftlich recherchieren
-Sich Wissen selbst aneignen und anderen erklären'
+Sich Wissen selbst erarbeiten und anderen erklären'
 WHERE module_number = 'B14';
 UPDATE modules SET
-                   learning_content = 'Mengenlehre, Relationen und Abbildungen
-Logik und formale Beweise: Peano-Axiome, Deduktion und vollständige Induktion
-Teilbarkeit, Restklassen und algebraische Strukturen wie Körper
-Lineare Algebra: Vektoren, Matrizen und Vektorräume
+                   learning_content = 'Mengen, Relationen und Abbildungen: die Sprache, in der Mathe und Informatik Dinge beschreiben
+Logik und Beweise, z. B. die vollständige Induktion (eine Aussage für alle Zahlen beweisen)
+Teilbarkeit und Rechnen mit Resten, die Grundlage vieler Verschlüsselungen
+Lineare Algebra: Vektoren und Matrizen
 Wo Mathe in der Informatik steckt, z. B. in der RSA-Verschlüsselung',
                    tools = NULL,
-                   practical_skills = 'Mathematische Konzepte nutzen, um Algorithmen und Datenstrukturen zu entwickeln und zu bewerten
-Kryptographische Verfahren mit Zahlentheorie analysieren
-Lineare Algebra und Mengenlehre auf Probleme aus Computergrafik und Datenverarbeitung anwenden',
-                   methodological_competence = 'Formal beweisen und logisch argumentieren'
+                   practical_skills = 'Mathe nutzen, um Algorithmen und Datenstrukturen zu entwickeln und zu bewerten
+Verstehen, wie Verschlüsselung mathematisch funktioniert
+Vektoren und Matrizen für Aufgaben aus Grafik und Datenverarbeitung einsetzen',
+                   methodological_competence = 'Sauber beweisen und logisch argumentieren'
 WHERE module_number = 'B15';
 UPDATE modules SET
-                   learning_content = 'Einstieg in die Fachsprache Technik bzw. Wirtschaft
-Niveau je nach Sprache: Englisch B2.1 Technik, Französisch/Russisch/Spanisch B1.2 Wirtschaft, Deutsch als Fremdsprache B2.2 Technik oder Wirtschaft (nur für Studierende mit ausländischer Hochschulzugangsberechtigung)',
+                   learning_content = 'Die Fachsprache für Technik oder Wirtschaft in einer Fremdsprache
+Niveau je nach Sprache: Englisch B2.1 (Technik); Französisch, Russisch oder Spanisch B1.2 (Wirtschaft); Deutsch als Fremdsprache B2.2 (Technik oder Wirtschaft, nur mit ausländischer Hochschulzugangsberechtigung)',
                    tools = NULL,
                    practical_skills = 'Fachtexte lesen und verstehen
 Gespräche führen
 Fachtexte schreiben
 Über Fachthemen sprechen und präsentieren',
-                   methodological_competence = 'Den eigenen Standpunkt zu einem fachlichen Thema vertreten'
+                   methodological_competence = 'Den eigenen Standpunkt zu einem Fachthema begründen und vertreten'
 WHERE module_number = 'B16';
 UPDATE modules SET
-                   learning_content = 'Exceptions und Fehlerbehandlung
-Abstrakte Klassen und Interfaces
-Testarten, vor allem Unit-Tests
-Grafische Benutzeroberflächen: Steuerelemente, Container und Ereignisbehandlung',
+                   learning_content = 'Exceptions: wie Programme mit Fehlern umgehen, statt abzustürzen
+Abstrakte Klassen und Interfaces: Baupläne, die festlegen, was eine Klasse können muss
+Testen, vor allem Unit-Tests (kleine automatische Tests für einzelne Teile des Codes)
+Grafische Benutzeroberflächen: Buttons, Fenster und was passiert, wenn man klickt',
                    tools = NULL,
-                   practical_skills = 'Eigene Exception-Klassen schreiben, damit Programme robuster werden
-Interfaces entwerfen und implementieren
-Eine vollständige Anwendung mit grafischer Oberfläche entwerfen, umsetzen und testen',
+                   practical_skills = 'Eigene Exceptions schreiben, damit das Programm robuster wird
+Interfaces entwerfen und umsetzen
+Eine komplette Anwendung mit Oberfläche planen, programmieren und testen',
                    methodological_competence = 'Programme systematisch testen'
 WHERE module_number = 'B21';
 UPDATE modules SET
-                   learning_content = 'Grundbegriffe von Stochastik, Statistik und Differentialrechnung
-Zentrale Begriffe und Sätze der Wahrscheinlichkeitsrechnung',
+                   learning_content = 'Wahrscheinlichkeitsrechnung: wie wahrscheinlich etwas ist und wie man das berechnet
+Statistik: Daten auswerten und beschreiben
+Grundlagen der Differentialrechnung (Ableitungen)',
                    tools = NULL,
-                   practical_skills = 'Messdaten statistisch auswerten und mit Wahrscheinlichkeiten modellieren
-Mathe auf Praxisprobleme aus Data Science, Machine Learning und Wirtschaftsinformatik anwenden',
-                   methodological_competence = 'Komplexe Probleme mit mathematischen Modellen lösen
-Daten statistisch analysieren und interpretieren
-Mathematisch beweisen und argumentieren'
+                   practical_skills = 'Messdaten statistisch auswerten und mit Wahrscheinlichkeiten beschreiben
+Mathe auf echte Fragen aus Data Science, Machine Learning und Wirtschaftsinformatik anwenden',
+                   methodological_competence = 'Komplexe Probleme mit einem mathematischen Modell lösen
+Daten statistisch auswerten und richtig deuten
+Mathematisch argumentieren und beweisen'
 WHERE module_number = 'B22';
 UPDATE modules SET
-                   learning_content = 'Lebenszyklus von Software und Grundprinzipien des Software-Engineerings
-Analyse: Vision, Stakeholder, Ziele, Arten von Anforderungen und Prototyping
-Design (Grob- und Feinentwurf) und Test
-Eigenschaften von Softwarearchitekturen
-Qualitätsmerkmale von Software und typische Zielkonflikte',
+                   learning_content = 'Wie Software entsteht: von der Idee über Planung, Bau und Test bis zur Wartung
+Anforderungen: herausfinden, was eine Software können soll und für wen (Stakeholder)
+Software entwerfen: erst grob, dann im Detail
+Was gute Software ausmacht und warum sich Ziele manchmal widersprechen (z. B. schnell vs. sicher)',
                    tools = NULL,
-                   practical_skills = 'Anforderungen erheben, prüfen und formal beschreiben
-Statische und dynamische Modelle erstellen
-Subsysteme, Komponenten und Module entwerfen
+                   practical_skills = 'Anforderungen sammeln, prüfen und sauber aufschreiben
+Modelle zeichnen, die zeigen, wie eine Software aufgebaut ist und wie sie abläuft (z. B. UML)
+Eine Software in sinnvolle Teile zerlegen
 Testfälle formulieren',
-                   methodological_competence = 'Agile Entwicklung mit Scrum
-Vorgehensmodelle beurteilen und passend auswählen
-Designprinzipien und Entwurfsmuster erkennen und einsetzen'
+                   methodological_competence = 'Agil mit Scrum entwickeln
+Vorgehensmodelle vergleichen und das passende auswählen
+Bewährte Lösungen für typische Probleme erkennen und nutzen (Entwurfsmuster)'
 WHERE module_number = 'B23';
 UPDATE modules SET
-                   learning_content = 'Prinzipien von Internet und World Wide Web
-Client-Server-Architekturen
-Single-Page-Applications
-REST-APIs
-Datenbankanbindung im Backend (CRUD)',
+                   learning_content = 'Wie Internet und Web funktionieren
+Client-Server-Prinzip: Der Browser (Client) fragt, der Server antwortet
+Single-Page-Applications: Webseiten, die sich wie Apps anfühlen
+REST-APIs: wie Frontend und Backend miteinander sprechen
+Daten im Backend speichern, lesen, ändern und löschen (CRUD)',
                    tools = 'HTML, CSS und JavaScript
 Angular
 Node.js und Express.js
 Datenbanken wie MongoDB',
-                   practical_skills = 'Komplexe Webanwendungen nach dem Client-Server-Prinzip programmieren
-Webanwendungen für Desktop und Mobilgeräte bereitstellen',
-                   methodological_competence = 'Bestehende Webanwendungen systematisch analysieren und testen'
+                   practical_skills = 'Eine komplette Webanwendung mit Frontend, Backend und Datenbank programmieren
+Webanwendungen für Laptop und Handy bereitstellen',
+                   methodological_competence = 'Bestehende Webanwendungen systematisch untersuchen und testen'
 WHERE module_number = 'B24';
 UPDATE modules SET
-                   learning_content = 'Grundlagen von Buchführung, Jahresabschluss und Kostenrechnung
-Aufbau eines Kostenrechnungssystems
-Prozesse im Controlling',
+                   learning_content = 'Buchführung: wie ein Unternehmen jede Einnahme und Ausgabe festhält
+Jahresabschluss: die Bilanz am Ende des Jahres
+Kostenrechnung: was etwas wirklich kostet
+Controlling: wie Unternehmen ihre Zahlen steuern',
                    tools = NULL,
-                   practical_skills = 'Buchungsfälle aus verschiedenen Unternehmensbereichen selbst buchen
-Beratungsleistungen in der Softwareentwicklung buchhalterisch abbilden
-Einen einfachen Jahresabschluss komplett erstellen
-Kosten verrechnen und kalkulieren (Herstell- und Selbstkosten)',
-                   methodological_competence = 'Jahresabschlüsse lesen und interpretieren
-Passende Verfahren der Kostenermittlung auswählen'
+                   practical_skills = 'Buchungen aus verschiedenen Bereichen eines Unternehmens selbst machen
+Beratungsleistungen in der Softwareentwicklung richtig verbuchen
+Einen einfachen Jahresabschluss erstellen
+Kosten berechnen, z. B. was die Herstellung eines Produkts kostet',
+                   methodological_competence = 'Jahresabschlüsse lesen und verstehen
+Die passende Methode wählen, um Kosten zu berechnen'
 WHERE module_number = 'B25';
 UPDATE modules SET
-                   learning_content = 'Vertiefung der Fachsprache Technik bzw. Wirtschaft, aufbauend auf Fremdsprache 1
-Niveau je nach Sprache: Englisch B2.2 Technik, Französisch/Russisch/Spanisch B2.1 Wirtschaft, Deutsch als Fremdsprache C1.1 Technik oder Wirtschaft',
+                   learning_content = 'Vertiefung der Fachsprache aus Fremdsprache 1, in derselben Sprache
+Niveau je nach Sprache: Englisch B2.2 (Technik); Französisch, Russisch oder Spanisch B2.1 (Wirtschaft); Deutsch als Fremdsprache C1.1 (Technik oder Wirtschaft)',
                    tools = NULL,
-                   practical_skills = 'Komplexe Fachtexte lesen und verstehen
-An Fachdiskussionen teilnehmen
-Fachtexte klar strukturiert schreiben
+                   practical_skills = 'Auch schwierige Fachtexte lesen und verstehen
+In Fachdiskussionen mitreden
+Klar gegliederte Fachtexte schreiben
 Fachthemen präsentieren',
                    methodological_competence = 'Den eigenen Standpunkt vertreten und Vor- und Nachteile verschiedener Ansätze benennen'
 WHERE module_number = 'B26';
 UPDATE modules SET
-                   learning_content = 'Grundprinzipien und Techniken der Data Science
-Algorithmen des maschinellen Lernens
-Statistische Methoden für Analyse und Vorhersage',
+                   learning_content = 'Was Data Science ist: aus Daten Wissen gewinnen
+Machine Learning: Algorithmen, die aus Daten lernen
+Statistische Methoden, um Daten zu analysieren und Vorhersagen zu treffen',
                    tools = 'Python',
-                   practical_skills = 'Daten verwalten, bereinigen, transformieren und analysieren
-Den ganzen Data-Science-Prozess durchlaufen: von der Datenerfassung bis zur Interpretation
-ML-Algorithmen auf echte Daten anwenden
-Ein Data-Science-Projekt eigenständig planen und durchführen',
-                   methodological_competence = 'Ergebnisse präsentieren und interpretieren
-Qualität von Daten und Modellen kritisch bewerten
-Ethische Folgen von Datenanalysen einschätzen'
+                   practical_skills = 'Daten sammeln, aufräumen, umwandeln und auswerten
+Ein Data-Science-Projekt von den Rohdaten bis zum Ergebnis durchziehen
+Machine-Learning-Algorithmen auf echte Daten anwenden',
+                   methodological_competence = 'Ergebnisse präsentieren und erklären
+Kritisch prüfen, wie gut Daten und Modelle sind
+Einschätzen, welche ethischen Folgen eine Datenanalyse haben kann'
 WHERE module_number = 'B31';
 UPDATE modules SET
-                   learning_content = 'Fortgeschrittene Softwarearchitekturen wie Microservices und Serverless
-Design Patterns, z. B. Singleton, Factory und Observer
-Refactoring
-CI/CD, DevOps und Cloud-native Entwicklung
-Authentifizierung und Autorisierung',
+                   learning_content = 'Moderne Software-Architekturen, z. B. Microservices (eine große Anwendung aus vielen kleinen Diensten)
+Entwurfsmuster wie Singleton, Factory und Observer
+Refactoring: Code verbessern, ohne dass sich sein Verhalten ändert
+CI/CD und DevOps: Code automatisch testen und ausliefern
+Login und Rechte: wer sich anmelden darf und was er dann darf',
                    tools = 'CI/CD-Pipelines
-Cloud-Anbieter wie AWS und Azure
-Docker und Kubernetes',
-                   practical_skills = 'Neue Software entwerfen, implementieren und testen
-Bestehende Software auf neue Architekturen wie Microservices umbauen
-In einer CI/CD-Pipeline entwickeln
-Software in die Cloud deployen und Cloud-Services nutzen
-Software in Containern ausrollen',
-                   methodological_competence = 'Bestehende Software analysieren und refaktorieren
-Nach DevOps-Prinzipien arbeiten'
+Cloud-Anbieter wie AWS oder Azure
+Docker und Kubernetes (Software in Containern verpacken und betreiben)',
+                   practical_skills = 'Neue Software entwerfen, programmieren und testen
+Bestehende Software auf eine neue Architektur umbauen
+Mit einer CI/CD-Pipeline arbeiten
+Software in der Cloud und in Containern bereitstellen',
+                   methodological_competence = 'Bestehenden Code analysieren und verbessern
+Nach DevOps-Prinzipien arbeiten (Entwicklung und Betrieb gehen Hand in Hand)'
 WHERE module_number = 'B32';
 UPDATE modules SET
-                   learning_content = 'Grundbegriffe und Funktionen von Datenbanksystemen
-ER-Diagramme
-Relationale Algebra
-Transaktionen und ACID',
-                   tools = 'SQL (DDL und DML)
+                   learning_content = 'Was Datenbanken sind und was sie können
+ER-Diagramme: Daten und ihre Beziehungen als Bild planen
+Relationale Algebra: die Mathe hinter Datenbankabfragen
+Transaktionen: warum Daten auch bei Fehlern nicht kaputtgehen (ACID)',
+                   tools = 'SQL
 Ein modernes Datenbankmanagementsystem',
-                   practical_skills = 'Einen Datenbankentwurf als ER-Diagramm erstellen und in ein relationales Modell überführen
-Ein Datenbankschema anlegen und Daten einfügen, abfragen und ändern
-Integritätsbedingungen mit Constraints umsetzen',
-                   methodological_competence = 'Tabellenentwürfe mit Normalformen bewerten und verbessern
-Abfragen mit relationaler Algebra formulieren'
+                   practical_skills = 'Eine Datenbank als ER-Diagramm planen und in Tabellen übersetzen
+Tabellen anlegen und Daten einfügen, abfragen und ändern
+Regeln festlegen, damit nur gültige Daten in die Datenbank kommen (Constraints)',
+                   methodological_competence = 'Tabellen so aufbauen, dass nichts doppelt gespeichert wird (Normalformen)
+Abfragen logisch aufbauen'
 WHERE module_number = 'B33';
 UPDATE modules SET
-                   learning_content = 'Den ganzen Softwareentwicklungsprozess: Anforderungsanalyse, Konzeption, Implementierung und Test
-Software- und Architekturentwurf
-Client-Server-Architekturen mit Datenbankanbindung
-Softwaredokumentation inkl. Schnittstellen
-Agile Softwareentwicklung im Team',
-                   tools = 'Kollaborationswerkzeuge wie Team-Chats und Boards
+                   learning_content = 'Den kompletten Weg einer Software im Team: Anforderungen, Planung, Programmieren, Testen
+Eine Anwendung mit Frontend, Backend und Datenbank entwerfen
+Die eigene Software und ihre Schnittstellen dokumentieren
+Agil im Team arbeiten',
+                   tools = 'Team-Chats und Boards
 Moderne Frameworks',
-                   practical_skills = 'Im Team eine Client-Server-Anwendung mit CRUD-Funktionen umsetzen, testen und deployen
-Die Endpunkte einer REST-API dokumentieren
-Team-Ergebnisse präsentieren und verteidigen',
-                   methodological_competence = 'Teamregeln aufstellen und mit Reflexions- und Feedbackmethoden verbessern
-Fragestellungen im Team diskutieren und Lösungen abwägen
-Zuständigkeiten transparent über Boards pflegen'
+                   practical_skills = 'Im Team eine echte Anwendung bauen, testen und online stellen
+Eine REST-API dokumentieren
+Eure Ergebnisse präsentieren und verteidigen',
+                   methodological_competence = 'Teamregeln aufstellen und mit Feedback und Retros verbessern
+Fragen im Team diskutieren und Lösungen gemeinsam abwägen
+Aufgaben und Zuständigkeiten transparent auf einem Board pflegen'
 WHERE module_number = 'B34';
 UPDATE modules SET
-                   learning_content = 'Agile Projektmanagement-Methoden im Vergleich
-Agiles Manifest, agile Prinzipien und der Scrum Guide
-Rollen in agilen Projekten
-Agiles Anforderungsmanagement mit seinen Vorteilen und Problemfeldern
-Lean und das Erkennen von Verschwendung (Waste)',
-                   tools = 'Werkzeuge zum Erfassen von Anforderungen
-Boards und Kollaborationswerkzeuge',
-                   practical_skills = 'Vision und Ziele definieren und prüfen, ob sie erreichbar sind
-Anforderungen als Epics und User Stories formulieren und strukturieren
-Zuständigkeiten über Boards pflegen',
+                   learning_content = 'Wie Arbeiten in der IT wirklich aussieht: bei Exkursionen in Unternehmen
+Kontakte knüpfen: bei IT-Meetups, Konferenzen oder Treffen der Gesellschaft für Informatik
+Von Menschen aus der IT-Branche lernen, z. B. durch Begleiten oder ein Interview
+Abgleichen, was man im Studium lernt und was in der Praxis gebraucht wird (Technik, Abläufe, Methoden)',
+                   tools = NULL,
+                   practical_skills = 'Verschiedene Arbeitsfelder und Projekte in der IT einschätzen
+Typische Karrierewege kennen und Ideen für die eigene Karriere entwickeln',
+                   methodological_competence = 'Ein eigenes berufliches Netzwerk aufbauen und pflegen'
+WHERE module_number = 'B34.2';
+UPDATE modules SET
+                   learning_content = 'Agile Methoden wie Scrum im Vergleich
+Das agile Manifest, agile Prinzipien und den Scrum Guide
+Welche Rollen es in agilen Projekten gibt (z. B. Product Owner, Scrum Master)
+Anforderungen agil verwalten: Vorteile und typische Probleme
+Lean: Verschwendung im Projekt erkennen und vermeiden
+Motivation und Disziplin im Team
+Meetings moderieren
+Feedback geben und annehmen, gemeinsam zurückblicken (Reflexion)
+Professionell mit Konflikten umgehen',
+                   tools = 'Werkzeuge, um Anforderungen zu erfassen
+Boards und Kollaborations-Tools',
+                   practical_skills = 'Eine Vision und Ziele formulieren und prüfen, ob sie erreichbar sind
+Anforderungen als Epics und User Stories aufschreiben und ordnen
+Aufgaben und Zuständigkeiten auf einem Board pflegen',
                    methodological_competence = 'Agile Methoden wie Scrum anwenden
 Teamregeln aufstellen und weiterentwickeln
-Eigenes Handeln reflektieren und mit Feedback verbessern'
+Das eigene Handeln reflektieren und mit Feedback verbessern'
 WHERE module_number = 'B35';
 UPDATE modules SET
-                   learning_content = 'Vertiefte Kenntnisse in einem gewählten Bereich der (Wirtschafts-)Informatik
-Wählbar: Machine Learning, Deep Learning, Datenbanken und Datenstrukturen, Datenschutz und Datensicherheit, IT-Security, Programmierung mit Python, DevOps, Cloud Computing, Micro-Service-Architekturen, Ethik in Informatik, Business Intelligence, Design Patterns, Progressive Web Apps, Besondere Kapitel der (Wirtschafts-)Informatik',
+                   learning_content = 'Ein Thema nach Wahl vertiefen
+Zur Wahl stehen: Machine Learning, Deep Learning, Datenbanken und Datenstrukturen, Datenschutz und Datensicherheit, IT-Security, Programmierung mit Python, DevOps, Cloud Computing, Microservice-Architekturen, Ethik in der Informatik, Business Intelligence, Design Patterns, Progressive Web Apps, Besondere Kapitel der (Wirtschafts-)Informatik
+Pro Semester werden je zwei dieser Themen angeboten',
                    tools = NULL,
-                   practical_skills = 'Komplexere Probleme analysieren und Lösungsstrategien entwickeln
-Das Gelernte auf neue Fragestellungen aus Praxis und Forschung anwenden',
-                   methodological_competence = 'Passende Methoden und Werkzeuge kritisch auswählen
-Selbstständig recherchieren, Informationen aufbereiten und präsentieren
-Aktuelle Trends kritisch einordnen und bewerten'
+                   practical_skills = 'Schwierigere Probleme analysieren und Lösungswege entwickeln
+Das Gelernte auf neue Fragen aus Praxis und Forschung anwenden',
+                   methodological_competence = 'Die passenden Methoden und Werkzeuge kritisch auswählen
+Selbst recherchieren, Wissen aufbereiten und präsentieren
+Neue Trends kritisch einordnen'
 WHERE module_number = 'B41';
 UPDATE modules SET
-                   learning_content = 'Grundlagen des wissenschaftlichen Arbeitens und des Forschungsprozesses
-Aufbau und Bestandteile einer Bachelorarbeit
-Qualitative Forschungsmethoden wie Interviews und Umfragen',
-                   tools = 'LaTeX
-Literaturverwaltung',
-                   practical_skills = 'Zielsetzung, Forschungsfrage und Hypothesen formulieren
-Eine Idee für die Abschlussarbeit entwickeln und als Exposé ausarbeiten
-Systematisch Literatur recherchieren und korrekt zitieren
-Interviews und Umfragen konzipieren, durchführen und auswerten
-Klare, wissenschaftlich fundierte Texte schreiben',
-                   methodological_competence = 'Arbeit und Schreibprozess organisieren
+                   learning_content = 'Wie wissenschaftliches Arbeiten funktioniert
+Wie eine Bachelorarbeit aufgebaut ist
+Forschungsmethoden wie Interviews und Umfragen',
+                   tools = 'LaTeX (Textsatz für wissenschaftliche Arbeiten)
+Literaturverwaltung (Programme, die Quellen sammeln und Zitate erstellen)',
+                   practical_skills = 'Ein Ziel, eine Forschungsfrage und Hypothesen formulieren
+Eine Idee für die Bachelorarbeit entwickeln und als Exposé (Plan der Arbeit) aufschreiben
+Literatur gezielt suchen und richtig zitieren
+Interviews und Umfragen planen, durchführen und auswerten
+Klare wissenschaftliche Texte schreiben',
+                   methodological_competence = 'Die eigene Arbeit und den Schreibprozess organisieren
 Eigene Texte mit Feedback überarbeiten
-Wissenschaftliche Präsentationen und Kolloquien vorbereiten und halten'
+Wissenschaftliche Präsentationen vorbereiten und halten'
 WHERE module_number = 'B42';
 UPDATE modules SET
-                   learning_content = 'Einsatzgebiete und Anforderungen der (Wirtschafts-)Informatik in der Praxis
-Typische Berufsbilder in der Informatik
-Technische, organisatorische, wirtschaftliche und soziale Zusammenhänge im Betrieb',
+                   learning_content = 'Wo und wie Informatik in Unternehmen eingesetzt wird
+Typische Berufe in der Informatik
+Wie technische, organisatorische, wirtschaftliche und soziale Abläufe in einem Betrieb zusammenhängen',
                    tools = NULL,
-                   practical_skills = 'In betrieblichen Projekten mitarbeiten',
+                   practical_skills = 'In einem echten Projekt im Unternehmen mitarbeiten',
                    methodological_competence = 'Mit Kundinnen und Kunden an konkreten Themen zusammenarbeiten'
 WHERE module_number = 'B43';
 UPDATE modules SET
-                   learning_content = 'Grundbegriffe der Mensch-Computer-Interaktion
-Testverfahren für grafische Benutzeroberflächen und wann man welches einsetzt
-Artefakte und Methoden des Human-Centered Design',
-                   tools = 'Moderne Prototyping-Anwendungen',
-                   practical_skills = 'Ergonomische Benutzeroberflächen konzipieren und als Prototyp umsetzen
-Benutzeroberflächen mit gängigen Testverfahren evaluieren',
-                   methodological_competence = 'Passende Testverfahren für eine Oberfläche auswählen
-Human-Centered Design'
+                   learning_content = 'Wie Menschen mit Computern und Apps umgehen
+Wie man testet, ob eine Oberfläche gut bedienbar ist, und welcher Test wann passt
+Human-Centered Design: Software von Anfang an für die Menschen planen, die sie nutzen',
+                   tools = 'Prototyping-Tools',
+                   practical_skills = 'Eine gut bedienbare Oberfläche entwerfen und als Prototyp (klickbarer Entwurf) bauen
+Oberflächen mit Nutzertests prüfen',
+                   methodological_competence = 'Den passenden Test für eine Oberfläche auswählen
+Nach Human-Centered Design vorgehen'
 WHERE module_number = 'B51';
 UPDATE modules SET
-                   learning_content = 'Entwicklung und Betrieb verteilter Systeme
-Software- und Systemarchitekturen verteilter Systeme
-Kommunikation und Kommunikationsmuster
-Koordination, z. B. mit Lamport-Zeitstempeln und Vektoruhren
-Replikation, Konsistenzprotokolle und Replikatverwaltung
-Grundlagen des Cloud Computings am Beispiel eines Cloud-Anbieters',
-                   tools = 'Ein Cloud-Anbieter und seine Ressourcen',
-                   practical_skills = 'Software in verteilten Systemen installieren, betreiben und optimieren
-Cloud-Ressourcen verwalten und konfigurieren
-Verteilte Systeme analysieren, planen und umsetzen',
-                   methodological_competence = 'Passende Kommunikationsmuster für Anforderungen auswählen
-Technische und organisatorische Probleme erkennen und Lösungen entwickeln'
+                   learning_content = 'Verteilte Systeme: Anwendungen, die auf vielen Rechnern gleichzeitig laufen
+Wie diese Rechner miteinander kommunizieren
+Wie sie sich abstimmen, z. B. wer was zuerst gemacht hat
+Daten auf mehrere Rechner kopieren (Replikation) und trotzdem überall gleich halten (Konsistenz)
+Grundlagen der Cloud am Beispiel eines Anbieters',
+                   tools = 'Ein Cloud-Anbieter und seine Dienste',
+                   practical_skills = 'Software auf mehreren Rechnern installieren, betreiben und verbessern
+Cloud-Ressourcen einrichten und verwalten
+Ein verteiltes System planen und umsetzen',
+                   methodological_competence = 'Die passende Art der Kommunikation für eine Anforderung auswählen
+Technische und organisatorische Probleme erkennen und lösen'
 WHERE module_number = 'B52';
 UPDATE modules SET
-                   learning_content = 'Grundbegriffe und Schutzziele der IT-Sicherheit
-Designprinzipien des Security-Engineerings
-Zugriffsschutz auf Betriebssystemebene (Unix)
-Kryptographische Methoden
-Einfache Angriffe auf Webanwendungen
-Grundsätze der Verarbeitung personenbezogener Daten nach DSGVO',
+                   learning_content = 'Was IT-Sicherheit schützen soll: Vertraulichkeit, Integrität und Verfügbarkeit
+Wie man Software von Anfang an sicher plant
+Zugriffsrechte im Betriebssystem (Unix)
+Verschlüsselung
+Typische Angriffe auf Webanwendungen
+Datenschutz nach DSGVO: Regeln für personenbezogene Daten',
                    tools = 'Antivirenprogramme',
-                   practical_skills = 'Offensichtliche Seitenkanäle finden und ausnutzen
-Einschätzen, ob ein Antivirenprogramm gegen eine bestimmte Malware hilft',
+                   practical_skills = 'Einfache Sicherheitslücken finden, die über Umwege Informationen verraten (Seitenkanäle)
+Einschätzen, ob ein Antivirenprogramm gegen eine bestimmte Schadsoftware hilft',
                    methodological_competence = 'Sicherheitsrisiken einschätzen
-Hindernisse in Organisationen erkennen, die der IT-Sicherheit schaden'
+Erkennen, was in Organisationen der IT-Sicherheit im Weg steht'
 WHERE module_number = 'B53';
 UPDATE modules SET
-                   learning_content = 'Vertiefte Kenntnisse in einem gewählten Bereich der (Wirtschafts-)Informatik
-Wählbar: Machine Learning, Deep Learning, Datenbanken und Datenstrukturen, Datenschutz und Datensicherheit, IT-Security, Programmierung mit Python, DevOps, Cloud Computing, Micro-Service-Architekturen, Ethik in Informatik, Business Intelligence, Design Patterns, Progressive Web Apps, Besondere Kapitel der (Wirtschafts-)Informatik',
+                   learning_content = 'Ein Thema nach Wahl vertiefen
+Zur Wahl stehen: Machine Learning, Deep Learning, Datenbanken und Datenstrukturen, Datenschutz und Datensicherheit, IT-Security, Programmierung mit Python, DevOps, Cloud Computing, Microservice-Architekturen, Ethik in der Informatik, Business Intelligence, Design Patterns, Progressive Web Apps, Besondere Kapitel der (Wirtschafts-)Informatik
+Pro Semester werden je zwei dieser Themen angeboten',
                    tools = NULL,
-                   practical_skills = 'Komplexere Probleme analysieren und Lösungsstrategien entwickeln
-Das Gelernte auf neue Fragestellungen aus Praxis und Forschung anwenden',
-                   methodological_competence = 'Passende Methoden und Werkzeuge kritisch auswählen
-Selbstständig recherchieren, Informationen aufbereiten und präsentieren
-Aktuelle Trends kritisch einordnen und bewerten'
+                   practical_skills = 'Schwierigere Probleme analysieren und Lösungswege entwickeln
+Das Gelernte auf neue Fragen aus Praxis und Forschung anwenden',
+                   methodological_competence = 'Die passenden Methoden und Werkzeuge kritisch auswählen
+Selbst recherchieren, Wissen aufbereiten und präsentieren
+Neue Trends kritisch einordnen'
 WHERE module_number = 'B54';
 UPDATE modules SET
-                   learning_content = 'Aktuelle Spannungsfelder zwischen Informatik und Gesellschaft und wie sie diskutiert werden
-Auswirkungen der Digitalisierung auf Einzelne und die Gesellschaft
-Berufsethos und Berufsrecht in der Informatik',
+                   learning_content = 'Wo Informatik und Gesellschaft heute aneinandergeraten und wie darüber diskutiert wird
+Wie die Digitalisierung das Leben Einzelner und der Gesellschaft verändert
+Berufsethik und Recht in der Informatik',
                    tools = NULL,
-                   practical_skills = 'Aktuelle Themen zur gesellschaftlichen Bedeutung von IT-Systemen diskutieren
-Folgen von IT-Systemen bei deren Gestaltung berücksichtigen',
+                   practical_skills = 'Über die gesellschaftliche Bedeutung von IT mitdiskutieren
+Beim Entwickeln mitdenken, welche Folgen eine Software haben kann',
                    methodological_competence = 'Kritisch bewerten und diskutieren
-Die eigene Rolle und Verantwortung als Informatikerin reflektieren'
+Die eigene Rolle und Verantwortung als Informatiker*in reflektieren'
 WHERE module_number = 'B55';
 UPDATE modules SET
-                   learning_content = 'Vertiefung des ganzen Softwareentwicklungsprozesses: Anforderungsanalyse, Konzeption, Implementierung und Test
-Fortgeschrittener Software- und Architekturentwurf
-Softwaredokumentation inkl. Schnittstellen
-Die Bedürfnisse von Kundinnen und Kunden verstehen',
+                   learning_content = 'Den kompletten Weg einer Software, diesmal für echte Kundinnen und Kunden
+Anspruchsvollere Software-Architekturen entwerfen
+Software und Schnittstellen dokumentieren
+Verstehen, was Kundinnen und Kunden wirklich brauchen',
                    tools = 'Moderne Frameworks',
-                   practical_skills = 'In einem Projekt mit externen Partnern Software umsetzen, testen und deployen
-Eine Anforderungsanalyse an den Bedürfnissen der Kundschaft ausrichten
-Team-Ergebnisse präsentieren und verteidigen',
+                   practical_skills = 'Mit einem externen Partner eine Software bauen, testen und ausliefern
+Anforderungen an den Bedürfnissen der Kundschaft ausrichten
+Eure Ergebnisse präsentieren und verteidigen',
                    methodological_competence = 'Professionell mit externen Partnern kommunizieren
-Agile Softwareentwicklung im Team'
+Agil im Team entwickeln'
 WHERE module_number = 'B56';
 UPDATE modules SET
-                   learning_content = 'Grundbegriffe der Modellierung
-Modellierungstechniken und wofür man sie einsetzt
-Korrektheitskriterien für Prozessmodelle',
-                   tools = 'BPMN',
+                   learning_content = 'Was Modellierung ist: Abläufe und Systeme als Diagramm darstellen
+Verschiedene Modellierungstechniken und wofür man sie nutzt
+Woran man erkennt, ob ein Prozessmodell korrekt ist',
+                   tools = 'BPMN (Standard-Notation, um Geschäftsprozesse zu zeichnen)',
                    practical_skills = 'Geschäftsprozesse mit BPMN modellieren
-Statische und dynamische Eigenschaften von Prozessmodellen nachweisen',
-                   methodological_competence = 'Passende Modellierungstechniken auswählen
+Nachweisen, dass ein Prozessmodell richtig funktioniert',
+                   methodological_competence = 'Die passende Modellierungstechnik auswählen
 Prozessmodelle bewerten'
 WHERE module_number = 'B61';
 UPDATE modules SET
-                   learning_content = 'Karriereplanung in der IT-Wirtschaft
-Wie man Unternehmenskultur und gelebte Werte von Arbeitgebern einschätzt',
+                   learning_content = 'Die eigene Karriere in der IT planen
+Einschätzen, wie ein Arbeitgeber wirklich tickt (Unternehmenskultur und Werte)',
                    tools = NULL,
-                   practical_skills = 'Bewerbungsunterlagen für verschiedene Adressaten erstellen
-Das eigene Profil reflektieren und Entwicklungsmöglichkeiten ableiten',
+                   practical_skills = 'Bewerbungsunterlagen für unterschiedliche Arbeitgeber erstellen
+Das eigene Profil reflektieren und erkennen, wo man sich weiterentwickeln kann',
                    methodological_competence = 'Eigene Ziele selbstbewusst vertreten
 Netzwerken
 Das eigene Kommunikations- und Verhandlungsverhalten reflektieren'
 WHERE module_number = 'B62';
 UPDATE modules SET
-                   learning_content = 'Denk- und Herangehensweisen aus Geistes-, Kommunikations-, Gesellschafts- und Kulturwissenschaften
-Chancen und Probleme interdisziplinärer Zusammenarbeit',
+                   learning_content = 'Wie andere Fächer denken und arbeiten: Geistes-, Kommunikations-, Gesellschafts- und Kulturwissenschaften
+Chancen und Probleme, wenn Menschen aus verschiedenen Fächern zusammenarbeiten',
                    tools = NULL,
                    practical_skills = NULL,
-                   methodological_competence = 'Soziale und kommunikative Kompetenzen
+                   methodological_competence = 'Soziale und kommunikative Fähigkeiten stärken
 Andere Kulturen besser verstehen'
 WHERE module_number = 'B63';
 UPDATE modules SET
-                   learning_content = 'Denk- und Herangehensweisen aus Geistes-, Kommunikations-, Gesellschafts- und Kulturwissenschaften
-Chancen und Probleme interdisziplinärer Zusammenarbeit',
+                   learning_content = 'Wie andere Fächer denken und arbeiten: Geistes-, Kommunikations-, Gesellschafts- und Kulturwissenschaften
+Chancen und Probleme, wenn Menschen aus verschiedenen Fächern zusammenarbeiten',
                    tools = NULL,
                    practical_skills = NULL,
-                   methodological_competence = 'Soziale und kommunikative Kompetenzen
+                   methodological_competence = 'Soziale und kommunikative Fähigkeiten stärken
 Andere Kulturen besser verstehen'
 WHERE module_number = 'B64';
 UPDATE modules SET
-                   learning_content = 'Wie man eine wissenschaftliche Arbeit erstellt',
+                   learning_content = 'Wie man eine wissenschaftliche Arbeit erstellt und verteidigt',
                    tools = NULL,
-                   practical_skills = 'Praktische Informatik-Themen wissenschaftlich darstellen
-Eigenen Ansatz und Ergebnisse präsentieren',
-                   methodological_competence = 'Ergebnisse argumentativ begründen
-Arbeitsansätze und Ergebnisse bewerten und kritisch diskutieren'
+                   practical_skills = 'Ein Informatik-Thema aus der Praxis wissenschaftlich darstellen
+Das eigene Vorgehen und die Ergebnisse präsentieren',
+                   methodological_competence = 'Die eigenen Ergebnisse überzeugend begründen
+Vorgehen und Ergebnisse bewerten und kritisch diskutieren'
 WHERE module_number = 'B65';
 UPDATE modules SET
-                   learning_content = NULL,
+                   learning_content = 'Ein eigenes Thema aus der Praxis eigenständig und wissenschaftlich bearbeiten',
                    tools = NULL,
-                   practical_skills = 'Eine klar abgegrenzte, praxisbezogene Problemstellung selbstständig bearbeiten',
-                   methodological_competence = 'Erworbenes Fach- und Methodenwissen mit wissenschaftlichem Anspruch anwenden'
+                   practical_skills = 'Eine klar abgegrenzte Fragestellung aus der Praxis selbstständig lösen',
+                   methodological_competence = 'Alles, was man im Studium gelernt hat, mit wissenschaftlichem Anspruch anwenden'
 WHERE module_number = 'B66';
 
 /* Modulangebote: WISE-Module im WiSe 2026/27, SOSE-Module im SoSe 2026 */
