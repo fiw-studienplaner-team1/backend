@@ -18,6 +18,8 @@ import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.semester.service.SemesterService;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
+import htw.team1.studyPlanner.student.entity.Student;
+import htw.team1.studyPlanner.student.repository.StudentRepository;
 import htw.team1.studyPlanner.support.JwtTestSupport;
 import htw.team1.studyPlanner.user.entity.User;
 import htw.team1.studyPlanner.user.repository.UserRepository;
@@ -69,6 +71,8 @@ class SemesterPlanControllerTest {
     private WebApplicationContext context;
     @Autowired
     private ExamAttemptRepository examAttemptRepository;
+    @Autowired
+    private StudentRepository studentRepository;
 
     private Semester winter;
     private Semester summer;
@@ -97,6 +101,9 @@ class SemesterPlanControllerTest {
         semesterplanRepository.deleteAll();
         moduleOfferingRepository.deleteAll();
         moduleRepository.deleteAll();
+        // Studierendenprofile zeigen auf ihr Startsemester. Bleiben sie liegen, schlaegt
+        // semesterRepository.deleteAll() in anderen Testklassen fehl (je nach Testreihenfolge/OS).
+        studentRepository.deleteAll();
     }
 
     private SemesterPlan createPlan(Semester semester) {
@@ -803,5 +810,177 @@ class SemesterPlanControllerTest {
         mockMvcWithRole.perform(get("/semesterplans"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    // ---------- Startplaene: POST /semesterplans/start-plans ----------
+
+    @Test
+    void createStartPlans_WhenStartInCurrentSemester_ShouldCreate6ConsecutivePlans() throws Exception
+    {
+        Semester current = semesterService.getOrCreateCurrentSemester();
+        createStudent(current);
+
+        mockMvc.perform(post("/semesterplans/start-plans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(6)))
+                // Keine Luecken: jeder Eintrag ist ein echter Plan mit id
+                .andExpect(jsonPath("$[*].id", everyItem(notNullValue())))
+                .andExpect(jsonPath("$[0].semesterLabel", is(current.getSemesterLabel())))
+                .andExpect(jsonPath("$[5].semesterLabel", is(semestersAfter(current, 5).getSemesterLabel())));
+    }
+
+    @Test
+    void createStartPlans_WhenSemesterOfStudyIs8_ShouldCreate8PlansUpToCurrentSemester() throws Exception
+    {
+        // Start 7 Semester vor dem aktuellen -> heute im 8. Fachsemester
+        Semester current = semesterService.getOrCreateCurrentSemester();
+        Semester start = semestersBefore(current, 7);
+        createStudent(start);
+
+        mockMvc.perform(post("/semesterplans/start-plans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(8)))
+                .andExpect(jsonPath("$[0].semesterLabel", is(start.getSemesterLabel())))
+                .andExpect(jsonPath("$[7].semesterLabel", is(current.getSemesterLabel())));
+    }
+
+    @Test
+    void createStartPlans_WhenCalledTwice_ShouldNotCreateAnythingTwice() throws Exception
+    {
+        createStudent(semesterService.getOrCreateCurrentSemester());
+
+        mockMvc.perform(post("/semesterplans/start-plans"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/semesterplans/start-plans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(6)));
+
+        assertThat(semesterplanRepository.findByUserIdOrderBySemesterStartDateAsc(testUser.getId())).hasSize(6);
+    }
+
+    @Test
+    void createStartPlans_WhenOnePlanExists_ShouldKeepItAndFillTheRest() throws Exception
+    {
+        // Wie die Test-Studentin in data.sql: schon ein Plan im zweiten Semester
+        Semester current = semesterService.getOrCreateCurrentSemester();
+        createStudent(current);
+        SemesterPlan existing = createPlan(semestersAfter(current, 1));
+
+        mockMvc.perform(post("/semesterplans/start-plans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(6)))
+                .andExpect(jsonPath("$[1].id", is(existing.getId().intValue())));
+    }
+
+    @Test
+    void createStartPlans_WhenAccountHasNoStudentProfile_ShouldReturnNotFound() throws Exception
+    {
+        // testUser hat ohne createStudent kein Studierendenprofil
+        mockMvc.perform(post("/semesterplans/start-plans"))
+                .andExpect(status().isNotFound());
+
+        assertThat(semesterplanRepository.findByUserIdOrderBySemesterStartDateAsc(testUser.getId())).isEmpty();
+    }
+
+    @Test
+    void createStartPlans_WithoutToken_ShouldReturnUnauthorized() throws Exception
+    {
+        MockMvc anonymous = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean(FilterChainProxy.class))
+                .build();
+
+        anonymous.perform(post("/semesterplans/start-plans"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void createPlan_WhenNoBodyAndNoPlansAndStudentProfile_ShouldCreatePlanInStartSemester() throws Exception
+    {
+        // Mit Studierendenprofil beginnt "Semester hinzufuegen" am Startsemester, nicht am aktuellen
+        Semester start = semestersBefore(semesterService.getOrCreateCurrentSemester(), 2);
+        createStudent(start);
+
+        mockMvc.perform(post("/semesterplans"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.semesterLabel", is(start.getSemesterLabel())));
+    }
+
+    // ---------- Nicht vor dem Studienbeginn: POST /semesterplans mit semesterId ----------
+
+    @Test
+    void createPlan_WhenSemesterIsBeforeStartSemester_ShouldReturnBadRequestAndCreateNothing() throws Exception
+    {
+        Semester current = semesterService.getOrCreateCurrentSemester();
+        createStudent(current);
+        Semester before = semestersBefore(current, 1);
+
+        mockMvc.perform(post("/semesterplans")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"semesterId\": " + before.getId() + "}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", is("Vor deinem Studienbeginn koennen keine Semester angelegt werden.")));
+
+        assertThat(semesterplanRepository.findByUserIdOrderBySemesterStartDateAsc(testUser.getId())).isEmpty();
+    }
+
+    @Test
+    void createPlan_WhenSemesterIsExactlyStartSemester_ShouldReturnCreated() throws Exception
+    {
+        // Grenzfall: das Startsemester selbst ist erlaubt
+        Semester current = semesterService.getOrCreateCurrentSemester();
+        createStudent(current);
+
+        mockMvc.perform(post("/semesterplans")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"semesterId\": " + current.getId() + "}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.semesterLabel", is(current.getSemesterLabel())));
+    }
+
+    @Test
+    void createPlan_WhenAccountHasNoStudentProfile_ShouldAllowPastSemester() throws Exception
+    {
+        // Ohne Studierendenprofil gibt es kein Startsemester, also keine Pruefung
+        Semester past = semesterService.getOrCreate(Cycle.SOSE, 2015);
+
+        mockMvc.perform(post("/semesterplans")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"semesterId\": " + past.getId() + "}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.semesterLabel", is("SoSe 2015")));
+    }
+
+    // Studierendenprofil fuer testUser mit diesem Startsemester
+    private void createStudent(Semester startSemester)
+    {
+        studentRepository.saveAndFlush(new Student(testUser, startSemester));
+    }
+
+    // Das Semester count Semester nach dem gegebenen
+    private Semester semestersAfter(Semester semester, int count)
+    {
+        Semester result = semester;
+        for (int i = 0; i < count; i++)
+        {
+            result = semesterService.getOrCreateFollowingSemester(result);
+        }
+        return result;
+    }
+
+    // Das Semester count Semester vor dem gegebenen: SoSe 2026 -> WiSe 2025/26 -> SoSe 2025
+    private Semester semestersBefore(Semester semester, int count)
+    {
+        Semester result = semester;
+        for (int i = 0; i < count; i++)
+        {
+            if (result.getCycle() == Cycle.SOSE)
+            {
+                result = semesterService.getOrCreate(Cycle.WISE, result.getYear() - 1);
+            } else
+            {
+                result = semesterService.getOrCreate(Cycle.SOSE, result.getYear());
+            }
+        }
+        return result;
     }
 }

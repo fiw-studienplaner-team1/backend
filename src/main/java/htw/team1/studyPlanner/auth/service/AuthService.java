@@ -66,7 +66,9 @@ public class AuthService
                 Set.of(Role.STUDENT)));
         Semester semester = semesterService.getOrCreate(
                 req.matriculationCycle(), req.matriculationYear());
-        studentRepository.save(new Student(user, semester));
+        Student student = new Student(user, semester);
+        student.setStudyMode(req.studyMode());
+        studentRepository.save(student);
 
         return new AuthResponseDTO(jwtUtil.generateToken(user.getId()));
     }

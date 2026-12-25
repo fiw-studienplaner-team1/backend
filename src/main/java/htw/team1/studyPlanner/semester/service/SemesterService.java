@@ -21,8 +21,9 @@ public class SemesterService
 
     // Semestergrenzen, die EINZIGE Stelle dafuer: SoSe beginnt am 1. April, WiSe am 1. Oktober.
     // Das Ende eines Semesters ist immer der Tag vor dem Beginn des naechsten (30.09. bzw. 31.03.).
-    private static final int SUMMER_START_MONTH = 4;
-    private static final int WINTER_START_MONTH = 10;
+    // Public, damit z. B. StudentService (Fachsemester) dieselben Grenzen nutzt statt eigene Zahlen.
+    public static final int SUMMER_START_MONTH = 4;
+    public static final int WINTER_START_MONTH = 10;
 
     // Logger fuer Meldungen in der Konsole
     private final Logger LOG = LoggerFactory.getLogger(getClass());
@@ -52,8 +53,7 @@ public class SemesterService
     // ---------- Semester nach Datum ----------
 
     // Aktuelles Semester nach Kalender (fuer alle Userinnen gleich), NICHT das Fachsemester der Userin.
-    // TODO: Sobald es User mit Studienbeginn gibt, den ersten Plan ab dem Studienbeginn anlegen
-    //  statt ab dem aktuellen Semester; dann muessen auch vergangene Semester vorbereitet werden.
+    // Plaene von Studentinnen beginnen am Startsemester (SemesterPlanService.createStartPlans).
     public Semester getOrCreateCurrentSemester()
     {
         return getOrCreateSemesterByDate(LocalDate.now());

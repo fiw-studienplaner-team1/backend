@@ -1,7 +1,7 @@
 -- Reihenfolge ist wichtig (Subselects brauchen die Zeilen, die vorher eingefuegt wurden):
--- 1. Semester  2. Testkonten und ihre Rollen, Semesterplan der Test-Studentin
+-- 1. Semester  2. Testkonten und ihre Rollen
 -- 3. Module + Beschreibungen  4. Modulangebote
--- 5. Belegung (braucht Plan und Modulangebot)  6. Voraussetzungen
+-- 5. Voraussetzungen
 -- Alle INSERTs sind wiederholbar (ON CONFLICT DO NOTHING).
 
 /* TODO: Semester entstehen kuenftig ueber die App (config/StartupPreparation, SemesterService.getOrCreate).
@@ -13,7 +13,7 @@ INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2026, 
 -- Test-Studentin (nur fuer die Entwicklung): Login test@studyplanner.de / Passwort test1234 (Passwort als BCrypt-Hash)
 INSERT INTO users (email_address, username, password, created_at) VALUES ('test@studyplanner.de', 'Test Studentin', '$2a$10$0nn4kRg3Agy3IAA2v3qTXuVNdRy8GAOX8DIeFQvXwFeO7xhItUfTe', NOW()) ON CONFLICT DO NOTHING;
 INSERT INTO students (fk_user_id, study_mode, matriculation_semester) VALUES ((SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), 'VOLLZEIT', (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2025)) ON CONFLICT DO NOTHING;
-INSERT INTO semester_plans (target_ects, target_weekly_hours, fk_user_id, fk_semester_id, locked, semester_plan_type) VALUES (NULL, NULL, (SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026), FALSE, 'REGULAER') ON CONFLICT DO NOTHING;
+-- Bewusst ohne Semesterplaene: Die entstehen beim ersten Aufruf von POST /semesterplans/start-plans
 
 -- Weitere Testkonten (nur fuer die Entwicklung), Passwort wie bei der Test-Studentin.
 -- Ohne Eintrag in students, weil sie nicht studieren.
@@ -485,9 +485,6 @@ INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (N
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES ('Klausur', (SELECT id FROM modules WHERE module_number = 'B21'), (SELECT id FROM semesters WHERE cycle = 'SOSE' AND year = 2026)) ON CONFLICT DO NOTHING;
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES ('Klausur', (SELECT id FROM modules WHERE module_number = 'B22'), (SELECT id FROM semesters WHERE cycle = 'SOSE' AND year = 2026)) ON CONFLICT DO NOTHING;
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES ('Hausarbeit oder Hackathon und Klausur', (SELECT id FROM modules WHERE module_number = 'B31'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
-
--- Belegungen (Beispiel: Semesterplan 1)
-INSERT INTO enrollments (fk_semester_plan_id, fk_module_offering_id) VALUES ((SELECT id FROM semester_plans WHERE fk_user_id = (SELECT id FROM users WHERE email_address = 'test@studyplanner.de') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)), (SELECT id FROM module_offerings WHERE fk_module_id = (SELECT id FROM modules WHERE module_number = 'B12') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026))) ON CONFLICT DO NOTHING;
 
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B21','B11','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B21','B13','EMPFOHLEN') ON CONFLICT DO NOTHING;

@@ -3,6 +3,7 @@ package htw.team1.studyPlanner.auth.controller;
 import com.jayway.jsonpath.JsonPath;
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enums.Role;
+import htw.team1.studyPlanner.enums.StudyMode;
 import htw.team1.studyPlanner.security.JwtUtil;
 import htw.team1.studyPlanner.student.repository.StudentRepository;
 import htw.team1.studyPlanner.user.entity.User;
@@ -62,6 +63,38 @@ class AuthControllerTest
         assertThat(studentRepository.findById(user.getId())).isPresent();
         assertThat(studentRepository.findById(user.getId()).orElseThrow()
                 .getMatriculationSemester().getCycle()).isEqualTo(Cycle.WISE);
+        assertThat(studentRepository.findById(user.getId()).orElseThrow()
+                .getStudyMode()).isEqualTo(StudyMode.VOLLZEIT);
+    }
+
+    @Test
+    void register_WhenStudyModeIsTeilzeit_ShouldSaveStudyMode() throws Exception
+    {
+        // Bewusst TEILZEIT: Wuerde immer VOLLZEIT gespeichert, faellt das hier auf
+        String email = "teilzeit-" + java.util.UUID.randomUUID() + "@example.com";
+
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody(email, "student123", "student123", "WISE", 2020, "TEILZEIT")))
+                .andExpect(status().isCreated());
+
+        User user = userRepository.findByEmailAddress(email).orElseThrow();
+        assertThat(studentRepository.findById(user.getId()).orElseThrow()
+                .getStudyMode()).isEqualTo(StudyMode.TEILZEIT);
+    }
+
+    @Test
+    void register_WhenStudyModeIsMissing_ShouldReturnBadRequest() throws Exception
+    {
+        String email = "ohne-studienform-" + java.util.UUID.randomUUID() + "@example.com";
+
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody(email, "student123", "student123", "WISE", 2020, null)))
+                .andExpect(status().isBadRequest());
+
+        // Bei 400 darf kein Konto angelegt worden sein
+        assertThat(userRepository.findByEmailAddress(email)).isEmpty();
     }
 
     @Test
@@ -119,7 +152,7 @@ class AuthControllerTest
     {
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\" \",\"matriculationCycle\":\"WISE\","
+                        .content("{\"username\":\" \",\"matriculationCycle\":\"WISE\",\"studyMode\":\"VOLLZEIT\","
                                 + "\"matriculationYear\":2032,\"email\":\" \","
                                 + "\"password\":\"\",\"passwordRepeat\":\"\"}"))
                 .andExpect(status().isBadRequest());
@@ -274,7 +307,15 @@ class AuthControllerTest
     private static String registerBody(String email, String password, String repeatedPassword,
                                        String cycle, int year)
     {
-        return "{\"username\":\"Test Studentin\",\"matriculationCycle\":\"" + cycle + "\","
+        return registerBody(email, password, repeatedPassword, cycle, year, "VOLLZEIT");
+    }
+
+    // studyMode null -> Feld fehlt ganz im JSON (fuer den Test "Pflichtfeld fehlt")
+    private static String registerBody(String email, String password, String repeatedPassword,
+                                       String cycle, int year, String studyMode)
+    {
+        String studyModeField = studyMode == null ? "" : "\"studyMode\":\"" + studyMode + "\",";
+        return "{\"username\":\"Test Studentin\",\"matriculationCycle\":\"" + cycle + "\"," + studyModeField
                 + "\"matriculationYear\":" + year + ",\"email\":\"" + email + "\","
                 + "\"password\":\"" + password + "\",\"passwordRepeat\":\"" + repeatedPassword + "\"}";
     }
