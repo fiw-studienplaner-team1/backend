@@ -1,8 +1,13 @@
 package htw.team1.studyPlanner.semester.service;
 
+import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
 import htw.team1.studyPlanner.enums.Cycle;
+import htw.team1.studyPlanner.examAttempt.repository.ExamAttemptRepository;
+import htw.team1.studyPlanner.moduleoffering.repository.ModuleOfferingRepository;
 import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.semester.repository.SemesterRepository;
+import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
+import htw.team1.studyPlanner.student.repository.StudentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,9 +29,32 @@ class SemesterServiceTest
     @Autowired
     private SemesterRepository semesterRepository;
 
+    @Autowired
+    private ExamAttemptRepository examAttemptRepository;
+
+    @Autowired
+    private EnrollmentRepository enrollmentRepository;
+
+    @Autowired
+    private SemesterPlanRepository semesterPlanRepository;
+
+    @Autowired
+    private ModuleOfferingRepository moduleOfferingRepository;
+
+    @Autowired
+    private StudentRepository studentRepository;
+
+    // Alle Testklassen teilen sich eine H2-Datenbank, und die Reihenfolge der Klassen haengt vom
+    // Betriebssystem ab. Daten anderer Klassen koennen also noch auf Semester verweisen.
+    // Reihenfolge wichtig: erst was auf andere Tabellen zeigt, dann das, worauf gezeigt wird.
     @BeforeEach
     void setUp()
     {
+        examAttemptRepository.deleteAll();
+        enrollmentRepository.deleteAll();
+        semesterPlanRepository.deleteAll();
+        moduleOfferingRepository.deleteAll();
+        studentRepository.deleteAll();
         semesterRepository.deleteAll();
     }
 
