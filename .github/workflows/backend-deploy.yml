@@ -7,9 +7,15 @@ name: Deploy Backend
 on:
   push:
     branches: [main]
+  # Manuell startbar (Actions -> Deploy Backend -> Run workflow), z. B. fuer einen erneuten Deploy
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
 
 jobs:
   build-test-deploy:
@@ -56,3 +62,14 @@ jobs:
         # Exit-Code ungleich 0 - dadurch schlägt dieser Schritt fehl und die
         # Pipeline zeigt korrekt rot an, statt fälschlich grün.
         run: sleep 15 && systemctl is-active --quiet studyplanner-backend
+
+      - name: Prüfen, ob das Backend tatsächlich über HTTPS erreichbar ist
+        # is-active sieht nur den Prozess: Stürzt Spring beim Start ab (z.B. weil die
+        # Datenbank nicht erreichbar ist), startet systemd es wegen Restart=on-failure
+        # immer wieder neu und is-active meldet trotzdem "active". Erst ein echter
+        # Request zeigt, ob die Anwendung antwortet. Wie im Frontend über die öffentliche
+        # Adresse, damit Apache (Weiterleitung von /api) gleich mitgeprüft wird, und mit
+        # "-f", damit der Schritt bei 4xx/5xx fehlschlägt. Anders als im Frontend wartet
+        # "--retry" bis zu ca. 60 Sekunden, weil Spring nach dem Neustart erst hochfahren
+        # muss - solange liefert Apache 503, das curl als vorübergehend wiederholt.
+        run: curl -f -s -o /dev/null --retry 12 --retry-delay 5 --retry-connrefused https://planit-fiw.f4.htw-berlin.de/api/v3/api-docs
