@@ -22,6 +22,8 @@ oder
     POSTGRESQL_PASSWORD=<Datenpank-Password>
 ```
 
+Erlaubte Frontend-Adressen (CORS) kommen aus `CORS_ALLOWED_ORIGINS`, kommagetrennt. Ohne Angabe gilt `http://localhost:4200`, lokal ist also nichts einzustellen. Auf dem Server steht in der `.env` `CORS_ALLOWED_ORIGINS=https://planit-fiw.f4.htw-berlin.de`.
+
 ### Herunterladen und ausführen
 
 Im Terminal:
