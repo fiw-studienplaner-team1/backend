@@ -39,7 +39,7 @@ public class SecurityConfig
         return http
                 // CSRF ist bei einer zustandslosen API mit Token im Header nicht noetig
                 .csrf(AbstractHttpConfigurer::disable)
-                // nutzt die vorhandene CorsConfig, damit der Angular-Dev-Server (Port 4200) zugreifen darf
+                // nutzt die vorhandene CorsConfig, damit der Angular-Dev-Server (Port 4200) und das Frontend auf dem Server zugreifen duerfen
                 .cors(Customizer.withDefaults())
                 // keine Server-Session, die Anmeldung steckt allein im Token
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

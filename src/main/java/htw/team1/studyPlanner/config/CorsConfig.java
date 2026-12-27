@@ -12,7 +12,10 @@ public class CorsConfig implements WebMvcConfigurer
     public void addCorsMappings(CorsRegistry registry)
     {
         registry.addMapping("/**")
-                .allowedOrigins("http://localhost:4200")
+                // localhost:4200 = Angular-Dev-Server, planit-fiw = Frontend auf dem Server.
+                // Auf dem Server noetig, weil Spring hinter Apache die Anfrage an 127.0.0.1:8080
+                // sieht und den Origin des Browsers sonst als fremde Seite ablehnt (403).
+                .allowedOrigins("http://localhost:4200", "https://planit-fiw.f4.htw-berlin.de")
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true); //ist fuer cookies
