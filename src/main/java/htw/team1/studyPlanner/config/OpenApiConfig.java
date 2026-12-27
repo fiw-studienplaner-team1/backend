@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Configuration;
  * stehen: Titel, Beschreibung und Version der API (oben in Swagger UI) sowie
  * spaeter das Login-Verfahren.
  * <p>
- * Swagger UI: http://localhost:8080/swagger-ui.html
+ * Swagger UI: http://localhost:8080/api/swagger-ui.html
  */
 @Configuration
 public class OpenApiConfig

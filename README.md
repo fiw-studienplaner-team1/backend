@@ -37,16 +37,20 @@ erstellen und in der oben genannten Form füllen. Falls der Server-Standort das 
 Im Ordner backend im Terminal `./mvnw spring-boot:run` ausführen (unter Windows ruft man den Maven-Wrapper mit
 `mvnw.cmd spring-boot:run` auf).
 
-​Nun im Browser [localhost:8080](localhost:8080) aufrufen. Es erscheint vorläufig eine Fehlermeldung "Whitelabel Error
+​Nun im Browser [localhost:8080/api](http://localhost:8080/api) aufrufen. Es erscheint vorläufig eine Fehlermeldung "Whitelabel Error
 Page", die hier anzeigt, dass der Backend-Server läuft
+
+**Alle Endpunkte beginnen mit `/api`** (gesetzt über `server.servlet.context-path` in `application.properties`),
+z. B. `http://localhost:8080/api/modules`. In den Controllern steht das `/api` nicht, dort nur `/modules` usw.
+Auf dem Server ist das Backend unter `https://planit-fiw.f4.htw-berlin.de/api/...` erreichbar.
 
 ## API-Dokumentation (Swagger UI)
 
 Die API-Doku wird mit springdoc-openapi automatisch aus den Controllern und DTOs erzeugt.
 
 1. Backend starten
-2. Im Browser öffnen: http://localhost:8080/swagger-ui.html
-3. Rohe OpenAPI-Spezifikation (JSON): http://localhost:8080/v3/api-docs
+2. Im Browser öffnen: http://localhost:8080/api/swagger-ui.html
+3. Rohe OpenAPI-Spezifikation (JSON): http://localhost:8080/api/v3/api-docs
 
 Jeder Endpunkt lässt sich dort über „Try it out“ direkt aufrufen.
 

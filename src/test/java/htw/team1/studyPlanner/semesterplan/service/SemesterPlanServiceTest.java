@@ -9,6 +9,7 @@ import htw.team1.studyPlanner.user.entity.User;
 import htw.team1.studyPlanner.user.repository.UserRepository;
 import htw.team1.studyPlanner.support.JwtTestSupport;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +42,14 @@ class SemesterPlanServiceTest
         semesterPlanRepository.deleteAll();
         userA = JwtTestSupport.createUser(userRepository);
         userB = JwtTestSupport.createUser(userRepository);
+    }
+
+    // Aufraeumen, damit keine Semesterplaene fuer nachfolgende Testklassen uebrig bleiben
+    @AfterEach
+    void tearDown()
+    {
+        enrollmentRepository.deleteAll();
+        semesterPlanRepository.deleteAll();
     }
 
     @Test
