@@ -55,6 +55,8 @@ public class SemesterPlanController
     // (mindestens die Regelstudienzeit, bei laengerem Studium bis zum aktuellen Semester).
     // Mehrfach aufrufbar, vorhandene Plaene werden uebersprungen. Kein Body.
     // 200 OK statt 201: Es kann auch nichts neu entstehen; zurueck kommen immer alle Plaene wie beim GET.
+    // Achtung: Fehlende Plaene werden immer ergaenzt, auch bewusst geloeschte. Das Frontend soll den
+    // Endpunkt deshalb nur aufrufen, wenn GET /semesterplans eine leere Liste liefert.
     // 200 OK | 401 nicht angemeldet | 404 Konto ohne Studierendenprofil
     @PostMapping("/start-plans")
     public ResponseEntity<List<SemesterPlanResponseDTO>> createStartPlans(@AuthenticationPrincipal Long userId)

@@ -27,7 +27,6 @@ import htw.team1.studyPlanner.user.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,8 +74,10 @@ public class SemesterPlanService
     // mindestens die Regelstudienzeit, bei laengerem Studium bis zum aktuellen Semester.
     // Das Frontend ruft das einmal auf, wenn die Studentin noch keine Plaene hat.
     // Mehrfach aufrufbar: Vorhandene Plaene werden uebersprungen, nichts entsteht doppelt.
-    // Transaktion: Entweder alle neuen Plaene werden gespeichert oder keiner.
-    @Transactional
+    // Entweder alle neuen Plaene werden gespeichert oder keiner: saveAll laeuft in einer Transaktion.
+    // Bewusst kein @Transactional an der Methode: getOrCreate und ensureOfferings fangen Unique-Fehler
+    // bei gleichzeitigen Anfragen ab und machen weiter. In einer gemeinsamen Transaktion geht das nicht,
+    // weil PostgreSQL sie nach dem ersten Fehler abbricht (500 statt 409).
     public List<SemesterPlanResponseDTO> createStartPlans(Long userId)
     {
         // 1. Studierendenprofil laden, ohne Profil 404 (kein Startsemester bekannt)
@@ -86,7 +87,7 @@ public class SemesterPlanService
 
         // 2. Ab dem Startsemester Semester fuer Semester durchgehen
         Semester semester = student.getMatriculationSemester();
-        int created = 0;
+        List<SemesterPlan> newPlans = new ArrayList<>();
         for (int i = 0; i < numberOfPlans; i++)
         {
             // Plan schon vorhanden (z. B. zweiter Tab)? Dann ueberspringen.
@@ -98,8 +99,7 @@ public class SemesterPlanService
                 SemesterPlan semesterPlan = new SemesterPlan();
                 semesterPlan.setUser(user);
                 semesterPlan.setSemester(semester);
-                semesterPlanRepository.save(semesterPlan);
-                created++;
+                newPlans.add(semesterPlan);
             }
 
             // Naechstes Semester nur holen, wenn noch eins gebraucht wird (sonst entsteht eins zu viel)
@@ -108,10 +108,13 @@ public class SemesterPlanService
                 semester = semesterService.getOrCreateFollowingSemester(semester);
             }
         }
+        // 3. Alle neuen Plaene zusammen speichern. Hat eine gleichzeitige Anfrage (zweiter Tab) sie schon
+        //    angelegt, greift der Unique-Constraint an SemesterPlan -> 409 (GlobalExceptionHandler).
+        semesterPlanRepository.saveAll(newPlans);
         LOG.info("Startplaene: {} von {} Semesterplaenen neu angelegt (ab {})",
-                created, numberOfPlans, student.getMatriculationSemester().getSemesterLabel());
+                newPlans.size(), numberOfPlans, student.getMatriculationSemester().getSemesterLabel());
 
-        // 3. Alle Plaene zurueckgeben, wie beim GET
+        // 4. Alle Plaene zurueckgeben, wie beim GET
         return getSemesterPlans(userId);
     }
 
