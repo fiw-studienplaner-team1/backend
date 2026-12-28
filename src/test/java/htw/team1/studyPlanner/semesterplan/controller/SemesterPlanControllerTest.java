@@ -873,6 +873,36 @@ class SemesterPlanControllerTest {
     }
 
     @Test
+    void createStartPlans_WhenStartIsInThePast_ShouldAllowEnrollingInPastSemester() throws Exception
+    {
+        // Start vor zwei Semestern, das Modul passt zum Turnus des Startsemesters.
+        // Bewusst kein Modulangebot anlegen: Das muss start-plans auch fuer vergangene Semester tun.
+        Semester start = semestersBefore(semesterService.getOrCreateCurrentSemester(), 2);
+        createStudent(start);
+        StudyModule module = createModule("Programmierung 1", "B11");
+        module.setCycle(start.getCycle());
+        moduleRepository.save(module);
+
+        mockMvc.perform(post("/semesterplans/start-plans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].semesterLabel", is(start.getSemesterLabel())));
+
+        // Ohne Modulangebot kaeme hier 409 "wird nicht angeboten"
+        SemesterPlan pastPlan = semesterplanRepository
+                .findByUserIdOrderBySemesterStartDateAsc(testUser.getId()).getFirst();
+        mockMvc.perform(post("/semesterplans/" + pastPlan.getId() + "/enrollments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"moduleId\": " + module.getId() + "}"))
+                .andExpect(status().isCreated());
+
+        // Das Modul steht danach im Plan des vergangenen Semesters
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id", is(pastPlan.getId().intValue())))
+                .andExpect(jsonPath("$[0].modules", hasSize(1)));
+    }
+
+    @Test
     void createStartPlans_WhenAccountHasNoStudentProfile_ShouldReturnNotFound() throws Exception
     {
         // testUser hat ohne createStudent kein Studierendenprofil
