@@ -1,7 +1,7 @@
 -- Reihenfolge ist wichtig (Subselects brauchen die Zeilen, die vorher eingefuegt wurden):
--- 1. Semester  2. Testkonten und ihre Rollen, Semesterplan der Test-Studentin
+-- 1. Semester  2. Testkonten und ihre Rollen
 -- 3. Module + Beschreibungen  4. Modulangebote
--- 5. Belegung (braucht Plan und Modulangebot)  6. Voraussetzungen
+-- 5. Voraussetzungen
 -- Alle INSERTs sind wiederholbar (ON CONFLICT DO NOTHING).
 
 /* TODO: Semester entstehen kuenftig ueber die App (config/StartupPreparation, SemesterService.getOrCreate).
@@ -13,7 +13,7 @@ INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2026, 
 -- Test-Studentin (nur fuer die Entwicklung): Login test@studyplanner.de / Passwort test1234 (Passwort als BCrypt-Hash)
 INSERT INTO users (email_address, username, password, created_at) VALUES ('test@studyplanner.de', 'Test Studentin', '$2a$10$0nn4kRg3Agy3IAA2v3qTXuVNdRy8GAOX8DIeFQvXwFeO7xhItUfTe', NOW()) ON CONFLICT DO NOTHING;
 INSERT INTO students (fk_user_id, study_mode, matriculation_semester) VALUES ((SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), 'VOLLZEIT', (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2025)) ON CONFLICT DO NOTHING;
-INSERT INTO semester_plans (target_ects, target_weekly_hours, fk_user_id, fk_semester_id, locked, semester_plan_type) VALUES (NULL, NULL, (SELECT id FROM users WHERE email_address = 'test@studyplanner.de'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026), FALSE, 'REGULAER') ON CONFLICT DO NOTHING;
+-- Bewusst ohne Semesterplaene: Die entstehen beim ersten Aufruf von POST /semesterplans/start-plans
 
 -- Weitere Testkonten (nur fuer die Entwicklung), Passwort wie bei der Test-Studentin.
 -- Ohne Eintrag in students, weil sie nicht studieren.
@@ -48,28 +48,24 @@ INSERT INTO modules (name, short_name, module_number, recommended_semester, ects
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Data-Science','DS','B31',3,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Software-Engineering 2','SWE2','B32',3,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Datenbanksysteme','DB','B33',3,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Softwareentwicklungsprojekt','Projekt','B34',3,10,'WAHLPFLICHT',0,'WISE','PS', true) ON CONFLICT DO NOTHING;
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Softwareentwicklungsprojekt','Projekt','B34.1',3,0,4,'WISE','PS', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Arbeitswelt IT','AWelt','B34.2',3,0,2,'WISE','PS', false) ON CONFLICT DO NOTHING;
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, gradable) VALUES ('Projektmanagement','PM','B35',3,5,'PFLICHT',0,'WISE', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Agiles Projektmanagement','Agile PM','B35.1',3,0,2,'WISE','PÜ', true) ON CONFLICT DO NOTHING;
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, cycle, module_form, gradable) VALUES ('Konfliktmanagement und Mediation','Mediation','B35.2',3,0,2,'WISE','PÜ', false) ON CONFLICT DO NOTHING;
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wahlpflichtmodul (Wirtschafts-)Informatik 1','WP1','B41',4,5,'WAHLPFLICHT',4,'SONST','PCÜ', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Softwareentwicklungsprojekt','Projekt','B34',3,5,'WAHLPFLICHT',4,'WISE','PS', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Arbeitswelt IT','AWelt','B34.2',3,5,'PFLICHT',2,'WISE','PS', false) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Projektmanagement','PM','B35',3,5,'PFLICHT',4,'WISE','PÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wahlpflichtmodul (Wirtschafts-)Informatik 1','WP1','B41',4,5,'WAHLPFLICHT',4,'SONST','PCÜ', true) ON CONFLICT DO NOTHING;
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wissenschaftliches Schreiben','WiSchr','B42',4,5,'PFLICHT',2,'SOSE','PÜ', true) ON CONFLICT DO NOTHING;
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Fachpraktikum','Praktikum','B43',4,20,'WAHLPFLICHT',0,'PRAKTIKUM', false) ON CONFLICT DO NOTHING;
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Human Computer Interaction','HCI','B51',5,5,'PFLICHT',4,'WISE','SL_PCÜ', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Fachpraktikum','Praktikum','B43',4,20,'WAHLPFLICHT',0,'SONST','PRAKTIKUM', false) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Human Computer Interaction','HCI','B51',5,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Verteilte Systeme','VS','B52',5,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Datenschutz und Datensicherheit','DaSchu','B53',5,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wahlpflichtmodul (Wirtschafts-)Informatik 2','WP2','B54',5,5,'WAHLPFLICHT',4,'SONST','PCÜ', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Informatik und Gesellschaft','Info&Ges','B55',5,5,'PFLICHT',4,'WISE','SL', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Wahlpflichtmodul (Wirtschafts-)Informatik 2','WP2','B54',5,5,'WAHLPFLICHT',4,'SONST','PCÜ', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Informatik und Gesellschaft','Info&Ges','B55',5,5,'PFLICHT',4,'WISE','SL', true) ON CONFLICT DO NOTHING;
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Projekte in der Wirtschaft','PidW','B56',5,6,'WAHLPFLICHT',4,'WISE','PS', true) ON CONFLICT DO NOTHING;
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Modellierung von Informationssystemen','MvI','B61',6,5,'PFLICHT',4,'SOSE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('BWL 3: Berufspraxis IT-Wirtschaft','BWL3','B62',6,5,'PFLICHT',2,'SOSE','PÜ', true) ON CONFLICT DO NOTHING;
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('AWE-Modul 1','AWE1','B63',6,2,'WAHLPFLICHT',2,'PÜ', false) ON CONFLICT DO NOTHING;
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('AWE-Modul 2','AWE2','B64',6,2,'WAHLPFLICHT',2,'PÜ', false) ON CONFLICT DO NOTHING;
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Bachelorseminar und Abschlusskolloquium','BA.Sem&Kol','B65',6,3,'PFLICHT',0,'BA', true) ON CONFLICT DO NOTHING;
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, weekly_hours, module_form, gradable) VALUES ('Bachelorseminar','BA.Sem','B65.1',6,0,1,'PS', false) ON CONFLICT DO NOTHING; -- TODO: bewertbar?
-INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, module_form, gradable) VALUES ('Bachelorarbeit','BA','B66',6,12,'PFLICHT',0,'BA', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('AWE-Modul 1','AWE1','B63',6,2,'WAHLPFLICHT',2,'SONST','PÜ', false) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('AWE-Modul 2','AWE2','B64',6,2,'WAHLPFLICHT',2,'SONST','PÜ', false) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Bachelorseminar und Abschlusskolloquium','BA.Sem&Kol','B65',6,3,'PFLICHT',1,'SONST','BA', true) ON CONFLICT DO NOTHING;
+INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Bachelorarbeit','BA','B66',6,12,'PFLICHT',0,'SONST','BA', true) ON CONFLICT DO NOTHING;
 
 /* Modulbeschreibungen nach StuPO 2024 (aufbereitet). Stichpunkte durch Zeilenumbrueche getrennt. */
 UPDATE modules SET
@@ -78,7 +74,7 @@ Objektorientierung: Programme aus Klassen und Objekten aufbauen, Code mit Vererb
 Einfache Datenstrukturen wie Arrays (Listen fester Länge) und Collections (flexible Listen und Mengen)
 Was ein Algorithmus ist und wie man einschätzt, ob er schnell oder langsam ist',
                    tools = 'Java
-Eine Entwicklungsumgebung (IDE)
+Eine Entwicklungsumgebung (IDE), z. B. IntelliJ oder Eclipse
 Debugger zum Fehlersuchen',
                    practical_skills = 'Eigene Programme schreiben, die Aufgaben lösen oder automatisieren
 Fehler im Programm finden und so abfangen, dass es nicht abstürzt',
@@ -117,7 +113,7 @@ Grundlagen des Marketings',
                    practical_skills = 'Theorie aus dem Lehrbuch mit echten Beispielen und Studien verbinden',
                    methodological_competence = 'Im Team arbeiten
 Wissenschaftlich recherchieren
-Sich Wissen selbst erarbeiten und anderen erklären'
+Dir Wissen selbst erarbeiten und anderen erklären'
 WHERE module_number = 'B14';
 UPDATE modules SET
                    learning_content = 'Mengen, Relationen und Abbildungen: die Sprache, in der Mathe und Informatik Dinge beschreiben
@@ -139,15 +135,15 @@ Niveau je nach Sprache: Englisch B2.1 (Technik); Französisch, Russisch oder Spa
 Gespräche führen
 Fachtexte schreiben
 Über Fachthemen sprechen und präsentieren',
-                   methodological_competence = 'Den eigenen Standpunkt zu einem Fachthema begründen und vertreten'
+                   methodological_competence = 'Deinen Standpunkt zu einem Fachthema begründen und vertreten'
 WHERE module_number = 'B16';
 UPDATE modules SET
                    learning_content = 'Exceptions: wie Programme mit Fehlern umgehen, statt abzustürzen
 Abstrakte Klassen und Interfaces: Baupläne, die festlegen, was eine Klasse können muss
 Testen, vor allem Unit-Tests (kleine automatische Tests für einzelne Teile des Codes)
 Grafische Benutzeroberflächen: Buttons, Fenster und was passiert, wenn man klickt',
-                   tools = NULL,
-                   practical_skills = 'Eigene Exceptions schreiben, damit das Programm robuster wird
+                   tools = 'Java',
+                   practical_skills = 'Eigene Exceptions schreiben, damit dein Programm robuster wird
 Interfaces entwerfen und umsetzen
 Eine komplette Anwendung mit Oberfläche planen, programmieren und testen',
                    methodological_competence = 'Programme systematisch testen'
@@ -212,7 +208,7 @@ Niveau je nach Sprache: Englisch B2.2 (Technik); Französisch, Russisch oder Spa
 In Fachdiskussionen mitreden
 Klar gegliederte Fachtexte schreiben
 Fachthemen präsentieren',
-                   methodological_competence = 'Den eigenen Standpunkt vertreten und Vor- und Nachteile verschiedener Ansätze benennen'
+                   methodological_competence = 'Deinen Standpunkt vertreten und Vor- und Nachteile verschiedener Ansätze benennen'
 WHERE module_number = 'B26';
 UPDATE modules SET
                    learning_content = 'Was Data Science ist: aus Daten Wissen gewinnen
@@ -248,7 +244,7 @@ ER-Diagramme: Daten und ihre Beziehungen als Bild planen
 Relationale Algebra: die Mathe hinter Datenbankabfragen
 Transaktionen: warum Daten auch bei Fehlern nicht kaputtgehen (ACID)',
                    tools = 'SQL
-Ein modernes Datenbankmanagementsystem',
+Ein Datenbanksystem, z. B. PostgreSQL',
                    practical_skills = 'Eine Datenbank als ER-Diagramm planen und in Tabellen übersetzen
 Tabellen anlegen und Daten einfügen, abfragen und ändern
 Regeln festlegen, damit nur gültige Daten in die Datenbank kommen (Constraints)',
@@ -260,7 +256,7 @@ UPDATE modules SET
 Eine Anwendung mit Frontend, Backend und Datenbank entwerfen
 Die eigene Software und ihre Schnittstellen dokumentieren
 Agil im Team arbeiten',
-                   tools = 'Team-Chats und Boards
+                   tools = 'Team-Chats und Boards (z. B. GitHub Projects)
 Moderne Frameworks',
                    practical_skills = 'Im Team eine echte Anwendung bauen, testen und online stellen
 Eine REST-API dokumentieren
@@ -273,11 +269,11 @@ UPDATE modules SET
                    learning_content = 'Wie Arbeiten in der IT wirklich aussieht: bei Exkursionen in Unternehmen
 Kontakte knüpfen: bei IT-Meetups, Konferenzen oder Treffen der Gesellschaft für Informatik
 Von Menschen aus der IT-Branche lernen, z. B. durch Begleiten oder ein Interview
-Abgleichen, was man im Studium lernt und was in der Praxis gebraucht wird (Technik, Abläufe, Methoden)',
+Abgleichen, was du im Studium lernst und was in der Praxis gebraucht wird (Technik, Abläufe, Methoden)',
                    tools = NULL,
                    practical_skills = 'Verschiedene Arbeitsfelder und Projekte in der IT einschätzen
-Typische Karrierewege kennen und Ideen für die eigene Karriere entwickeln',
-                   methodological_competence = 'Ein eigenes berufliches Netzwerk aufbauen und pflegen'
+Typische Karrierewege kennen und Ideen für deine eigene Karriere entwickeln',
+                   methodological_competence = 'Dein eigenes berufliches Netzwerk aufbauen und pflegen'
 WHERE module_number = 'B34.2';
 UPDATE modules SET
                    learning_content = 'Agile Methoden wie Scrum im Vergleich
@@ -296,10 +292,10 @@ Anforderungen als Epics und User Stories aufschreiben und ordnen
 Aufgaben und Zuständigkeiten auf einem Board pflegen',
                    methodological_competence = 'Agile Methoden wie Scrum anwenden
 Teamregeln aufstellen und weiterentwickeln
-Das eigene Handeln reflektieren und mit Feedback verbessern'
+Dein eigenes Handeln reflektieren und mit Feedback verbessern'
 WHERE module_number = 'B35';
 UPDATE modules SET
-                   learning_content = 'Ein Thema nach Wahl vertiefen
+                   learning_content = 'Ein Thema deiner Wahl vertiefen
 Zur Wahl stehen: Machine Learning, Deep Learning, Datenbanken und Datenstrukturen, Datenschutz und Datensicherheit, IT-Security, Programmierung mit Python, DevOps, Cloud Computing, Microservice-Architekturen, Ethik in der Informatik, Business Intelligence, Design Patterns, Progressive Web Apps, Besondere Kapitel der (Wirtschafts-)Informatik
 Pro Semester werden je zwei dieser Themen angeboten',
                    tools = NULL,
@@ -314,13 +310,13 @@ UPDATE modules SET
 Wie eine Bachelorarbeit aufgebaut ist
 Forschungsmethoden wie Interviews und Umfragen',
                    tools = 'LaTeX (Textsatz für wissenschaftliche Arbeiten)
-Literaturverwaltung (Programme, die Quellen sammeln und Zitate erstellen)',
+Literaturverwaltung, z. B. Citavi oder Zotero',
                    practical_skills = 'Ein Ziel, eine Forschungsfrage und Hypothesen formulieren
-Eine Idee für die Bachelorarbeit entwickeln und als Exposé (Plan der Arbeit) aufschreiben
+Eine Idee für deine Bachelorarbeit entwickeln und als Exposé (Plan der Arbeit) aufschreiben
 Literatur gezielt suchen und richtig zitieren
 Interviews und Umfragen planen, durchführen und auswerten
 Klare wissenschaftliche Texte schreiben',
-                   methodological_competence = 'Die eigene Arbeit und den Schreibprozess organisieren
+                   methodological_competence = 'Deine Arbeit und deinen Schreibprozess organisieren
 Eigene Texte mit Feedback überarbeiten
 Wissenschaftliche Präsentationen vorbereiten und halten'
 WHERE module_number = 'B42';
@@ -336,7 +332,7 @@ UPDATE modules SET
                    learning_content = 'Wie Menschen mit Computern und Apps umgehen
 Wie man testet, ob eine Oberfläche gut bedienbar ist, und welcher Test wann passt
 Human-Centered Design: Software von Anfang an für die Menschen planen, die sie nutzen',
-                   tools = 'Prototyping-Tools',
+                   tools = 'Prototyping-Tools, z. B. Figma',
                    practical_skills = 'Eine gut bedienbare Oberfläche entwerfen und als Prototyp (klickbarer Entwurf) bauen
 Oberflächen mit Nutzertests prüfen',
                    methodological_competence = 'Den passenden Test für eine Oberfläche auswählen
@@ -369,7 +365,7 @@ Einschätzen, ob ein Antivirenprogramm gegen eine bestimmte Schadsoftware hilft'
 Erkennen, was in Organisationen der IT-Sicherheit im Weg steht'
 WHERE module_number = 'B53';
 UPDATE modules SET
-                   learning_content = 'Ein Thema nach Wahl vertiefen
+                   learning_content = 'Ein Thema deiner Wahl vertiefen
 Zur Wahl stehen: Machine Learning, Deep Learning, Datenbanken und Datenstrukturen, Datenschutz und Datensicherheit, IT-Security, Programmierung mit Python, DevOps, Cloud Computing, Microservice-Architekturen, Ethik in der Informatik, Business Intelligence, Design Patterns, Progressive Web Apps, Besondere Kapitel der (Wirtschafts-)Informatik
 Pro Semester werden je zwei dieser Themen angeboten',
                    tools = NULL,
@@ -387,7 +383,7 @@ Berufsethik und Recht in der Informatik',
                    practical_skills = 'Über die gesellschaftliche Bedeutung von IT mitdiskutieren
 Beim Entwickeln mitdenken, welche Folgen eine Software haben kann',
                    methodological_competence = 'Kritisch bewerten und diskutieren
-Die eigene Rolle und Verantwortung als Informatiker*in reflektieren'
+Deine eigene Rolle und Verantwortung als Informatiker*in reflektieren'
 WHERE module_number = 'B55';
 UPDATE modules SET
                    learning_content = 'Den kompletten Weg einer Software, diesmal für echte Kundinnen und Kunden
@@ -412,14 +408,14 @@ Nachweisen, dass ein Prozessmodell richtig funktioniert',
 Prozessmodelle bewerten'
 WHERE module_number = 'B61';
 UPDATE modules SET
-                   learning_content = 'Die eigene Karriere in der IT planen
+                   learning_content = 'Deine Karriere in der IT planen
 Einschätzen, wie ein Arbeitgeber wirklich tickt (Unternehmenskultur und Werte)',
                    tools = NULL,
                    practical_skills = 'Bewerbungsunterlagen für unterschiedliche Arbeitgeber erstellen
-Das eigene Profil reflektieren und erkennen, wo man sich weiterentwickeln kann',
-                   methodological_competence = 'Eigene Ziele selbstbewusst vertreten
+Dein eigenes Profil reflektieren und erkennen, wo du dich weiterentwickeln kannst',
+                   methodological_competence = 'Deine Ziele selbstbewusst vertreten
 Netzwerken
-Das eigene Kommunikations- und Verhandlungsverhalten reflektieren'
+Dein Kommunikations- und Verhandlungsverhalten reflektieren'
 WHERE module_number = 'B62';
 UPDATE modules SET
                    learning_content = 'Wie andere Fächer denken und arbeiten: Geistes-, Kommunikations-, Gesellschafts- und Kulturwissenschaften
@@ -441,15 +437,15 @@ UPDATE modules SET
                    learning_content = 'Wie man eine wissenschaftliche Arbeit erstellt und verteidigt',
                    tools = NULL,
                    practical_skills = 'Ein Informatik-Thema aus der Praxis wissenschaftlich darstellen
-Das eigene Vorgehen und die Ergebnisse präsentieren',
-                   methodological_competence = 'Die eigenen Ergebnisse überzeugend begründen
+Dein Vorgehen und deine Ergebnisse präsentieren',
+                   methodological_competence = 'Deine Ergebnisse überzeugend begründen
 Vorgehen und Ergebnisse bewerten und kritisch diskutieren'
 WHERE module_number = 'B65';
 UPDATE modules SET
                    learning_content = 'Ein eigenes Thema aus der Praxis eigenständig und wissenschaftlich bearbeiten',
                    tools = NULL,
                    practical_skills = 'Eine klar abgegrenzte Fragestellung aus der Praxis selbstständig lösen',
-                   methodological_competence = 'Alles, was man im Studium gelernt hat, mit wissenschaftlichem Anspruch anwenden'
+                   methodological_competence = 'Alles, was du im Studium gelernt hast, mit wissenschaftlichem Anspruch anwenden'
 WHERE module_number = 'B66';
 
 /* Modulangebote: WISE-Module im WiSe 2026/27, SOSE-Module im SoSe 2026 */
@@ -469,11 +465,8 @@ INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (N
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B32'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B33'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B34'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
-INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B34.1'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B34.2'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B35'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
-INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B35.1'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
-INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B35.2'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B42'), (SELECT id FROM semesters WHERE cycle = 'SOSE' AND year = 2026)) ON CONFLICT DO NOTHING;
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B51'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES (NULL, (SELECT id FROM modules WHERE module_number = 'B52'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
@@ -486,9 +479,6 @@ INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES ('
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES ('Klausur', (SELECT id FROM modules WHERE module_number = 'B22'), (SELECT id FROM semesters WHERE cycle = 'SOSE' AND year = 2026)) ON CONFLICT DO NOTHING;
 INSERT INTO module_offerings (exam_type, fk_module_id, fk_semester_id) VALUES ('Hausarbeit oder Hackathon und Klausur', (SELECT id FROM modules WHERE module_number = 'B31'), (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)) ON CONFLICT DO NOTHING;
 
--- Belegungen (Beispiel: Semesterplan 1)
-INSERT INTO enrollments (fk_semester_plan_id, fk_module_offering_id) VALUES ((SELECT id FROM semester_plans WHERE fk_user_id = (SELECT id FROM users WHERE email_address = 'test@studyplanner.de') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026)), (SELECT id FROM module_offerings WHERE fk_module_id = (SELECT id FROM modules WHERE module_number = 'B12') AND fk_semester_id = (SELECT id FROM semesters WHERE cycle = 'WISE' AND year = 2026))) ON CONFLICT DO NOTHING;
-
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B21','B11','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B21','B13','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B22','B15','EMPFOHLEN') ON CONFLICT DO NOTHING;
@@ -497,7 +487,6 @@ INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_mod
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B24','B11','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B25','B14','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B26','B16','EMPFOHLEN') ON CONFLICT DO NOTHING;
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B31','B13','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B31','B22','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B32','B23','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B33','B24','EMPFOHLEN') ON CONFLICT DO NOTHING;
@@ -509,7 +498,6 @@ INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_mod
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B52','B24','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B52','B31','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B53','B12','EMPFOHLEN') ON CONFLICT DO NOTHING;
-INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B53','B31','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B55','B42','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B56','B34','NOTWENDIG') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B56','B21','EMPFOHLEN') ON CONFLICT DO NOTHING;
