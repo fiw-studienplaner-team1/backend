@@ -1,6 +1,7 @@
 package htw.team1.studyPlanner.auth.dto;
 
 import htw.team1.studyPlanner.enums.Cycle;
+import htw.team1.studyPlanner.enums.StudyMode;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 
@@ -14,6 +15,11 @@ public record RegisterRequestDTO(
         @Schema(example = "2025")
         @Min(value = 2000, message = "Das Jahr des Studienbeginns ist ungültig.")
         @NotNull Integer matriculationYear,
+
+        // Studienform (Vollzeit/Teilzeit), Pflichtfeld. Aendert nichts an der Regelstudienzeit,
+        // ist nur eine Angabe fuer die Statistik.
+        @Schema(example = "VOLLZEIT")
+        @NotNull StudyMode studyMode,
 
         @Schema(example = "anna@htw-berlin.de")
         @NotBlank

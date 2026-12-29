@@ -20,6 +20,8 @@ import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanResponseDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanTypeRequestDTO;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
+import htw.team1.studyPlanner.student.entity.Student;
+import htw.team1.studyPlanner.student.service.StudentService;
 import htw.team1.studyPlanner.user.entity.User;
 import htw.team1.studyPlanner.user.repository.UserRepository;
 import org.slf4j.Logger;
@@ -29,6 +31,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -46,6 +49,7 @@ public class SemesterPlanService
     private final SemesterService semesterService;
     private final ModuleOfferingService moduleOfferingService;
     private final ExamAttemptRepository examAttemptRepository;
+    private final StudentService studentService;
 
     public SemesterPlanService(SemesterPlanRepository semesterPlanRepository,
                                SemesterRepository semesterRepository,
@@ -53,7 +57,8 @@ public class SemesterPlanService
                                UserRepository userRepository,
                                SemesterService semesterService,
                                ModuleOfferingService moduleOfferingService,
-                               ExamAttemptRepository examAttemptRepository)
+                               ExamAttemptRepository examAttemptRepository,
+                               StudentService studentService)
     {
         this.semesterPlanRepository = semesterPlanRepository;
         this.semesterRepository = semesterRepository;
@@ -62,6 +67,55 @@ public class SemesterPlanService
         this.semesterService = semesterService;
         this.moduleOfferingService = moduleOfferingService;
         this.examAttemptRepository = examAttemptRepository;
+        this.studentService = studentService;
+    }
+
+    // Startplaene: legt ab dem Startsemester der Studentin alle Semesterplaene an,
+    // mindestens die Regelstudienzeit, bei laengerem Studium bis zum aktuellen Semester.
+    // Das Frontend ruft das einmal auf, wenn die Studentin noch keine Plaene hat.
+    // Mehrfach aufrufbar: Vorhandene Plaene werden uebersprungen, nichts entsteht doppelt.
+    // Entweder alle neuen Plaene werden gespeichert oder keiner: saveAll laeuft in einer Transaktion.
+    // Bewusst kein @Transactional an der Methode: getOrCreate und ensureOfferings fangen Unique-Fehler
+    // bei gleichzeitigen Anfragen ab und machen weiter. In einer gemeinsamen Transaktion geht das nicht,
+    // weil PostgreSQL sie nach dem ersten Fehler abbricht (500 statt 409).
+    public List<SemesterPlanResponseDTO> createStartPlans(Long userId)
+    {
+        // 1. Studierendenprofil laden, ohne Profil 404 (kein Startsemester bekannt)
+        Student student = studentService.getStudent(userId);
+        int numberOfPlans = studentService.numberOfStartPlans(student);
+        User user = userRepository.getReferenceById(userId);
+
+        // 2. Ab dem Startsemester Semester fuer Semester durchgehen
+        Semester semester = student.getMatriculationSemester();
+        List<SemesterPlan> newPlans = new ArrayList<>();
+        for (int i = 0; i < numberOfPlans; i++)
+        {
+            // Plan schon vorhanden (z. B. zweiter Tab)? Dann ueberspringen.
+            if (!semesterPlanRepository.existsByUserIdAndSemesterId(userId, semester.getId()))
+            {
+                // Auch vergangene Semester brauchen Modulangebote, sonst ist dort jedes Modul "nicht angeboten"
+                moduleOfferingService.ensureOfferings(semester);
+
+                SemesterPlan semesterPlan = new SemesterPlan();
+                semesterPlan.setUser(user);
+                semesterPlan.setSemester(semester);
+                newPlans.add(semesterPlan);
+            }
+
+            // Naechstes Semester nur holen, wenn noch eins gebraucht wird (sonst entsteht eins zu viel)
+            if (i < numberOfPlans - 1)
+            {
+                semester = semesterService.getOrCreateFollowingSemester(semester);
+            }
+        }
+        // 3. Alle neuen Plaene zusammen speichern. Hat eine gleichzeitige Anfrage (zweiter Tab) sie schon
+        //    angelegt, greift der Unique-Constraint an SemesterPlan -> 409 (GlobalExceptionHandler).
+        semesterPlanRepository.saveAll(newPlans);
+        LOG.info("Startplaene: {} von {} Semesterplaenen neu angelegt (ab {})",
+                newPlans.size(), numberOfPlans, student.getMatriculationSemester().getSemesterLabel());
+
+        // 4. Alle Plaene zurueckgeben, wie beim GET
+        return getSemesterPlans(userId);
     }
 
     // Legt fuer die Studentin einen leeren Semesterplan an ("Semester hinzufuegen").
@@ -97,22 +151,37 @@ public class SemesterPlanService
     }
 
     // In welchem Semester wird der neue Plan angelegt?
-    // - mit semesterId:  genau dieses Semester (z. B. eine Luecke wieder fuellen), sonst 404
+    // - mit semesterId:  genau dieses Semester (z. B. eine Luecke wieder fuellen), sonst 404;
+    //                    vor dem Startsemester der Studentin 400
     // - ohne semesterId: das Semester nach dem letzten Plan der Studentin
-    // - noch kein Plan:  das aktuelle Semester (erstes Semester ist immer das aktuelle)
-    // TODO: Vergangene Semester und bestandene Module kommen in eigenen Tasks dazu
+    // - noch kein Plan:  das Startsemester der Studentin; Konten ohne Studierendenprofil
+    //                    (Lehrende, Admins) haben keins und bekommen das aktuelle Semester
+    // TODO: Bestandene Module kommen in einem eigenen Task dazu
     private Semester findSemesterForNewPlan(Long userId, SemesterPlanRequestDTO request)
     {
         if (request != null && request.semesterId() != null)
         {
-            return semesterRepository.findById(request.semesterId())
+            Semester semester = semesterRepository.findById(request.semesterId())
                     .orElseThrow(() -> new ResourceNotFoundException(
                             "Semester " + request.semesterId() + " nicht gefunden."));
+
+            // Nicht vor dem Studienbeginn: Mit Studierendenprofil ist das Startsemester das frueheste
+            // erlaubte Semester -> sonst 400. Konten ohne Profil (Lehrende, Admins) haben kein
+            // Startsemester, dort wird nicht geprueft.
+            Optional<Student> student = studentService.findByUserId(userId);
+            if (student.isPresent()
+                    && semester.getStartDate().isBefore(student.get().getMatriculationSemester().getStartDate()))
+            {
+                throw new InvalidRequestException("Vor deinem Studienbeginn koennen keine Semester angelegt werden.");
+            }
+            return semester;
         }
 
         return semesterPlanRepository.findFirstByUserIdOrderBySemesterStartDateDesc(userId)
                 .map(lastPlan -> semesterService.getOrCreateFollowingSemester(lastPlan.getSemester()))
-                .orElseGet(semesterService::getOrCreateCurrentSemester);
+                .orElseGet(() -> studentService.findByUserId(userId)
+                        .map(Student::getMatriculationSemester)
+                        .orElseGet(semesterService::getOrCreateCurrentSemester));
     }
 
     // Laedt alle Semesterplaene der Studentin mit ihren eingeplanten Modulen.
