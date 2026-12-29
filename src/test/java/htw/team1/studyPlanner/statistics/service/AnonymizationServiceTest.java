@@ -144,13 +144,14 @@ class AnonymizationServiceTest
     @Test
     void evaluateBreakdownKAnonymity_WhenTieInSmallestCount_ShouldSuppressCategoryClosestInPosition()
     {
-        // ZWEI liegt unter k. DREI und VIER haben beide die naechstkleinere Anzahl (2) -
-        // DREI liegt naeher an ZWEI als VIER, muss also gewaehlt werden.
+        // ZWEI liegt als einzige unter k. Unter den verbleibenden sichtbaren Kategorien
+        // haben DREI und VIER beide die kleinste Anzahl (5) - DREI liegt naeher an ZWEI
+        // (Index 1 zu 2) als VIER (Index 1 zu 3) und muss deshalb zusaetzlich verdeckt werden.
         LinkedHashMap<String, Integer> counts = new LinkedHashMap<>();
         counts.put("EINS", 10);
         counts.put("ZWEI", 1);
-        counts.put("DREI", 2);
-        counts.put("VIER", 2);
+        counts.put("DREI", 5);
+        counts.put("VIER", 5);
 
         LinkedHashMap<String, StatisticResultDTO<Integer>> result = anonymizationService.evaluateBreakdownKAnonymity(counts);
 
