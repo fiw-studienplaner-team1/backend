@@ -24,12 +24,14 @@ public class AnonymizationService {
         this.configRepository = configRepository;
     }
 
+    // Liest Schwellwert k aus der Datenbank, falls es sie nicht gibt ist default 3
     public int getMinGroupSize() {
         return configRepository.findById(CONFIG_ID)
                 .map(AnonymizationConfig::getMinGroupSize)
                 .orElse(DEFAULT_MIN_GROUP_SIZE);
     }
 
+    // Pruefung ob Wert anonymisiert werden muss oder nicht
     public <T> StatisticResultDTO<T> evaluateKAnonymity(T value, int groupSize) {
         if (groupSize > 0 && groupSize < getMinGroupSize()) {
             return StatisticResultDTO.suppressed(SuppressionReason.GROUP_TOO_SMALL);
@@ -37,10 +39,26 @@ public class AnonymizationService {
         return StatisticResultDTO.visible(value);
     }
 
+    // Pruefung ob komplementaere Sperrung erforderlich ist (siehe Wiki Anonymisierungskonzept)
     public LinkedHashMap<String, StatisticResultDTO<Integer>> evaluateBreakdownKAnonymity(
             LinkedHashMap<String, Integer> categoryCounts
     ) {
         int minGroupSize = getMinGroupSize();
+
+        // Bei hoechstens einer Kategorie ist komplementaere Sperrung nicht moeglich/noetig -
+        // es gibt keine zweite Kategorie, gegen die man zurueckrechnen koennte.
+        if (categoryCounts.size() <= 1) {
+            LinkedHashMap<String, StatisticResultDTO<Integer>> singleResult = new LinkedHashMap<>();
+            for (Map.Entry<String, Integer> entry : categoryCounts.entrySet()) {
+                int count = entry.getValue();
+                if (count > 0 && count < minGroupSize) {
+                    singleResult.put(entry.getKey(), StatisticResultDTO.suppressed(SuppressionReason.GROUP_TOO_SMALL));
+                } else {
+                    singleResult.put(entry.getKey(), StatisticResultDTO.visible(count));
+                }
+            }
+            return singleResult;
+        }
 
         LinkedHashMap<String, Boolean> toSuppress = new LinkedHashMap<>();
         for (Map.Entry<String, Integer> entry : categoryCounts.entrySet()) {
@@ -84,6 +102,7 @@ public class AnonymizationService {
         int bestCount = Integer.MAX_VALUE;
         int bestDistance = Integer.MAX_VALUE;
 
+        // Geht alle noch sichtbaren Kategorien durch und merkt sich die "beste" als Kandidat für die Zusatz-Sperrung
         for (int i = 0; i < orderedKeys.size(); i++) {
             String key = orderedKeys.get(i);
             if (toSuppress.get(key)) {
