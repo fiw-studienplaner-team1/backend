@@ -17,10 +17,12 @@ oder
 	Zugang zu einer entfernten PostgreSQL-Datenbank über eine Datei mit dem Namen "application-local.properties" und folgendem Inhalt:
 
 ```
-    POSTGRESQL_URL=jdbc:postgresql://<psql-link-zum-Datenbank-Server>:<port>/<Datenbank-Name>
+    POSTGRESQL_URL=jdbc:postgresql://<Datenbank-Server>:<port>/<Datenbank-Name>
     POSTGRESQL_USERNAME=<Datenbank-Username>
     POSTGRESQL_PASSWORD=<Datenpank-Password>
 ```
+
+Die HTW-Datenbank liegt auf `ocean-pg.f4.htw-berlin.de` (Port 5432), angelegt über `ocean-jg.f4.htw-berlin.de`. Der alte Server `psql.f4.htw-berlin.de` wird abgeschaltet.
 
 Erlaubte Frontend-Adressen (CORS) kommen aus `CORS_ALLOWED_ORIGINS`, kommagetrennt. Ohne Angabe gilt `http://localhost:4200`, lokal ist also nichts einzustellen. Auf dem Server steht in der `.env` `CORS_ALLOWED_ORIGINS=https://planit-fiw.f4.htw-berlin.de`.
 
