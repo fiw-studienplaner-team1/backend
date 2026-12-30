@@ -12,6 +12,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler; //Mir ist aufgefallen, dass dieser Import nicht genutzt wird. Löschen?
+import org.springframework.security.access.AccessDeniedException;
 
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler; //Mir ist aufgefallen, dass dieser Import nicht genutzt wird. Löschen?
 import org.springframework.security.access.AccessDeniedException;
