@@ -25,6 +25,7 @@ public class AnonymizationService {
     private static final Logger LOG = LoggerFactory.getLogger(AnonymizationService.class);
 
     private static final long CONFIG_ID = 1L;
+    private static final int DEFAULT_MIN_GROUP_SIZE = 3;
 
     private final AnonymizationConfigRepository configRepository;
 
