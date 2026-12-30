@@ -115,4 +115,28 @@ class AnonymizationConfigControllerTest
                         .content("{\"minGroupSize\": 5}"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void updateConfig_WithNegativeValue_ShouldReturnBadRequest() throws Exception
+    {
+        User admin = JwtTestSupport.createUser(userRepository, Set.of(Role.ADMIN));
+        MockMvc mockMvc = JwtTestSupport.mockMvcAsUser(context, jwtUtil, admin.getId());
+
+        mockMvc.perform(put("/admin/anonymization-config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"minGroupSize\": -1}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateConfig_AsLecturer_ShouldReturnForbidden() throws Exception
+    {
+        User lecturer = JwtTestSupport.createUser(userRepository, Set.of(Role.LECTURER));
+        MockMvc mockMvc = JwtTestSupport.mockMvcAsUser(context, jwtUtil, lecturer.getId());
+
+        mockMvc.perform(put("/admin/anonymization-config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"minGroupSize\": 5}"))
+                .andExpect(status().isForbidden());
+    }
 }
