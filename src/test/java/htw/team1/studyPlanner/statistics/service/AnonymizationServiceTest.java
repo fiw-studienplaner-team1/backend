@@ -556,4 +556,35 @@ class AnonymizationServiceTest {
         assertThat(configRepository.findById(1L)).isPresent();
         assertThat(anonymizationService.getMinGroupSize()).isEqualTo(5);
     }
+
+    // ---------- getConfig / setMinGroupSize ----------
+
+    @Test
+    void getConfig_WhenNoConfigExists_ShouldReturnDefaultWithoutPersisting()
+    {
+        AnonymizationConfig config = anonymizationService.getConfig();
+
+        assertThat(config.getMinGroupSize()).isEqualTo(3);
+        assertThat(configRepository.count()).isZero();
+    }
+
+    @Test
+    void setMinGroupSize_WhenConfigExists_ShouldUpdateValueAndTimestamp()
+    {
+        configRepository.save(new AnonymizationConfig(1L, 3, Instant.now().minusSeconds(60)));
+
+        AnonymizationConfig updated = anonymizationService.setMinGroupSize(5);
+
+        assertThat(updated.getMinGroupSize()).isEqualTo(5);
+        assertThat(anonymizationService.getMinGroupSize()).isEqualTo(5);
+    }
+
+    @Test
+    void setMinGroupSize_WhenNoConfigExists_ShouldCreateIt()
+    {
+        anonymizationService.setMinGroupSize(5);
+
+        assertThat(configRepository.findById(1L)).isPresent();
+        assertThat(anonymizationService.getMinGroupSize()).isEqualTo(5);
+    }
 }
