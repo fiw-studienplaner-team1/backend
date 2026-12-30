@@ -52,9 +52,9 @@ public class User
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private Set<UserRole> userRoles = new HashSet<>();
 
-    // Wird von JPA benoetigt
-    public User()
+    protected User()
     {
+        // Leerer Konstruktor nur fuer JPA/Hibernate
     }
 
     // Ein User wird nur mit E-Mail, Username, Passwort-Hash und Rollen angelegt.

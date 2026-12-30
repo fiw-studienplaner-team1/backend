@@ -1,22 +1,28 @@
 package htw.team1.studyPlanner.statistics.service;
 
 import htw.team1.studyPlanner.enums.SuppressionReason;
-import htw.team1.studyPlanner.statistics.entity.AnonymizationConfig;
+import htw.team1.studyPlanner.statistics.dto.BreakdownResultDTO;
 import htw.team1.studyPlanner.statistics.dto.StatisticResultDTO;
+import htw.team1.studyPlanner.statistics.entity.AnonymizationConfig;
 import htw.team1.studyPlanner.statistics.repository.AnonymizationConfigRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
-// NEU
 @Service
 public class AnonymizationService {
 
+    private static final Logger LOG = LoggerFactory.getLogger(AnonymizationService.class);
+
     private static final long CONFIG_ID = 1L;
-    private static final int DEFAULT_MIN_GROUP_SIZE = 3;
 
     private final AnonymizationConfigRepository configRepository;
 
@@ -24,77 +30,95 @@ public class AnonymizationService {
         this.configRepository = configRepository;
     }
 
-    // Liest Schwellwert k aus der Datenbank, falls es sie nicht gibt ist default 3
+    // Loggt eine Warnung und nutzt den sicheren Mindestwert, falls die Konfiguration
+    // fehlt oder ungueltig ist (< MIN_ALLOWED_GROUP_SIZE).
+    // So bleibt die Statistik-Funktion insgesamt verfuegbar, auch wenn z. B. jemand den
+    // Wert per manuellem SQL-Update kaputt gesetzt hat. Ein gueltig konfigurierter Wert
+    // (>= MIN_ALLOWED_GROUP_SIZE) wird dagegen unveraendert durchgereicht.
     public int getMinGroupSize() {
         return configRepository.findById(CONFIG_ID)
                 .map(AnonymizationConfig::getMinGroupSize)
-                .orElse(DEFAULT_MIN_GROUP_SIZE);
+                .filter(value -> value >= AnonymizationConfig.MIN_ALLOWED_GROUP_SIZE)
+                .orElseGet(() -> {
+                    LOG.warn("AnonymizationConfig mit id {} fehlt oder enthaelt einen Wert unter {}. "
+                                    + "Falle zurueck auf den Standardwert {}.",
+                            CONFIG_ID, AnonymizationConfig.MIN_ALLOWED_GROUP_SIZE,
+                            AnonymizationConfig.MIN_ALLOWED_GROUP_SIZE);
+                    return AnonymizationConfig.MIN_ALLOWED_GROUP_SIZE;
+                });
     }
 
-    // Pruefung ob Wert anonymisiert werden muss oder nicht
+    // Prueft einen einzelnen Wert gegen k. Eine Gruppengroesse von genau 0 ist
+    // immer sichtbar.
     public <T> StatisticResultDTO<T> evaluateKAnonymity(T value, int groupSize) {
-        if (groupSize > 0 && groupSize < getMinGroupSize()) {
+        int minGroupSize = getMinGroupSize();
+        if (isTooSmall(groupSize, minGroupSize)) {
             return StatisticResultDTO.suppressed(SuppressionReason.GROUP_TOO_SMALL);
         }
         return StatisticResultDTO.visible(value);
     }
 
-    // Pruefung ob komplementaere Sperrung erforderlich ist (siehe Wiki Anonymisierungskonzept)
-    public LinkedHashMap<String, StatisticResultDTO<Integer>> evaluateBreakdownKAnonymity(
-            LinkedHashMap<String, Integer> categoryCounts
-    ) {
+    // Liefert jetzt ein BreakdownResultDTO statt einer rohen Map, damit die
+    // Gesamtsumme nicht mehr am Service vorbei unabhaengig berechnet werden kann
+    public BreakdownResultDTO evaluateBreakdownKAnonymity(LinkedHashMap<String, Integer> categoryCounts) {
         int minGroupSize = getMinGroupSize();
 
-        // Bei hoechstens einer Kategorie ist komplementaere Sperrung nicht moeglich/noetig -
-        // es gibt keine zweite Kategorie, gegen die man zurueckrechnen koennte.
-        if (categoryCounts.size() <= 1) {
-            LinkedHashMap<String, StatisticResultDTO<Integer>> singleResult = new LinkedHashMap<>();
-            for (Map.Entry<String, Integer> entry : categoryCounts.entrySet()) {
-                int count = entry.getValue();
-                if (count > 0 && count < minGroupSize) {
-                    singleResult.put(entry.getKey(), StatisticResultDTO.suppressed(SuppressionReason.GROUP_TOO_SMALL));
-                } else {
-                    singleResult.put(entry.getKey(), StatisticResultDTO.visible(count));
-                }
-            }
-            return singleResult;
-        }
-
-        LinkedHashMap<String, Boolean> toSuppress = new LinkedHashMap<>();
+        Set<String> toSuppress = new HashSet<>();
+        int total = 0;
         for (Map.Entry<String, Integer> entry : categoryCounts.entrySet()) {
-            int count = entry.getValue();
-            toSuppress.put(entry.getKey(), count > 0 && count < minGroupSize);
-        }
-
-        long suppressedCount = toSuppress.values().stream().filter(Boolean::booleanValue).count();
-
-        if (suppressedCount == 1) {
-            String additional = pickAdditionalCategoryToSuppress(categoryCounts, toSuppress);
-            toSuppress.put(additional, true);
-        }
-
-        LinkedHashMap<String, StatisticResultDTO<Integer>> result = new LinkedHashMap<>();
-        for (Map.Entry<String, Integer> entry : categoryCounts.entrySet()) {
-            String category = entry.getKey();
-            if (toSuppress.get(category)) {
-                result.put(category, StatisticResultDTO.suppressed(SuppressionReason.GROUP_TOO_SMALL));
-            } else {
-                result.put(category, StatisticResultDTO.visible(entry.getValue()));
+            total += entry.getValue();
+            if (isTooSmall(entry.getValue(), minGroupSize)) {
+                toSuppress.add(entry.getKey());
             }
         }
-        return result;
+
+        // Komplementaere Sperrung nur noetig/moeglich, wenn es ueberhaupt eine zweite
+        // Kategorie gibt.
+        if (toSuppress.size() == 1 && categoryCounts.size() > 1) {
+            String alreadySuppressed = toSuppress.iterator().next();
+            pickAdditionalCategoryToSuppress(categoryCounts, alreadySuppressed)
+                    .ifPresent(toSuppress::add);
+        }
+
+        LinkedHashMap<String, StatisticResultDTO<Integer>> categories = new LinkedHashMap<>();
+        for (Map.Entry<String, Integer> entry : categoryCounts.entrySet()) {
+            categories.put(entry.getKey(), toResult(entry.getValue(), toSuppress.contains(entry.getKey())));
+        }
+
+        boolean totalSuppressed = isTotalSuppressed(total, minGroupSize, toSuppress.size(), categoryCounts.size());
+        return new BreakdownResultDTO(categories, toResult(total, totalSuppressed));
     }
 
-    private String pickAdditionalCategoryToSuppress(
-            LinkedHashMap<String, Integer> categoryCounts,
-            LinkedHashMap<String, Boolean> toSuppress
-    ) {
-        String alreadySuppressed = toSuppress.entrySet().stream()
-                .filter(Map.Entry::getValue)
-                .map(Map.Entry::getKey)
-                .findFirst()
-                .orElseThrow();
+    // Eine Gruppengroesse von genau 0 gilt nie als "zu klein"
+    private boolean isTooSmall(int groupSize, int minGroupSize) {
+        return groupSize > 0 && groupSize < minGroupSize;
+    }
 
+    // Entscheidet, ob die Gesamtsumme zusaetzlich zur eigenen Schwellenwert-Pruefung
+    // verdeckt werden muss: verdeckt, sobald mindestens eine, aber nicht alle Kategorien verdeckt sind.
+    // Sonderfall: bei genau einer Kategorie ist "alle verdeckt" gleichbedeutend mit "Summe == versteckter
+    // Wert" - deshalb bleibt die Summe in diesem einen Fall trotzdem verdeckt.
+    private boolean isTotalSuppressed(int total, int minGroupSize, int suppressedCount, int categoryCount) {
+        if (isTooSmall(total, minGroupSize)) {
+            return true;
+        }
+        if (suppressedCount == 0) {
+            return false;
+        }
+        boolean allSuppressed = suppressedCount == categoryCount;
+        return !(allSuppressed && categoryCount >= 2);
+    }
+
+    private StatisticResultDTO<Integer> toResult(int count, boolean suppressed) {
+        return suppressed
+                ? StatisticResultDTO.suppressed(SuppressionReason.GROUP_TOO_SMALL)
+                : StatisticResultDTO.visible(count);
+    }
+
+    // Waehlt die zusaetzlich zu verdeckende Kategorie aus. Kategorien mit Anzahl == 0
+    // sind nie Kandidaten, die hierfür herangezogen werden koennen.
+    private Optional<String> pickAdditionalCategoryToSuppress(
+            LinkedHashMap<String, Integer> categoryCounts, String alreadySuppressed) {
         List<String> orderedKeys = new ArrayList<>(categoryCounts.keySet());
         int suppressedIndex = orderedKeys.indexOf(alreadySuppressed);
 
@@ -102,21 +126,19 @@ public class AnonymizationService {
         int bestCount = Integer.MAX_VALUE;
         int bestDistance = Integer.MAX_VALUE;
 
-        // Geht alle noch sichtbaren Kategorien durch und merkt sich die "beste" als Kandidat für die Zusatz-Sperrung
         for (int i = 0; i < orderedKeys.size(); i++) {
             String key = orderedKeys.get(i);
-            if (toSuppress.get(key)) {
+            int count = categoryCounts.get(key);
+            if (i == suppressedIndex || count == 0) {
                 continue;
             }
-            int count = categoryCounts.get(key);
             int distance = Math.abs(i - suppressedIndex);
-
             if (count < bestCount || (count == bestCount && distance < bestDistance)) {
                 bestCandidate = key;
                 bestCount = count;
                 bestDistance = distance;
             }
         }
-        return bestCandidate;
+        return Optional.ofNullable(bestCandidate);
     }
 }

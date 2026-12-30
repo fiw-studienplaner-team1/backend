@@ -69,8 +69,9 @@ public class Semester
         return "WiSe " + year + "/" + String.format("%02d", nextYear);
     }
 
-    public Semester()
+    protected Semester()
     {
+        // Leerer Konstruktor nur fuer JPA/Hibernate
     }
 
     // Ein Semester wird nur ueber diesen Konstruktor vollstaendig angelegt (Turnus, Jahr, Beginn, Ende).
