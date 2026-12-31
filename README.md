@@ -26,6 +26,24 @@ Die HTW-Datenbank liegt auf `ocean-pg.f4.htw-berlin.de` (Port 5432), angelegt ü
 
 Erlaubte Frontend-Adressen (CORS) kommen aus `CORS_ALLOWED_ORIGINS`, kommagetrennt. Ohne Angabe gilt `http://localhost:4200`, lokal ist also nichts einzustellen. Auf dem Server steht in der `.env` `CORS_ALLOWED_ORIGINS=https://planit-fiw.f4.htw-berlin.de`.
 
+### Mailversand
+
+Nach der Registrierung verschickt das Backend eine Bestätigungs-Mail. Die Zugangsdaten stehen lokal in der `application-local.properties` und auf dem Server in der `.env`, **nie im Repo**:
+
+```
+    MAIL_HOST=<Mailserver>
+    MAIL_PORT=<Port>
+    MAIL_USERNAME=<Username>
+    MAIL_PASSWORD=<Passwort>
+    MAIL_FROM=<Absenderadresse>
+```
+
+Bei Port 587 zusätzlich `MAIL_STARTTLS_REQUIRED=true` setzen, bei Port 465 `MAIL_SSL=true`.
+
+Auf dem Server muss außerdem `FRONTEND_BASE_URL=https://planit-fiw.f4.htw-berlin.de` gesetzt sein, sonst zeigen die Links in den Mails auf `http://localhost:4200`.
+
+Ohne diese Angaben startet das Backend trotzdem, verschickt aber keine Mails (Fehler im Log). Die Testkonten sind schon bestätigt.
+
 ### Herunterladen und ausführen
 
 Im Terminal:
