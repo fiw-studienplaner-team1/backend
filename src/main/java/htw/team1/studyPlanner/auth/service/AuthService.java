@@ -3,7 +3,9 @@ package htw.team1.studyPlanner.auth.service;
 import htw.team1.studyPlanner.auth.dto.AuthResponseDTO;
 import htw.team1.studyPlanner.auth.dto.LoginRequestDTO;
 import htw.team1.studyPlanner.auth.dto.RegisterRequestDTO;
+import htw.team1.studyPlanner.auth.dto.ResendVerificationRequestDTO;
 import htw.team1.studyPlanner.exception.ConflictException;
+import htw.team1.studyPlanner.exception.EmailNotVerifiedException;
 import htw.team1.studyPlanner.exception.InvalidRequestException;
 import htw.team1.studyPlanner.security.JwtUtil;
 import htw.team1.studyPlanner.semester.entity.Semester;
@@ -33,22 +35,26 @@ public class AuthService
     private final SemesterService semesterService;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final EmailVerificationService emailVerificationService;
 
     public AuthService(UserRepository userRepository,
                        StudentRepository studentRepository,
                        SemesterService semesterService,
                        PasswordEncoder passwordEncoder,
-                       JwtUtil jwtUtil)
+                       JwtUtil jwtUtil,
+                       EmailVerificationService emailVerificationService)
     {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.semesterService = semesterService;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
+        this.emailVerificationService = emailVerificationService;
     }
 
+    // Liefert bewusst kein JWT: Anmelden geht erst, wenn die E-Mail-Adresse bestaetigt ist
     @Transactional
-    public AuthResponseDTO register(RegisterRequestDTO req)
+    public void register(RegisterRequestDTO req)
     {
         if (!req.password().equals(req.passwordRepeat()))
             throw new InvalidRequestException("Passwörter stimmen nicht überein");
@@ -70,7 +76,7 @@ public class AuthService
         student.setStudyMode(req.studyMode());
         studentRepository.save(student);
 
-        return new AuthResponseDTO(jwtUtil.generateToken(user.getId()));
+        emailVerificationService.createAndSend(user);
     }
 
     @Transactional
@@ -80,10 +86,22 @@ public class AuthService
                 .filter(u -> u.getArchivedAt() == null)
                 .filter(u -> passwordEncoder.matches(req.password(), u.getPassword())) //checked gehashte passwoerter
                 .orElseThrow(() -> new BadCredentialsException("Ungueltige Zugangsdaten")); //bewusst nicht eindeutige nachricht
+        // Erst nach der Passwortpruefung, damit Fremde nicht erfahren, ob es das Konto gibt
+        if (user.getEmailVerifiedAt() == null)
+            throw new EmailNotVerifiedException("Bitte bestätige zuerst deine E-Mail-Adresse. Den Link dazu haben wir dir per E-Mail geschickt.");
         user.setLastLogin(LocalDateTime.now());
         return new AuthResponseDTO(jwtUtil.generateToken(user.getId()));
     }
 
+    // Schickt den Bestaetigungslink erneut. Bei unbekannten, archivierten oder schon bestaetigten Konten
+    // passiert nichts, auch kein Fehler: Die Antwort soll nicht verraten, ob es das Konto gibt.
+    @Transactional
+    public void resendVerification(ResendVerificationRequestDTO req)
+    {
+        userRepository.findByEmailAddress(normalizeEmail(req.email()))
+                .filter(u -> u.getArchivedAt() == null)
+                .ifPresent(emailVerificationService::resend);
+    }
 
     // Prüft, dass der Studienbeginn ein echtes Semester ist und nicht in der Zukunft liegt
     private void validateMatriculationSemester (Cycle cycle,int year){
