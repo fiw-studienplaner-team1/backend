@@ -46,6 +46,10 @@ public class User
     @Column(name = "last_login")
     private LocalDateTime lastLogin;
 
+    // Zeitpunkt, zu dem die E-Mail-Adresse bestaetigt wurde. Leer = noch nicht bestaetigt, Login nicht erlaubt
+    @Column(name = "email_verified_at")
+    private LocalDateTime emailVerifiedAt;
+
     // Rollen des Kontos, mindestens eine.
     // EAGER: Die Rollen werden immer sofort zusammen mit dem User geladen.
     @NotEmpty
@@ -114,6 +118,16 @@ public class User
     public void setLastLogin(LocalDateTime lastLogin)
     {
         this.lastLogin = lastLogin;
+    }
+
+    public LocalDateTime getEmailVerifiedAt()
+    {
+        return emailVerifiedAt;
+    }
+
+    public void setEmailVerifiedAt(LocalDateTime emailVerifiedAt)
+    {
+        this.emailVerifiedAt = emailVerifiedAt;
     }
 
     public Set<Role> getRoles()
