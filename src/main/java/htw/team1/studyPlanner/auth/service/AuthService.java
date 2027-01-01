@@ -21,10 +21,8 @@ import org.springframework.stereotype.Service;
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enums.Role;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.Year;
-import java.util.Locale;
 import java.util.Set;
 
 @Service
@@ -56,13 +54,9 @@ public class AuthService
     @Transactional
     public void register(RegisterRequestDTO req)
     {
-        if (!req.password().equals(req.passwordRepeat()))
-            throw new InvalidRequestException("Passwörter stimmen nicht überein");
-        // BCrypt verarbeitet hoechstens 72 Bytes (Umlaute/Emojis zaehlen mehrfach)
-        if (req.password().getBytes(StandardCharsets.UTF_8).length > 72)
-            throw new InvalidRequestException("Das Passwort ist zu lang.");
+        CredentialRules.validatePassword(req.password(), req.passwordRepeat());
         validateMatriculationSemester(req.matriculationCycle(), req.matriculationYear());
-        String email = normalizeEmail(req.email());
+        String email = CredentialRules.normalizeEmail(req.email());
         if (userRepository.existsByEmailAddress(email))
             throw new ConflictException("E-Mail ist bereits registriert");
 
@@ -82,7 +76,7 @@ public class AuthService
     @Transactional
     public AuthResponseDTO login(LoginRequestDTO req)
     {
-        User user = userRepository.findByEmailAddress(normalizeEmail(req.email()))
+        User user = userRepository.findByEmailAddress(CredentialRules.normalizeEmail(req.email()))
                 .filter(u -> u.getArchivedAt() == null)
                 .filter(u -> passwordEncoder.matches(req.password(), u.getPassword())) //checked gehashte passwoerter
                 .orElseThrow(() -> new BadCredentialsException("Ungueltige Zugangsdaten")); //bewusst nicht eindeutige nachricht
@@ -98,7 +92,7 @@ public class AuthService
     @Transactional
     public void resendVerification(ResendVerificationRequestDTO req)
     {
-        userRepository.findByEmailAddress(normalizeEmail(req.email()))
+        userRepository.findByEmailAddress(CredentialRules.normalizeEmail(req.email()))
                 .filter(u -> u.getArchivedAt() == null)
                 .ifPresent(emailVerificationService::resend);
     }
@@ -113,9 +107,5 @@ public class AuthService
         {
             throw new InvalidRequestException("Der Studienbeginn darf nicht in der Zukunft liegen.");
         }
-    }
-    // Vereinheitlicht die E-Mail (ohne Leerzeichen am Rand, nur Kleinbuchstaben), damit Anna@x.de und anna@x.de dasselbe Konto sind
-    private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
     }
 }
