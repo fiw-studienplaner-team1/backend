@@ -1,6 +1,7 @@
 package htw.team1.studyPlanner.student.controller;
 
 import htw.team1.studyPlanner.student.dto.SemesterOfStudyResponseDTO;
+import htw.team1.studyPlanner.student.dto.StudentProfileResponseDTO;
 import htw.team1.studyPlanner.student.service.StudentService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,5 +35,15 @@ public class StudentController
         LOG.info("Fachsemester des angemeldeten Kontos wird abgerufen");
 
         return ResponseEntity.ok(this.studentService.getSemesterOfStudy(userId));
+    }
+
+    // GET /students/me - Profil- und Studiendaten der angemeldeten Studentin fuer die Seite "Mein Profil"
+    // 200 OK | 401 nicht angemeldet | 404 Konto ohne Studierendenprofil (z. B. Lehrende)
+    @GetMapping("/me")
+    public ResponseEntity<StudentProfileResponseDTO> getStudentProfile(@AuthenticationPrincipal Long userId)
+    {
+        LOG.info("Profil des angemeldeten Kontos wird abgerufen");
+
+        return ResponseEntity.ok(this.studentService.getStudentProfile(userId));
     }
 }
