@@ -1,9 +1,15 @@
 package htw.team1.studyPlanner.statistics.dto;
 
+import htw.team1.studyPlanner.statistics.entity.AnonymizationConfig;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
-// Body fuer PUT /admin/anonymization-config
 public record AnonymizationConfigRequestDTO(
-        @Min(value = 3, message = "Die Mindestgruppengroesse darf nicht unter den Standardwert 3 gesetzt werden.")
-        int minGroupSize)
-{}
+        // Grenzen kommen aus AnonymizationConfig
+        @Min(value = AnonymizationConfig.MIN_ALLOWED_GROUP_SIZE,
+                message = "Die Mindestgruppengroesse darf nicht unter " + AnonymizationConfig.MIN_ALLOWED_GROUP_SIZE + " liegen.")
+        @Max(value = AnonymizationConfig.MAX_ALLOWED_GROUP_SIZE,
+                message = "Die Mindestgruppengroesse darf nicht ueber " + AnonymizationConfig.MAX_ALLOWED_GROUP_SIZE + " liegen.")
+        int minGroupSize
+) {
+}
