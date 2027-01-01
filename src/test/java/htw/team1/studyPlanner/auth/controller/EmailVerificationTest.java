@@ -93,7 +93,6 @@ class EmailVerificationTest
 
         register();
 
-        sentMails(1);
         assertThat(userRepository.findByEmailAddress(EMAIL)).isPresent();
     }
 
@@ -130,6 +129,26 @@ class EmailVerificationTest
         verifyEmail(token).andExpect(status().isGone());
 
         assertThat(user().getEmailVerifiedAt()).isNull();
+    }
+
+    @Test
+    void verify_WhenLinkIsJustBeforeExpiry_ShouldStillSucceed() throws Exception
+    {
+        register();
+        String token = tokenFrom(sentMails(1).getFirst());
+        setTokenTimes(savedToken().getCreatedAt(), LocalDateTime.now().plusSeconds(5));
+
+        verifyEmail(token).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void verify_WhenLinkJustExpired_ShouldReturnGone() throws Exception
+    {
+        register();
+        String token = tokenFrom(sentMails(1).getFirst());
+        setTokenTimes(savedToken().getCreatedAt(), LocalDateTime.now().minusSeconds(1));
+
+        verifyEmail(token).andExpect(status().isGone());
     }
 
     @Test
@@ -186,6 +205,44 @@ class EmailVerificationTest
     }
 
     @Test
+    void resend_WhenCooldownNotYetPassed_ShouldNotSendMail() throws Exception
+    {
+        register();
+        // 55 statt 59 Sekunden: etwas Luft, damit der Test auch auf einem langsamen Rechner stabil bleibt
+        setTokenTimes(LocalDateTime.now().minusSeconds(55), savedToken().getExpiresAt());
+
+        resend(EMAIL).andExpect(status().isNoContent());
+
+        assertNoFurtherMail(1);
+    }
+
+    @Test
+    void resend_WhenCooldownJustPassed_ShouldSendNewMail() throws Exception
+    {
+        register();
+        setTokenTimes(LocalDateTime.now().minusSeconds(61), savedToken().getExpiresAt());
+
+        resend(EMAIL).andExpect(status().isNoContent());
+
+        sentMails(2);
+    }
+
+    @Test
+    void resend_WhenAccountIsArchived_ShouldNotSendMail() throws Exception
+    {
+        register();
+        // Sperrzeit ablaufen lassen, sonst kaeme schon deshalb keine Mail
+        moveTokenToPast(1);
+        User archived = user();
+        archived.setArchivedAt(LocalDateTime.now());
+        userRepository.save(archived);
+
+        resend(EMAIL).andExpect(status().isNoContent());
+
+        assertNoFurtherMail(1);
+    }
+
+    @Test
     void resend_WhenAlreadyVerified_ShouldNotSendMail() throws Exception
     {
         register();
@@ -211,6 +268,8 @@ class EmailVerificationTest
                 + "\"matriculationYear\":2020,\"studyMode\":\"VOLLZEIT\",\"email\":\"" + EMAIL + "\","
                 + "\"password\":\"student123\",\"passwordRepeat\":\"student123\"}")
                 .andExpect(status().isCreated());
+        // Immer auf die Mail warten, sonst zaehlt sie womoeglich erst im naechsten Test mit
+        sentMails(1);
     }
 
     private ResultActions login(String password) throws Exception
@@ -269,8 +328,15 @@ class EmailVerificationTest
     private void moveTokenToPast(int hours)
     {
         EmailVerificationToken token = savedToken();
+        setTokenTimes(token.getCreatedAt().minusHours(hours), token.getExpiresAt().minusHours(hours));
+    }
+
+    // Setzt Versand- und Ablaufzeitpunkt direkt, fuer die Tests an den Zeitgrenzen
+    private void setTokenTimes(LocalDateTime createdAt, LocalDateTime expiresAt)
+    {
+        EmailVerificationToken token = savedToken();
         LocalDateTime usedAt = token.getUsedAt();
-        token.renew(token.getTokenHash(), token.getCreatedAt().minusHours(hours), token.getExpiresAt().minusHours(hours));
+        token.renew(token.getTokenHash(), createdAt, expiresAt);
         token.setUsedAt(usedAt);
         tokenRepository.save(token);
     }
