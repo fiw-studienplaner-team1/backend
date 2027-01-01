@@ -39,19 +39,19 @@ public class VerificationMailListener
         String text = """
                 Hallo %s,
 
-                bitte bestätige deine E-Mail-Adresse für planIT über diesen Link:
+                bitte bestätige deine E-Mail-Adresse für die Nutzung von planIT FIW über diesen Link:
 
                 %s/verify-email?token=%s
 
                 Der Link ist %d Stunden gültig und kann nur einmal benutzt werden.
-                Falls du dich nicht bei planIT registriert hast, kannst du diese E-Mail ignorieren.
+                Falls du dich nicht bei planIT FIW registriert hast, kannst du diese E-Mail ignorieren.
 
                 Viele Grüße
-                dein planIT-Team
+                dein Team von planIT FIW
                 """.formatted(event.username(), frontendBaseUrl, event.token(), validHours);
         try
         {
-            mailService.send(event.email(), "planIT: Bitte bestätige deine E-Mail-Adresse", text);
+            mailService.send(event.email(), "planIT FIW: Bitte bestätige deine E-Mail-Adresse", text);
         } catch (MailException e)
         {
             // Das Konto bleibt bestehen, der Link laesst sich erneut anfordern
