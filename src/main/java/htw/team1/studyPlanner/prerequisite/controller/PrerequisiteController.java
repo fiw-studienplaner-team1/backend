@@ -10,7 +10,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import htw.team1.studyPlanner.prerequisite.dto.PrerequisitePredecessorAndSuccessorResponseDTO;
-import htw.team1.studyPlanner.prerequisite.dto.PrerequisiteResponseDTO;
 import htw.team1.studyPlanner.prerequisite.service.PrerequisiteService;
 
 @RestController

@@ -1,6 +1,5 @@
 package htw.team1.studyPlanner.examAttempt.repository;
 
-import htw.team1.studyPlanner.enums.ExamStatus;
 import htw.team1.studyPlanner.examAttempt.entity.ExamAttempt;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
