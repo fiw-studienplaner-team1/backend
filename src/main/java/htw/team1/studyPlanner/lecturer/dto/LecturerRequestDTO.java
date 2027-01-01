@@ -2,6 +2,7 @@ package htw.team1.studyPlanner.lecturer.dto;
 
 import htw.team1.studyPlanner.enums.Role;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -27,7 +28,8 @@ public record LecturerRequestDTO(
         @Schema(example = "anna.muster@htw-berlin.de")
         @NotBlank(message = "Bitte eine E-Mail-Adresse eingeben")
         @Size(max = 255, message = "Die E-Mail-Adresse darf höchstens 255 Zeichen lang sein.")
-        @Pattern(regexp = "^\\s*([^@\\s]+@[^@\\s]+\\.[^@\\s]+)?\\s*$", message = "Bitte eine gültige E-Mail-Adresse eingeben")
+        @Email(message = "Bitte eine gültige E-Mail-Adresse eingeben")
+        @Pattern(regexp = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", message = "Bitte eine gültige E-Mail-Adresse eingeben")
         String email,
 
         // Rollen zusaetzlich zu LECTURER, darf fehlen. Erlaubt ist nur ADMIN.
