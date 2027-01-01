@@ -28,7 +28,7 @@ Erlaubte Frontend-Adressen (CORS) kommen aus `CORS_ALLOWED_ORIGINS`, kommagetren
 
 ### Mailversand
 
-Nach der Registrierung verschickt das Backend eine Bestätigungs-Mail. Die Zugangsdaten stehen lokal in der `application-local.properties` und auf dem Server in der `.env`, **nie im Repo**:
+Nach der Registrierung verschickt das Backend eine Bestätigungs-Mail, nach dem Anlegen eines Lehrendenkontos durch Admins eine Einladungs-Mail. Die Zugangsdaten stehen lokal in der `application-local.properties` und auf dem Server in der `.env`, **nie im Repo**:
 
 ```
     MAIL_HOST=<Mailserver>
