@@ -4,6 +4,9 @@
 -- 5. Voraussetzungen
 -- Alle INSERTs sind wiederholbar (ON CONFLICT DO NOTHING).
 
+-- Anonymisierungs-Konfiguration (Singleton, unabhaengig von allen anderen Tabellen)
+INSERT INTO anonymization_config (id, min_group_size, updated_at) VALUES (1, 3, NOW()) ON CONFLICT DO NOTHING;
+
 /* TODO: Semester entstehen kuenftig ueber die App (config/StartupPreparation, SemesterService.getOrCreate).
    Diese Zeilen entfernen, sobald die Beispieldaten nicht mehr als Testdatenbank dienen. */
 INSERT INTO semesters (cycle, year, start_date, end_date) VALUES ('WISE', 2025, '2025-10-01', '2026-03-31') ON CONFLICT DO NOTHING;
