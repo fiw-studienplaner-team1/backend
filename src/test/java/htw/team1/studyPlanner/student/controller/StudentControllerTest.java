@@ -99,7 +99,7 @@ class StudentControllerTest
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value(user.getUsername()))
                 .andExpect(jsonPath("$.emailAddress").value(user.getEmailAddress()))
-                .andExpect(jsonPath("$.matriculationSemester").value(currentSemester.getSemesterLabel()))
+                .andExpect(jsonPath("$.matriculationSemesterLabel").value(currentSemester.getSemesterLabel()))
                 .andExpect(jsonPath("$.semesterOfStudy").value(1))
                 .andExpect(jsonPath("$.standardPeriod").value(6))
                 .andExpect(jsonPath("$.studyMode").value("TEILZEIT"))
