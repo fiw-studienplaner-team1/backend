@@ -7,6 +7,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,7 +20,8 @@ import java.util.stream.Collectors;
 // Zentrale Fehlerbehandlung: 
 //   400 Bad Request  InvalidRequestException, kaputtes JSON, falscher Typ in der URL, Validierungsfehler
 //   401 Unauthorized bei falschen Login-Daten
-//   403 Forbidden    EmailNotVerifiedException (Login vor der E-Mail-Bestaetigung)
+//   403 Forbidden    EmailNotVerifiedException (Login vor der E-Mail-Bestaetigung),
+//                    AccessDeniedException (angemeldet, aber ohne die noetige Rolle)
 //   404 Not Found    ResourceNotFoundException
 //   409 Conflict     ConflictException, DataIntegrityViolationException (gleichzeitige Doppel-Anfrage)
 //   410 Gone         LinkExpiredException
@@ -116,7 +118,14 @@ public class GlobalExceptionHandler
         return build(HttpStatus.FORBIDDEN, ex.getMessage(), request);
     }
 
-    // 410 Gone: abgelaufener Bestaetigungslink
+    // 403 Forbidden: angemeldet, aber ohne die noetige Rolle (@PreAuthorize)
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request)
+    {
+        return build(HttpStatus.FORBIDDEN, "Keine Berechtigung fuer diese Aktion.", request);
+    }
+
+    // 410 Gone: abgelaufener Bestaetigungs- oder Einladungslink
     @ExceptionHandler(LinkExpiredException.class)
     public ResponseEntity<ErrorResponse> handleLinkExpired(LinkExpiredException ex, HttpServletRequest request)
     {
