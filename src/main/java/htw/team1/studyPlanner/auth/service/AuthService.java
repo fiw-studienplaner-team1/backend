@@ -34,13 +34,15 @@ public class AuthService
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final EmailVerificationService emailVerificationService;
+    private final InvitationService invitationService;
 
     public AuthService(UserRepository userRepository,
                        StudentRepository studentRepository,
                        SemesterService semesterService,
                        PasswordEncoder passwordEncoder,
                        JwtUtil jwtUtil,
-                       EmailVerificationService emailVerificationService)
+                       EmailVerificationService emailVerificationService,
+                       InvitationService invitationService)
     {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
@@ -48,6 +50,7 @@ public class AuthService
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
         this.emailVerificationService = emailVerificationService;
+        this.invitationService = invitationService;
     }
 
     // Liefert bewusst kein JWT: Anmelden geht erst, wenn die E-Mail-Adresse bestaetigt ist
@@ -89,11 +92,13 @@ public class AuthService
 
     // Schickt den Bestaetigungslink erneut. Bei unbekannten, archivierten oder schon bestaetigten Konten
     // passiert nichts, auch kein Fehler: Die Antwort soll nicht verraten, ob es das Konto gibt.
+    // Eingeladene bekommen auch keinen: Sie wuerden sonst bestaetigt, ohne ein Passwort festgelegt zu haben.
     @Transactional
     public void resendVerification(ResendVerificationRequestDTO req)
     {
         userRepository.findByEmailAddress(CredentialRules.normalizeEmail(req.email()))
                 .filter(u -> u.getArchivedAt() == null)
+                .filter(u -> !invitationService.hasOpenInvitation(u))
                 .ifPresent(emailVerificationService::resend);
     }
 

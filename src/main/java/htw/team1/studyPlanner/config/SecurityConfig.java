@@ -47,9 +47,10 @@ public class SecurityConfig
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(request -> request
-                        // Registrierung, Login und E-Mail-Bestaetigung sind ohne Token erreichbar
+                        // Registrierung, Login, E-Mail-Bestaetigung und das Annehmen einer Einladung sind ohne Token erreichbar
                         .requestMatchers("/auth/login", "/auth/register",
-                                "/auth/verify-email", "/auth/resend-verification").permitAll()
+                                "/auth/verify-email", "/auth/resend-verification",
+                                "/auth/accept-invitation").permitAll()
                         // Swagger-Dokumentation
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // alles andere nur mit gueltigem Token
