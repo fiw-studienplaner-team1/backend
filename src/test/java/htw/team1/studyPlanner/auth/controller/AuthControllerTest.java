@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.emptyString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,20 +45,18 @@ class AuthControllerTest
     private JwtUtil jwtUtil;
 
     @Test
-    void register_WhenRequestIsValid_ShouldCreateUserAndStudentAndReturnToken() throws Exception
+    void register_WhenRequestIsValid_ShouldCreateUnverifiedUserAndStudentWithoutToken() throws Exception
     {
         String email = "register-" + java.util.UUID.randomUUID() + "@example.com";
 
-        String response = mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerBody(email, "student123", "student123")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.token", not(emptyString())))
-                .andReturn().getResponse().getContentAsString();
+                .andExpect(content().string(""));
 
         User user = userRepository.findByEmailAddress(email).orElseThrow();
-        String token = JsonPath.read(response, "$.token");
-        assertThat(user.getId()).isEqualTo(jwtUtil.extractUserId(token));
+        assertThat(user.getEmailVerifiedAt()).isNull();
         assertThat(passwordEncoder.matches("student123", user.getPassword())).isTrue();
         assertThat(user.getRoles()).containsExactly(Role.STUDENT);
         assertThat(studentRepository.findById(user.getId())).isPresent();
@@ -196,8 +195,10 @@ class AuthControllerTest
     void login_WhenEmailHasDifferentCase_ShouldReturnToken() throws Exception
     {
         String base = "login-case-" + java.util.UUID.randomUUID();
-        userRepository.saveAndFlush(new User(base + "@example.com", "Studentin",
-                passwordEncoder.encode("student123"), Set.of(Role.STUDENT)));
+        User user = new User(base + "@example.com", "Studentin",
+                passwordEncoder.encode("student123"), Set.of(Role.STUDENT));
+        user.setEmailVerifiedAt(LocalDateTime.now());
+        userRepository.saveAndFlush(user);
 
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -209,7 +210,9 @@ class AuthControllerTest
     void login_WhenCredentialsAreValid_ShouldReturnTokenAndSetLastLogin() throws Exception
     {
         String email = "login-" + java.util.UUID.randomUUID() + "@example.com";
-        User user = userRepository.saveAndFlush(new User(email, "Login Studentin", passwordEncoder.encode("student123"), Set.of(Role.STUDENT)));
+        User user = new User(email, "Login Studentin", passwordEncoder.encode("student123"), Set.of(Role.STUDENT));
+        user.setEmailVerifiedAt(LocalDateTime.now());
+        userRepository.saveAndFlush(user);
         LocalDateTime beforeLogin = LocalDateTime.now();
 
         String response = mockMvc.perform(post("/auth/login")

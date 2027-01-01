@@ -12,7 +12,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.time.Instant;
 import java.util.stream.Collectors;
@@ -20,8 +19,10 @@ import java.util.stream.Collectors;
 // Zentrale Fehlerbehandlung: 
 //   400 Bad Request  InvalidRequestException, kaputtes JSON, falscher Typ in der URL, Validierungsfehler
 //   401 Unauthorized bei falschen Login-Daten
+//   403 Forbidden    EmailNotVerifiedException (Login vor der E-Mail-Bestaetigung)
 //   404 Not Found    ResourceNotFoundException
 //   409 Conflict     ConflictException, DataIntegrityViolationException (gleichzeitige Doppel-Anfrage)
+//   410 Gone         LinkExpiredException
 //   500              alles andere (Fallback, wird geloggt)
 
 @RestControllerAdvice
@@ -106,6 +107,20 @@ public class GlobalExceptionHandler
     public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException ex, HttpServletRequest request)
     {
         return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+    }
+
+    // 403 Forbidden: Login, bevor die E-Mail-Adresse bestaetigt ist
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    public ResponseEntity<ErrorResponse> handleEmailNotVerified(EmailNotVerifiedException ex, HttpServletRequest request)
+    {
+        return build(HttpStatus.FORBIDDEN, ex.getMessage(), request);
+    }
+
+    // 410 Gone: abgelaufener Bestaetigungslink
+    @ExceptionHandler(LinkExpiredException.class)
+    public ResponseEntity<ErrorResponse> handleLinkExpired(LinkExpiredException ex, HttpServletRequest request)
+    {
+        return build(HttpStatus.GONE, ex.getMessage(), request);
     }
 
 
