@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import java.time.Instant;
+
 @Service
 public class AnonymizationService {
 
@@ -48,6 +50,22 @@ public class AnonymizationService {
                 });
     }
 
+    // Liefert die aktuelle Konfiguration fuer den Admin-Endpunkt (GET). Fehlt die Zeile,
+    // wird ein Default zurueckgegeben, ohne sie in der DB anzulegen.
+    public AnonymizationConfig getConfig() {
+        return configRepository.findById(CONFIG_ID)
+                .orElseGet(() -> new AnonymizationConfig(CONFIG_ID, AnonymizationConfig.MIN_ALLOWED_GROUP_SIZE, null));
+    }
+
+    // Setzt minGroupSize (Admin-Endpunkt, PUT). Selbstheilendes Upsert: existiert die
+    // Zeile nicht, wird sie neu angelegt, statt einen Fehler zu werfen.
+    public AnonymizationConfig setMinGroupSize(int minGroupSize) {
+        AnonymizationConfig config = configRepository.findById(CONFIG_ID)
+                .orElseGet(() -> new AnonymizationConfig(CONFIG_ID, minGroupSize, Instant.now()));
+        config.setMinGroupSize(minGroupSize); // aktualisiert auch updatedAt (siehe Entity)
+        return configRepository.save(config);
+    }
+
     // Prueft einen einzelnen Wert gegen k. Eine Gruppengroesse von genau 0 ist
     // immer sichtbar.
     public <T> StatisticResultDTO<T> evaluateKAnonymity(T value, int groupSize) {
@@ -58,8 +76,8 @@ public class AnonymizationService {
         return StatisticResultDTO.visible(value);
     }
 
-    // Liefert jetzt ein BreakdownResultDTO statt einer rohen Map, damit die
-    // Gesamtsumme nicht mehr am Service vorbei unabhaengig berechnet werden kann
+    // Liefert Kategorien und Gesamtsumme zusammen in einem BreakdownResultDTO, damit die
+    // Gesamtsumme nicht am Service vorbei unabhaengig berechnet wird.
     public BreakdownResultDTO evaluateBreakdownKAnonymity(LinkedHashMap<String, Integer> categoryCounts) {
         int minGroupSize = getMinGroupSize();
 
@@ -70,6 +88,12 @@ public class AnonymizationService {
             if (isTooSmall(entry.getValue(), minGroupSize)) {
                 toSuppress.add(entry.getKey());
             }
+        }
+
+        // Liegt die gesamte Gruppe unter k, wird alles verdeckt, auch Kategorien mit 0.
+        // Sonst verraet z. B. {2, 0}, dass alle bestanden/nicht bestanden haben.
+        if (isTooSmall(total, minGroupSize)) {
+            toSuppress.addAll(categoryCounts.keySet());
         }
 
         // Komplementaere Sperrung nur noetig/moeglich, wenn es ueberhaupt eine zweite
@@ -85,8 +109,10 @@ public class AnonymizationService {
             categories.put(entry.getKey(), toResult(entry.getValue(), toSuppress.contains(entry.getKey())));
         }
 
-        boolean totalSuppressed = isTotalSuppressed(total, minGroupSize, toSuppress.size(), categoryCounts.size());
-        return new BreakdownResultDTO(categories, toResult(total, totalSuppressed));
+        // Die Summe wird immer verdeckt, sobald mindestens eine Kategorie verdeckt ist,
+        // auch wenn alle verdeckt sind. Sonst waere z. B. {2,2,2} bei k=3 ueber die Summe 6
+        // eindeutig zurueckrechenbar.
+        return new BreakdownResultDTO(categories, toResult(total, !toSuppress.isEmpty()));
     }
 
     // Eine Gruppengroesse von genau 0 gilt nie als "zu klein"
@@ -94,20 +120,7 @@ public class AnonymizationService {
         return groupSize > 0 && groupSize < minGroupSize;
     }
 
-    // Entscheidet, ob die Gesamtsumme zusaetzlich zur eigenen Schwellenwert-Pruefung
-    // verdeckt werden muss: verdeckt, sobald mindestens eine, aber nicht alle Kategorien verdeckt sind.
-    // Sonderfall: bei genau einer Kategorie ist "alle verdeckt" gleichbedeutend mit "Summe == versteckter
-    // Wert" - deshalb bleibt die Summe in diesem einen Fall trotzdem verdeckt.
-    private boolean isTotalSuppressed(int total, int minGroupSize, int suppressedCount, int categoryCount) {
-        if (isTooSmall(total, minGroupSize)) {
-            return true;
-        }
-        if (suppressedCount == 0) {
-            return false;
-        }
-        boolean allSuppressed = suppressedCount == categoryCount;
-        return !(allSuppressed && categoryCount >= 2);
-    }
+
 
     private StatisticResultDTO<Integer> toResult(int count, boolean suppressed) {
         return suppressed
