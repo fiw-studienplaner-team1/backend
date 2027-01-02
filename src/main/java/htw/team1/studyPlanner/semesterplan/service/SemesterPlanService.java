@@ -293,6 +293,26 @@ public class SemesterPlanService
         return toResponseWithEnrollments(saved);
     }
 
+    // Sperrt oder entsperrt alle Semesterplaene der Studentin auf einmal.
+    // Entweder aendern sich alle oder keiner: saveAll laeuft in einer Transaktion.
+    public List<SemesterPlanResponseDTO> setAllLocked(Long userId, LockSemesterPlanRequestDTO request)
+    {
+        // 1. Body mit locked vorhanden, sonst 400 Bad Request
+        if (request == null || request.locked() == null)
+        {
+            throw new InvalidRequestException("locked fehlt im Request-Body.");
+        }
+
+        // 2. Sperrstatus bei allen Plaenen setzen und zusammen speichern
+        List<SemesterPlan> semesterPlans = semesterPlanRepository.findByUserIdOrderBySemesterStartDateAsc(userId);
+        semesterPlans.forEach(semesterPlan -> semesterPlan.setLocked(request.locked()));
+        semesterPlanRepository.saveAll(semesterPlans);
+        LOG.info("{} Semesterplaene: locked = {}", semesterPlans.size(), request.locked());
+
+        // 3. Alle Plaene zurueckgeben, wie beim GET
+        return getSemesterPlans(userId);
+    }
+
     // Kennzeichnet einen Semesterplan der Studentin als regulaeres, Urlaubs- oder Auslandssemester.
     public SemesterPlanResponseDTO setSemesterPlanType(Long userId, Long semesterPlanId, SemesterPlanTypeRequestDTO request)
     {

@@ -577,6 +577,67 @@ class SemesterPlanControllerTest {
                 .andExpect(jsonPath("$[1].locked", is(false)));
     }
 
+    // ---------- Alle sperren/entsperren: PUT /semesterplans/locked ----------
+
+    private ResultActions putAllLocked(String body) throws Exception
+    {
+        return mockMvc.perform(put("/semesterplans/locked")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    // Ein Plan ist vorher gesperrt, einer nicht: Danach haben beide den gewuenschten Status
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void setAllLocked_WhenPlansHaveDifferentStatus_ShouldSetAllAndReturnThem(boolean locked) throws Exception
+    {
+        SemesterPlan lockedPlan = createPlan(winter);
+        lockedPlan.setLocked(true);
+        semesterplanRepository.save(lockedPlan);
+        createPlan(semestersAfter(winter, 1));
+
+        putAllLocked("{\"locked\": " + locked + "}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].locked", contains(locked, locked)));
+
+        assertThat(semesterplanRepository.findByUserIdOrderBySemesterStartDateAsc(testUser.getId()))
+                .extracting(SemesterPlan::isLocked)
+                .containsExactly(locked, locked);
+    }
+
+    @Test
+    void setAllLocked_ShouldNotChangePlansOfOtherAccounts() throws Exception
+    {
+        createPlan(winter);
+        SemesterPlan otherPlan = new SemesterPlan();
+        otherPlan.setUser(otherUser);
+        otherPlan.setSemester(winter);
+        otherPlan = semesterplanRepository.save(otherPlan);
+
+        putAllLocked("{\"locked\": true}").andExpect(status().isOk());
+
+        assertThat(semesterplanRepository.findById(otherPlan.getId()).orElseThrow().isLocked()).isFalse();
+    }
+
+    @Test
+    void setAllLocked_WhenNoPlansExist_ShouldReturnEmptyList() throws Exception
+    {
+        putAllLocked("{\"locked\": true}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"locked\": null}", ""})
+    void setAllLocked_WithInvalidBody_ShouldReturnBadRequestAndChangeNothing(String body) throws Exception
+    {
+        SemesterPlan plan = createPlan(winter);
+
+        putAllLocked(body).andExpect(status().isBadRequest());
+
+        assertThat(semesterplanRepository.findById(plan.getId()).orElseThrow().isLocked()).isFalse();
+    }
+
     // ---------- Plan leeren: POST /semesterplans/clear-enrollments ----------
 
     @Test

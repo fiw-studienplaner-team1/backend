@@ -115,6 +115,18 @@ public class SemesterPlanController
                 .body(plan);
     }
 
+    // PUT /semesterplans/locked - sperrt oder entsperrt alle Semesterplaene auf einmal
+    // Zurueck kommen alle Plaene wie beim GET (leere Liste, wenn es keine gibt).
+    // 200 OK | 400 Body fehlt/ungueltig | 401 nicht angemeldet
+    @PutMapping("/locked")
+    public ResponseEntity<List<SemesterPlanResponseDTO>> setAllLocked(@AuthenticationPrincipal Long userId,
+                                                                      @RequestBody LockSemesterPlanRequestDTO request)
+    {
+        LOG.info("Sperrstatus aller Semesterplaene wird gesetzt: {}", request.locked());
+
+        return ResponseEntity.ok(this.semesterPlanService.setAllLocked(userId, request));
+    }
+
     // PUT /semesterplans/{semesterPlanId}/semester-plan-type - kennzeichnet einen Semesterplan
     // als regulaeres, Urlaubs- oder Auslandssemester
     // 200 OK | 400 Typ fehlt/ungueltig | 404 Plan unbekannt | 409 Plan gesperrt oder URLAUB mit Modulen
