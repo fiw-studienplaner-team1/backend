@@ -1,26 +1,32 @@
 package htw.team1.studyPlanner.prerequisite.service;
 
-import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import htw.team1.studyPlanner.enrollment.entity.Enrollment;
 import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
 import htw.team1.studyPlanner.enrollment.service.EnrollmentStatusService;
 import htw.team1.studyPlanner.enums.EnrollmentStatus;
-import htw.team1.studyPlanner.enums.PrerequisiteMode;
+import htw.team1.studyPlanner.exception.InvalidRequestException;
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.module.entity.StudyModule;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
-import htw.team1.studyPlanner.prerequisite.dto.AllPrerequisitesOfModuleResponseDTO;
 import htw.team1.studyPlanner.prerequisite.dto.EctsPrerequisiteResponseDTO;
+import htw.team1.studyPlanner.prerequisite.dto.EnrollmentPrerequisitesResponseDTO;
+import htw.team1.studyPlanner.prerequisite.dto.PlannedChangeDTO;
+import htw.team1.studyPlanner.prerequisite.dto.PrerequisiteCheckRequestDTO;
 import htw.team1.studyPlanner.prerequisite.dto.PrerequisitePredecessorAndSuccessorResponseDTO;
 import htw.team1.studyPlanner.prerequisite.dto.PrerequisiteResponseDTO;
 import htw.team1.studyPlanner.prerequisite.entity.EctsPrerequisite;
 import htw.team1.studyPlanner.prerequisite.entity.Prerequisite;
 import htw.team1.studyPlanner.prerequisite.repository.EctsPrerequisiteRepository;
 import htw.team1.studyPlanner.prerequisite.repository.PrerequisiteRepository;
+import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
 import org.springframework.stereotype.Service;
@@ -35,14 +41,6 @@ public class PrerequisiteService
 	private final PrerequisiteRepository prerequisiteRepository;
 	private final ModuleRepository moduleRepository;
 	private final EctsPrerequisiteRepository ectsPrerequisiteRepository;
-
-	// Alles, was die Pruefung ueber den Plan der Studentin wissen muss
-	private record StudentPlanData(
-			SemesterPlan targetPlan,                              // Plan, in den das Modul eingeplant werden soll
-			List<Enrollment> enrollments,                         // alle Belegungen der Studentin
-			Map<Long, EnrollmentStatus> statusByEnrollmentId)     // Status jeder Belegung
-	{
-	}
 
 	public PrerequisiteService(SemesterPlanRepository semesterPlanRepository, EnrollmentRepository enrollmentRepository, EnrollmentStatusService enrollmentStatusService, PrerequisiteRepository prerequisiteRepository, ModuleRepository moduleRepository, EctsPrerequisiteRepository ectsPrerequisiteRepository)
 	{
@@ -62,144 +60,162 @@ public class PrerequisiteService
 				.toList();
 	}
 
-	// Alle Voraussetzungen eines Moduls, jeweils mit Status und ob sie fuer den Zielplan erfuellt sind
+	// Prueft alle Plaene der Studentin so, als waeren die geplanten Aenderungen schon ausgefuehrt. Speichert nichts.
+	// Belegungen mit Pruefungsversuch werden nicht geprueft, sie sind schon gelaufen.
+	// Ob eine Aenderung erlaubt ist (Plan gesperrt, Modul nicht angeboten, ...), prueft erst der EnrollmentService.
 	@Transactional(readOnly = true)
-	public AllPrerequisitesOfModuleResponseDTO findAllPrerequisitesOfModule(Long userId, Long moduleId, Long semesterPlanId)
+	public List<EnrollmentPrerequisitesResponseDTO> checkPlannedChanges(Long userId, PrerequisiteCheckRequestDTO request)
 	{
-		StudyModule studyModule = moduleRepository.findById(moduleId)
-				.orElseThrow(() -> new ResourceNotFoundException("Modul " + moduleId + " nicht gefunden."));
-		String moduleNumber = studyModule.getModuleNumber();
+		if (request == null || request.changes() == null)
+		{
+			throw new InvalidRequestException("changes fehlt im Request-Body.");
+		}
 
-		StudentPlanData studentPlanData = loadStudentPlanData(userId, semesterPlanId);
+		List<SemesterPlan> plans = semesterPlanRepository.findByUserIdOrderBySemesterStartDateAsc(userId);
+		List<PlannedModule> before = loadPlannedModules(userId, plans);
+		List<PlannedModule> after = applyChanges(before, request.changes(), plans);
 
-		List<PrerequisiteResponseDTO> predecessorModules =
-				prerequisiteRepository.findBySuccessorModule_ModuleNumber(moduleNumber)
-						.stream()
-						.map(p -> predecessorToResponse(p, studentPlanData))
-						.toList();
-		List<EctsPrerequisiteResponseDTO> ectsPrerequisites =
-				ectsPrerequisiteRepository
-						.findEctsPrerequisitesByStudyModule_ModuleNumber(moduleNumber)
-						.stream()
-						.map(e -> ectsPrerequisiteToResponse(e, moduleId, studentPlanData))
-						.toList();
+		PrerequisiteChecker checkerBefore = new PrerequisiteChecker(before);
+		PrerequisiteChecker checkerAfter = new PrerequisiteChecker(after);
+		Map<Long, Semester> semesterBefore = before.stream()
+				.collect(Collectors.toMap(PlannedModule::enrollmentId, PlannedModule::semester));
 
-		return new AllPrerequisitesOfModuleResponseDTO(moduleId, moduleNumber, ectsPrerequisites, predecessorModules);
+		// Einmal alle Voraussetzungen laden statt pro Modul einzeln
+		Map<Long, List<Prerequisite>> prerequisitesByModuleId = prerequisiteRepository.findAll().stream()
+				.collect(Collectors.groupingBy(p -> p.getSuccessorModule().getId()));
+		Map<Long, List<EctsPrerequisite>> ectsPrerequisitesByModuleId = ectsPrerequisiteRepository.findAll().stream()
+				.collect(Collectors.groupingBy(e -> e.getStudyModule().getId()));
+
+		return after.stream()
+				.filter(p -> p.status() == EnrollmentStatus.BELEGT)
+				.sorted(Comparator.comparing(PlannedModule::startDate).thenComparing(p -> p.module().getModuleNumber()))
+				.map(p -> {
+					Long moduleId = p.module().getId();
+					Semester oldSemester = semesterBefore.get(p.enrollmentId());   // null, wenn neu eingeplant
+
+					return new EnrollmentPrerequisitesResponseDTO(
+							p.enrollmentId(),
+							p.plan().getId(),
+							moduleId,
+							p.module().getModuleNumber(),
+							p.module().getName(),
+							ectsPrerequisitesByModuleId.getOrDefault(moduleId, List.of()).stream()
+									.map(e -> compareEctsPrerequisite(e, p, oldSemester, checkerBefore, checkerAfter))
+									.toList(),
+							prerequisitesByModuleId.getOrDefault(moduleId, List.of()).stream()
+									.map(pr -> compareModulePrerequisite(pr, p, oldSemester, checkerBefore, checkerAfter))
+									.toList());
+				})
+				.toList();
+	}
+
+	// Stand nach den Aenderungen, mit Vergleich zu vorher: War die notwendige Voraussetzung vorher erfuellt und jetzt nicht mehr?
+	private static PrerequisiteResponseDTO compareModulePrerequisite(Prerequisite prerequisite, PlannedModule plannedModule, Semester oldSemester,
+																	 PrerequisiteChecker before, PrerequisiteChecker after)
+	{
+		PrerequisiteResponseDTO result = after.checkModulePrerequisite(prerequisite, plannedModule.semester());
+		boolean newlyBroken = prerequisite.getPrerequisiteMode().isRequired()
+				&& !result.fulfilled()
+				&& oldSemester != null
+				&& before.checkModulePrerequisite(prerequisite, oldSemester).fulfilled();
+		return result.withNewlyBroken(newlyBroken);
+	}
+
+	// Wie compareModulePrerequisite, nur fuer ECTS
+	private static EctsPrerequisiteResponseDTO compareEctsPrerequisite(EctsPrerequisite ectsPrerequisite, PlannedModule plannedModule, Semester oldSemester,
+																	   PrerequisiteChecker before, PrerequisiteChecker after)
+	{
+		Long moduleId = plannedModule.module().getId();
+		EctsPrerequisiteResponseDTO result = after.checkEctsPrerequisite(ectsPrerequisite, moduleId, plannedModule.semester());
+		boolean newlyBroken = ectsPrerequisite.getPrerequisiteMode().isRequired()
+				&& !result.fulfilled()
+				&& oldSemester != null
+				&& before.checkEctsPrerequisite(ectsPrerequisite, moduleId, oldSemester).fulfilled();
+		return result.withNewlyBroken(newlyBroken);
+	}
+
+	// --- Geplante Aenderungen ---
+
+	// Planungsstand nach den Aenderungen. Der uebergebene Stand bleibt unveraendert.
+	private List<PlannedModule> applyChanges(List<PlannedModule> before, List<PlannedChangeDTO> changes, List<SemesterPlan> plans)
+	{
+		List<PlannedModule> after = new ArrayList<>(before);
+		Set<PlannedChangeDTO> plannedModules = new HashSet<>();
+		Set<Long> changedEnrollmentIds = new HashSet<>();
+
+		for (PlannedChangeDTO change : changes)
+		{
+			validateChange(change);
+			SemesterPlan targetPlan = change.targetSemesterPlanId() == null
+					? null
+					: findPlanOrThrow(plans, change.targetSemesterPlanId());
+
+			// Einplanen
+			if (change.moduleId() != null)
+			{
+				if (!plannedModules.add(change))
+				{
+					throw new InvalidRequestException("Modul " + change.moduleId() + " ist mehrfach fuer denselben Semesterplan angegeben.");
+				}
+				StudyModule module = moduleRepository.findById(change.moduleId())
+						.orElseThrow(() -> new ResourceNotFoundException("Modul " + change.moduleId() + " nicht gefunden."));
+				after.add(new PlannedModule(null, module, targetPlan, EnrollmentStatus.BELEGT));
+				continue;
+			}
+
+			// Verschieben oder Loeschen. Gesucht wird nur in den eigenen Belegungen, fremde geben deshalb auch 404.
+			if (!changedEnrollmentIds.add(change.enrollmentId()))
+			{
+				throw new InvalidRequestException("Belegung " + change.enrollmentId() + " ist mehrfach angegeben.");
+			}
+			PlannedModule enrollment = before.stream()
+					.filter(p -> p.enrollmentId().equals(change.enrollmentId()))
+					.findFirst()
+					.orElseThrow(() -> new ResourceNotFoundException("Belegung " + change.enrollmentId() + " nicht gefunden."));
+			after.remove(enrollment);
+			if (targetPlan != null)
+			{
+				after.add(enrollment.movedTo(targetPlan));
+			}
+		}
+		return after;
+	}
+
+	private static void validateChange(PlannedChangeDTO change)
+	{
+		if (change == null || (change.moduleId() == null) == (change.enrollmentId() == null))
+		{
+			throw new InvalidRequestException("Jede Aenderung braucht entweder moduleId oder enrollmentId.");
+		}
+		if (change.moduleId() != null && change.targetSemesterPlanId() == null)
+		{
+			throw new InvalidRequestException("Zum Einplanen fehlt targetSemesterPlanId.");
+		}
 	}
 
 	// --- Daten laden ---
 
-	// Laedt Plaene, Belegungen und deren Status der Studentin und sucht den Zielplan heraus
-	private StudentPlanData loadStudentPlanData(Long userId, Long semesterPlanId)
+	// Sucht den Zielplan in den eigenen Plaenen. Fremde Plaene sind nicht dabei und geben deshalb auch 404.
+	private static SemesterPlan findPlanOrThrow(List<SemesterPlan> plans, Long semesterPlanId)
 	{
-		List<SemesterPlan> plans = semesterPlanRepository.findByUserIdOrderBySemesterStartDateAsc(userId);
-
-		SemesterPlan targetPlan = plans.stream()
+		return plans.stream()
 				.filter(p -> p.getId().equals(semesterPlanId))
 				.findFirst()
 				.orElseThrow(() -> new ResourceNotFoundException("Semesterplan " + semesterPlanId + " nicht gefunden."));
+	}
 
+	// Alle Belegungen der Studentin mit Semester und Status
+	private List<PlannedModule> loadPlannedModules(Long userId, List<SemesterPlan> plans)
+	{
 		List<Enrollment> enrollments = enrollmentRepository.findBySemesterPlanIn(plans);
 		Map<Long, EnrollmentStatus> statusByEnrollmentId = enrollmentStatusService.getStatusByEnrollmentId(userId, enrollments);
 
-		return new StudentPlanData(targetPlan, enrollments, statusByEnrollmentId);
-	}
-
-	// --- Pruefung ---
-
-	// Status eines Moduls bei der Studentin, ueber alle seine Belegungen zusammengefasst
-	private static EnrollmentStatus moduleStatusOf(Long moduleId, StudentPlanData data)
-	{
-		List<EnrollmentStatus> statuses = data.enrollments().stream()
-				.filter(e -> moduleOf(e).getId().equals(moduleId))
-				.map(e -> data.statusByEnrollmentId().get(e.getId()))
+		return enrollments.stream()
+				.map(e -> PlannedModule.of(e, statusByEnrollmentId.get(e.getId())))
 				.toList();
-
-		if (statuses.contains(EnrollmentStatus.BESTANDEN)) return EnrollmentStatus.BESTANDEN;
-		if (statuses.contains(EnrollmentStatus.BELEGT)) return EnrollmentStatus.BELEGT;
-		if (statuses.contains(EnrollmentStatus.NICHT_BESTANDEN)) return EnrollmentStatus.NICHT_BESTANDEN;
-		return EnrollmentStatus.OFFEN;
-	}
-
-	// Modul-Voraussetzung erfuellt, wenn eine Belegung des Vorgaengers bestanden ist
-	// oder vor dem Zielsemester belegt ist (bzw. im selben, wenn der Modus das erlaubt)
-	private static boolean isModulePrerequisiteFulfilled(Prerequisite prerequisite, StudentPlanData data)
-	{
-		Long predecessorId = prerequisite.getPredecessorModule().getId();
-		boolean sameSemesterAllowed = isSameSemesterAllowed(prerequisite.getPrerequisiteMode());
-
-		return data.enrollments().stream()
-				.filter(e -> moduleOf(e).getId().equals(predecessorId))
-				.anyMatch(e -> {
-					EnrollmentStatus status = data.statusByEnrollmentId().get(e.getId());
-					if (status == EnrollmentStatus.BESTANDEN) return true;
-					if (status != EnrollmentStatus.BELEGT) return false;
-					return countsBeforeTarget(e, data, sameSemesterAllowed);
-				});
-	}
-
-	// Summe der ECTS aus bestandenen und belegten Modulen vor dem Zielsemester
-	// (bzw. inkl. Zielsemester, wenn der Modus das erlaubt). Das gepruefte Modul selbst zaehlt nicht mit,
-	// und jedes Modul zaehlt nur einmal, auch wenn es mehrere Belegungen hat.
-	private static int achievedEcts(Long checkedModuleId, boolean sameSemesterAllowed, StudentPlanData data)
-	{
-		return data.enrollments().stream()
-				.filter(e -> {
-					EnrollmentStatus status = data.statusByEnrollmentId().get(e.getId());
-					return status == EnrollmentStatus.BESTANDEN || status == EnrollmentStatus.BELEGT;
-				})
-				.filter(e -> countsBeforeTarget(e, data, sameSemesterAllowed))
-				.map(PrerequisiteService::moduleOf)
-				.filter(m -> !m.getId().equals(checkedModuleId))
-				.collect(Collectors.toMap(StudyModule::getId, StudyModule::getEcts, (a, b) -> a))
-				.values().stream()
-				.mapToInt(Integer::intValue)
-				.sum();
-	}
-
-	// Liegt die Belegung vor dem Zielsemester (bzw. im selben, wenn erlaubt)?
-	private static boolean countsBeforeTarget(Enrollment enrollment, StudentPlanData data, boolean sameSemesterAllowed)
-	{
-		LocalDate start = enrollment.getSemesterPlan().getSemester().getStartDate();
-		LocalDate targetStart = data.targetPlan().getSemester().getStartDate();
-		return start.isBefore(targetStart) || (sameSemesterAllowed && start.isEqual(targetStart));
-	}
-
-	private static boolean isSameSemesterAllowed(PrerequisiteMode mode)
-	{
-		return mode == PrerequisiteMode.NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT;
-	}
-
-	private static StudyModule moduleOf(Enrollment enrollment)
-	{
-		return enrollment.getModuleOffering().getModule();
 	}
 
 	// --- Mapper ---
-
-	private static PrerequisiteResponseDTO predecessorToResponse(Prerequisite prerequisite, StudentPlanData data)
-	{
-		StudyModule predecessor = prerequisite.getPredecessorModule();
-		return new PrerequisiteResponseDTO(
-				predecessor.getId(),
-				predecessor.getModuleNumber(),
-				prerequisite.getPrerequisiteMode(),
-				predecessor.getName(),
-				moduleStatusOf(predecessor.getId(), data),
-				isModulePrerequisiteFulfilled(prerequisite, data));
-	}
-
-	private static EctsPrerequisiteResponseDTO ectsPrerequisiteToResponse(EctsPrerequisite ectsPrerequisite, Long checkedModuleId, StudentPlanData data)
-	{
-		boolean sameSemesterAllowed = isSameSemesterAllowed(ectsPrerequisite.getPrerequisiteMode());
-		int achieved = achievedEcts(checkedModuleId, sameSemesterAllowed, data);
-
-		return new EctsPrerequisiteResponseDTO(
-				ectsPrerequisite.getMinimumEcts(),
-				ectsPrerequisite.getPrerequisiteMode(),
-				achieved,
-				achieved >= ectsPrerequisite.getMinimumEcts());
-	}
 
 	public static PrerequisitePredecessorAndSuccessorResponseDTO prerequisiteToResponse(Prerequisite prerequisite)
 	{

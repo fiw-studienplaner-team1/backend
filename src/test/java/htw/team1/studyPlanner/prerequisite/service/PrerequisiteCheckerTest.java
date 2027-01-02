@@ -1,58 +1,28 @@
 package htw.team1.studyPlanner.prerequisite.service;
 
-import htw.team1.studyPlanner.enrollment.entity.Enrollment;
-import htw.team1.studyPlanner.enrollment.repository.EnrollmentRepository;
-import htw.team1.studyPlanner.enrollment.service.EnrollmentStatusService;
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enums.EnrollmentStatus;
 import htw.team1.studyPlanner.enums.PrerequisiteMode;
-import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.module.entity.StudyModule;
-import htw.team1.studyPlanner.module.repository.ModuleRepository;
-import htw.team1.studyPlanner.moduleoffering.entity.ModuleOffering;
-import htw.team1.studyPlanner.prerequisite.dto.AllPrerequisitesOfModuleResponseDTO;
 import htw.team1.studyPlanner.prerequisite.dto.EctsPrerequisiteResponseDTO;
 import htw.team1.studyPlanner.prerequisite.dto.PrerequisiteResponseDTO;
 import htw.team1.studyPlanner.prerequisite.entity.EctsPrerequisite;
 import htw.team1.studyPlanner.prerequisite.entity.Prerequisite;
-import htw.team1.studyPlanner.prerequisite.repository.EctsPrerequisiteRepository;
-import htw.team1.studyPlanner.prerequisite.repository.PrerequisiteRepository;
 import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
-import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
 
-// Testet nur die Logik im PrerequisiteService. Repositories und EnrollmentStatusService
-// sind Attrappen (Mockito), die feste Testdaten zurueckgeben. Keine Datenbank noetig.
-@ExtendWith(MockitoExtension.class)
-class PrerequisiteServiceTest
+// Testet die Regeln der Voraussetzungspruefung: Wann ist eine Modul- oder ECTS-Voraussetzung erfuellt?
+// Braucht weder Datenbank noch Mocks, weil der PrerequisiteChecker alle Daten uebergeben bekommt.
+class PrerequisiteCheckerTest
 {
-    private static final Long STUDENT_ID = 1L;
-
-    @Mock private SemesterPlanRepository semesterPlanRepository;
-    @Mock private EnrollmentRepository enrollmentRepository;
-    @Mock private EnrollmentStatusService enrollmentStatusService;
-    @Mock private PrerequisiteRepository prerequisiteRepository;
-    @Mock private ModuleRepository moduleRepository;
-    @Mock private EctsPrerequisiteRepository ectsPrerequisiteRepository;
-
-    @InjectMocks private PrerequisiteService prerequisiteService;
-
     // Drei Semesterplaene hintereinander
     private SemesterPlan wise25;
     private SemesterPlan sose26;
@@ -64,9 +34,10 @@ class PrerequisiteServiceTest
     private StudyModule bachelorarbeit;
     private StudyModule kolloquium;
 
-    // Belegungen und ihr Status, werden pro Test befuellt
-    private final List<Enrollment> enrollments = new ArrayList<>();
-    private final Map<Long, EnrollmentStatus> statusByEnrollmentId = new HashMap<>();
+    // Planungsstand und Voraussetzungen, werden pro Test befuellt
+    private final List<PlannedModule> plannedModules = new ArrayList<>();
+    private final List<Prerequisite> prerequisites = new ArrayList<>();
+    private final List<EctsPrerequisite> ectsPrerequisites = new ArrayList<>();
     private long nextEnrollmentId = 1;
     private long nextFillerModuleId = 100;
 
@@ -82,21 +53,12 @@ class PrerequisiteServiceTest
         fachpraktikum = module(24L, "B43", "Fachpraktikum", 20);
         kolloquium = module(35L, "B65", "Bachelorseminar und Abschlusskolloquium", 3);
         bachelorarbeit = module(37L, "B66", "Bachelorarbeit", 12);
-
-        // Standard: Plaene, Belegungen und Status der Studentin, keine Voraussetzungen
-        lenient().when(semesterPlanRepository.findByUserIdOrderBySemesterStartDateAsc(STUDENT_ID))
-                .thenReturn(List.of(wise25, sose26, wise26));
-        lenient().when(enrollmentRepository.findBySemesterPlanIn(anyList())).thenReturn(enrollments);
-        lenient().when(enrollmentStatusService.getStatusByEnrollmentId(eq(STUDENT_ID), anyList())).thenReturn(statusByEnrollmentId);
-        lenient().when(prerequisiteRepository.findBySuccessorModule_ModuleNumber(anyString())).thenReturn(List.of());
-        lenient().when(ectsPrerequisiteRepository.findEctsPrerequisitesByStudyModule_ModuleNumber(anyString()))
-                .thenReturn(List.of());
     }
 
     // --- Modul-Voraussetzungen ---
 
     @Test
-    void findAllPrerequisitesOfModule_withPredecessorNotEnrolled_shouldReturnStatusOffenAndNotFulfilled()
+    void check_withPredecessorNotEnrolled_shouldReturnStatusOffenAndNotFulfilled()
     {
         givenModulePrerequisite(seProjekt, prog1, PrerequisiteMode.NOTWENDIG);
 
@@ -107,7 +69,7 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withPredecessorEnrolledEarlier_shouldBeFulfilled()
+    void check_withPredecessorEnrolledEarlier_shouldBeFulfilled()
     {
         givenModulePrerequisite(seProjekt, prog1, PrerequisiteMode.NOTWENDIG);
         enroll(prog1, wise25, EnrollmentStatus.BELEGT);
@@ -119,7 +81,7 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withPredecessorPassedEarlier_shouldBeFulfilled()
+    void check_withPredecessorPassedEarlier_shouldBeFulfilled()
     {
         givenModulePrerequisite(seProjekt, prog1, PrerequisiteMode.NOTWENDIG);
         enroll(prog1, wise25, EnrollmentStatus.BESTANDEN);
@@ -131,7 +93,7 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withPredecessorFailedEarlier_shouldNotBeFulfilled()
+    void check_withPredecessorFailedEarlier_shouldNotBeFulfilled()
     {
         givenModulePrerequisite(seProjekt, prog1, PrerequisiteMode.NOTWENDIG);
         enroll(prog1, wise25, EnrollmentStatus.NICHT_BESTANDEN);
@@ -143,7 +105,7 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withPredecessorFailedAndRepeated_shouldBeFulfilled()
+    void check_withPredecessorFailedAndRepeated_shouldBeFulfilled()
     {
         givenModulePrerequisite(seProjekt, prog1, PrerequisiteMode.NOTWENDIG);
         enroll(prog1, wise25, EnrollmentStatus.NICHT_BESTANDEN);
@@ -156,7 +118,7 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withPredecessorInSameSemesterNotAllowed_shouldNotBeFulfilled()
+    void check_withPredecessorInSameSemesterNotAllowed_shouldNotBeFulfilled()
     {
         givenModulePrerequisite(seProjekt, prog1, PrerequisiteMode.NOTWENDIG);
         enroll(prog1, wise26, EnrollmentStatus.BELEGT);
@@ -167,7 +129,7 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withPredecessorInSameSemesterAllowed_shouldBeFulfilled()
+    void check_withPredecessorInSameSemesterAllowed_shouldBeFulfilled()
     {
         givenModulePrerequisite(kolloquium, bachelorarbeit, PrerequisiteMode.NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT);
         enroll(bachelorarbeit, wise26, EnrollmentStatus.BELEGT);
@@ -178,7 +140,7 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withPredecessorEnrolledLater_shouldNotBeFulfilled()
+    void check_withPredecessorEnrolledLater_shouldNotBeFulfilled()
     {
         givenModulePrerequisite(seProjekt, prog1, PrerequisiteMode.NOTWENDIG);
         enroll(prog1, wise26, EnrollmentStatus.BELEGT);
@@ -191,9 +153,9 @@ class PrerequisiteServiceTest
     // --- ECTS-Voraussetzungen ---
 
     @Test
-    void findAllPrerequisitesOfModule_withEnoughEctsBefore_shouldBeFulfilled()
+    void check_withEnoughEctsBefore_shouldBeFulfilled()
     {
-        givenEctsPrerequisites(fachpraktikum, ects(fachpraktikum, 60, PrerequisiteMode.NOTWENDIG));
+        givenEctsPrerequisites(ects(fachpraktikum, 60, PrerequisiteMode.NOTWENDIG));
         enrollFiller(60, wise25, EnrollmentStatus.BELEGT);
 
         EctsPrerequisiteResponseDTO result = checkEctsPrerequisite(fachpraktikum, wise26, 60);
@@ -203,9 +165,9 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withTooFewEctsBefore_shouldNotBeFulfilled()
+    void check_withTooFewEctsBefore_shouldNotBeFulfilled()
     {
-        givenEctsPrerequisites(fachpraktikum, ects(fachpraktikum, 60, PrerequisiteMode.NOTWENDIG));
+        givenEctsPrerequisites(ects(fachpraktikum, 60, PrerequisiteMode.NOTWENDIG));
         enrollFiller(59, wise25, EnrollmentStatus.BELEGT);
 
         EctsPrerequisiteResponseDTO result = checkEctsPrerequisite(fachpraktikum, wise26, 60);
@@ -215,9 +177,9 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withFailedEnrollments_shouldNotCountTheirEcts()
+    void check_withFailedEnrollments_shouldNotCountTheirEcts()
     {
-        givenEctsPrerequisites(fachpraktikum, ects(fachpraktikum, 60, PrerequisiteMode.NOTWENDIG));
+        givenEctsPrerequisites(ects(fachpraktikum, 60, PrerequisiteMode.NOTWENDIG));
         enrollFiller(60, wise25, EnrollmentStatus.NICHT_BESTANDEN);
 
         EctsPrerequisiteResponseDTO result = checkEctsPrerequisite(fachpraktikum, wise26, 60);
@@ -227,10 +189,10 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withEctsInSameSemester_shouldOnlyCountIfAllowed()
+    void check_withEctsInSameSemester_shouldOnlyCountIfAllowed()
     {
-        givenEctsPrerequisites(fachpraktikum, ects(fachpraktikum, 60, PrerequisiteMode.NOTWENDIG));
-        givenEctsPrerequisites(kolloquium, ects(kolloquium, 177, PrerequisiteMode.NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT));
+        givenEctsPrerequisites(ects(fachpraktikum, 60, PrerequisiteMode.NOTWENDIG));
+        givenEctsPrerequisites(ects(kolloquium, 177, PrerequisiteMode.NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT));
         enrollFiller(5, wise26, EnrollmentStatus.BELEGT);
 
         assertEquals(0, checkEctsPrerequisite(fachpraktikum, wise26, 60).achievedEcts());
@@ -238,9 +200,9 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withCheckedModuleEnrolled_shouldNotCountItsOwnEcts()
+    void check_withCheckedModuleEnrolled_shouldNotCountItsOwnEcts()
     {
-        givenEctsPrerequisites(kolloquium, ects(kolloquium, 177, PrerequisiteMode.NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT));
+        givenEctsPrerequisites(ects(kolloquium, 177, PrerequisiteMode.NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT));
         enrollFiller(177, wise25, EnrollmentStatus.BESTANDEN);
         enroll(kolloquium, wise26, EnrollmentStatus.BELEGT);
 
@@ -251,9 +213,9 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withModuleEnrolledTwice_shouldCountEctsOnce()
+    void check_withModuleEnrolledTwice_shouldCountEctsOnce()
     {
-        givenEctsPrerequisites(fachpraktikum, ects(fachpraktikum, 60, PrerequisiteMode.NOTWENDIG));
+        givenEctsPrerequisites(ects(fachpraktikum, 60, PrerequisiteMode.NOTWENDIG));
         enroll(prog1, wise25, EnrollmentStatus.BELEGT);
         enroll(prog1, sose26, EnrollmentStatus.BELEGT);
 
@@ -265,85 +227,53 @@ class PrerequisiteServiceTest
     // --- Bachelorarbeit ---
 
     @Test
-    void findAllPrerequisitesOfModule_withBachelorThesisBelow141Ects_shouldFulfillNothing()
+    void check_withBachelorThesisBelow141Ects_shouldFulfillNothing()
     {
         givenBachelorThesisPrerequisites();
         enrollFiller(140, wise25, EnrollmentStatus.BESTANDEN);
 
-        AllPrerequisitesOfModuleResponseDTO result = check(bachelorarbeit, wise26);
-
-        assertFalse(findEcts(result, 141).fulfilled());
-        assertFalse(findEcts(result, 151).fulfilled());
+        assertFalse(checkEctsPrerequisite(bachelorarbeit, wise26, 141).fulfilled());
+        assertFalse(checkEctsPrerequisite(bachelorarbeit, wise26, 151).fulfilled());
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withBachelorThesisBetween141And150Ects_shouldOnlyFulfillNotwendig()
+    void check_withBachelorThesisBetween141And150Ects_shouldOnlyFulfillAufAntrag()
     {
         givenBachelorThesisPrerequisites();
         enrollFiller(145, wise25, EnrollmentStatus.BESTANDEN);
 
-        AllPrerequisitesOfModuleResponseDTO result = check(bachelorarbeit, wise26);
-
-        assertTrue(findEcts(result, 141).fulfilled());
-        assertFalse(findEcts(result, 151).fulfilled());
+        assertTrue(checkEctsPrerequisite(bachelorarbeit, wise26, 141).fulfilled());
+        assertFalse(checkEctsPrerequisite(bachelorarbeit, wise26, 151).fulfilled());
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withBachelorThesisFrom151Ects_shouldFulfillBoth()
+    void check_withBachelorThesisFrom151Ects_shouldFulfillBoth()
     {
         givenBachelorThesisPrerequisites();
         enrollFiller(151, wise25, EnrollmentStatus.BESTANDEN);
 
-        AllPrerequisitesOfModuleResponseDTO result = check(bachelorarbeit, wise26);
-
-        assertTrue(findEcts(result, 141).fulfilled());
-        assertTrue(findEcts(result, 151).fulfilled());
-    }
-
-    // --- Fehlerfaelle ---
-
-    @Test
-    void findAllPrerequisitesOfModule_withUnknownModule_shouldThrowResourceNotFound()
-    {
-        when(moduleRepository.findById(999L)).thenReturn(Optional.empty());
-
-        assertThrows(ResourceNotFoundException.class,
-                () -> prerequisiteService.findAllPrerequisitesOfModule(STUDENT_ID, 999L, wise26.getId()));
-    }
-
-    @Test
-    void findAllPrerequisitesOfModule_withUnknownSemesterPlan_shouldThrowResourceNotFound()
-    {
-        givenModuleExists(seProjekt);
-
-        assertThrows(ResourceNotFoundException.class,
-                () -> prerequisiteService.findAllPrerequisitesOfModule(STUDENT_ID, seProjekt.getId(), 999L));
+        assertTrue(checkEctsPrerequisite(bachelorarbeit, wise26, 141).fulfilled());
+        assertTrue(checkEctsPrerequisite(bachelorarbeit, wise26, 151).fulfilled());
     }
 
     // --- Hilfsmethoden: Pruefung ausfuehren ---
 
-    private AllPrerequisitesOfModuleResponseDTO check(StudyModule module, SemesterPlan targetPlan)
-    {
-        givenModuleExists(module);
-        return prerequisiteService.findAllPrerequisitesOfModule(STUDENT_ID, module.getId(), targetPlan.getId());
-    }
-
     private PrerequisiteResponseDTO checkModulePrerequisite(StudyModule module, SemesterPlan targetPlan)
     {
-        return check(module, targetPlan).modulePrerequisites().get(0);
+        Prerequisite prerequisite = prerequisites.stream()
+                .filter(p -> p.getSuccessorModule() == module)
+                .findFirst()
+                .orElseThrow();
+        return new PrerequisiteChecker(plannedModules).checkModulePrerequisite(prerequisite, targetPlan.getSemester());
     }
 
     private EctsPrerequisiteResponseDTO checkEctsPrerequisite(StudyModule module, SemesterPlan targetPlan, int minimumEcts)
     {
-        return findEcts(check(module, targetPlan), minimumEcts);
-    }
-
-    private EctsPrerequisiteResponseDTO findEcts(AllPrerequisitesOfModuleResponseDTO result, int minimumEcts)
-    {
-        return result.ectsPrerequisites().stream()
-                .filter(e -> e.minimumEcts() == minimumEcts)
+        EctsPrerequisite ectsPrerequisite = ectsPrerequisites.stream()
+                .filter(e -> e.getStudyModule() == module && e.getMinimumEcts() == minimumEcts)
                 .findFirst()
                 .orElseThrow();
+        return new PrerequisiteChecker(plannedModules).checkEctsPrerequisite(ectsPrerequisite, module.getId(), targetPlan.getSemester());
     }
 
     // --- Hilfsmethoden: Testdaten anlegen ---
@@ -366,19 +296,9 @@ class PrerequisiteServiceTest
         return module;
     }
 
-    // Legt eine Belegung an und merkt sich ihren Status
     private void enroll(StudyModule module, SemesterPlan plan, EnrollmentStatus status)
     {
-        ModuleOffering offering = mock(ModuleOffering.class);
-        lenient().when(offering.getModule()).thenReturn(module);
-
-        Enrollment enrollment = new Enrollment();
-        ReflectionTestUtils.setField(enrollment, "id", nextEnrollmentId++);
-        enrollment.setSemesterPlan(plan);
-        enrollment.setModuleOffering(offering);
-
-        enrollments.add(enrollment);
-        statusByEnrollmentId.put(enrollment.getId(), status);
+        plannedModules.add(new PlannedModule(nextEnrollmentId++, module, plan, status));
     }
 
     // Legt ein Platzhalter-Modul mit genau so vielen ECTS an und belegt es
@@ -388,20 +308,13 @@ class PrerequisiteServiceTest
         enroll(module(id, "F" + id, "Fuellmodul " + id, ects), plan, status);
     }
 
-    private void givenModuleExists(StudyModule module)
-    {
-        when(moduleRepository.findById(module.getId())).thenReturn(Optional.of(module));
-    }
-
     private void givenModulePrerequisite(StudyModule successor, StudyModule predecessor, PrerequisiteMode mode)
     {
         Prerequisite prerequisite = new Prerequisite();
         prerequisite.setSuccessorModule(successor);
         prerequisite.setPredecessorModule(predecessor);
         prerequisite.setPrerequisiteMode(mode);
-
-        when(prerequisiteRepository.findBySuccessorModule_ModuleNumber(successor.getModuleNumber()))
-                .thenReturn(List.of(prerequisite));
+        prerequisites.add(prerequisite);
     }
 
     private EctsPrerequisite ects(StudyModule module, int minimumEcts, PrerequisiteMode mode)
@@ -413,16 +326,15 @@ class PrerequisiteServiceTest
         return ectsPrerequisite;
     }
 
-    private void givenEctsPrerequisites(StudyModule module, EctsPrerequisite... ectsPrerequisites)
+    private void givenEctsPrerequisites(EctsPrerequisite... prerequisites)
     {
-        when(ectsPrerequisiteRepository.findEctsPrerequisitesByStudyModule_ModuleNumber(module.getModuleNumber()))
-                .thenReturn(List.of(ectsPrerequisites));
+        ectsPrerequisites.addAll(List.of(prerequisites));
     }
 
     private void givenBachelorThesisPrerequisites()
     {
-        givenEctsPrerequisites(bachelorarbeit,
-                ects(bachelorarbeit, 141, PrerequisiteMode.NOTWENDIG),
+        givenEctsPrerequisites(
+                ects(bachelorarbeit, 141, PrerequisiteMode.NOTWENDIG_AUF_ANTRAG),
                 ects(bachelorarbeit, 151, PrerequisiteMode.EMPFOHLEN));
     }
 }

@@ -515,7 +515,13 @@ INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_mod
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B62','B25','EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_prerequisites (fk_successor_module_number, fk_predecessor_module_number, prerequisite_mode) VALUES ('B65','B66','NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT') ON CONFLICT DO NOTHING;
 
+-- Umstellung aelterer Datenbanken auf NOTWENDIG_AUF_ANTRAG: Der CHECK kennt dort nur die alten Werte, und
+-- ddl-auto=update passt ihn nicht an. Die Werte sichert weiterhin das Enum PrerequisiteMode ab.
+-- TODO: Diese Zeile und das DELETE unten entfernen, sobald alle Datenbanken umgestellt sind.
+ALTER TABLE module_ects_prerequisites DROP CONSTRAINT IF EXISTS module_ects_prerequisites_prerequisite_mode_check;
 INSERT INTO module_ects_prerequisites (fk_module_number, minimum_ects, prerequisite_mode) VALUES ('B43', 60, 'NOTWENDIG') ON CONFLICT DO NOTHING;
-INSERT INTO module_ects_prerequisites (fk_module_number, minimum_ects, prerequisite_mode) VALUES ('B66', 141, 'NOTWENDIG') ON CONFLICT DO NOTHING;
+INSERT INTO module_ects_prerequisites (fk_module_number, minimum_ects, prerequisite_mode) VALUES ('B66', 141, 'NOTWENDIG_AUF_ANTRAG') ON CONFLICT DO NOTHING;
+-- Alte Zeile derselben Grenze (141 als NOTWENDIG) entfernen, sonst steht sie doppelt da
+DELETE FROM module_ects_prerequisites WHERE fk_module_number = 'B66' AND prerequisite_mode = 'NOTWENDIG';
 INSERT INTO module_ects_prerequisites (fk_module_number, minimum_ects, prerequisite_mode) VALUES ('B66', 151, 'EMPFOHLEN') ON CONFLICT DO NOTHING;
 INSERT INTO module_ects_prerequisites (fk_module_number, minimum_ects, prerequisite_mode) VALUES ('B65', 177, 'NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT') ON CONFLICT DO NOTHING;

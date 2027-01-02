@@ -8,6 +8,11 @@ public record EctsPrerequisiteResponseDTO(
         int minimumEcts,
         PrerequisiteMode prerequisiteMode,
         int achievedEcts,
-        boolean fulfilled)
+        boolean fulfilled,
+        boolean newlyBroken)                // notwendig und faellt erst durch die geplanten Aenderungen weg
 {
+    public EctsPrerequisiteResponseDTO withNewlyBroken(boolean newlyBroken)
+    {
+        return new EctsPrerequisiteResponseDTO(minimumEcts, prerequisiteMode, achievedEcts, fulfilled, newlyBroken);
+    }
 }
