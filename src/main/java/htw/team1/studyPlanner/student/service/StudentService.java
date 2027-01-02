@@ -4,6 +4,7 @@ import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.semester.entity.Semester;
 import htw.team1.studyPlanner.student.dto.SemesterOfStudyResponseDTO;
+import htw.team1.studyPlanner.student.dto.StudentProfileResponseDTO;
 import htw.team1.studyPlanner.student.entity.Student;
 import htw.team1.studyPlanner.student.repository.StudentRepository;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,21 @@ public class StudentService
     {
         Student student = getStudent(userId);
         return new SemesterOfStudyResponseDTO(semesterOfStudyToday(student), STANDARD_PERIOD);
+    }
+
+    // Profil- und Studiendaten des angemeldeten Kontos fuer die Seite "Mein Profil".
+    // Konten ohne Studierendenprofil (z. B. Lehrende) -> 404.
+    public StudentProfileResponseDTO getStudentProfile(Long userId)
+    {
+        Student student = getStudent(userId);
+        return new StudentProfileResponseDTO(
+                student.getStudentUser().getUsername(),
+                student.getStudentUser().getEmailAddress(),
+                student.getMatriculationSemester().getSemesterLabel(),
+                semesterOfStudyToday(student),
+                STANDARD_PERIOD,
+                student.getStudyMode()
+        );
     }
 
     // ---------- Startplaene ----------
