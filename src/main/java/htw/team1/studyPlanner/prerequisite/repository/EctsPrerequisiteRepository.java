@@ -13,6 +13,4 @@ public interface EctsPrerequisiteRepository extends JpaRepository<EctsPrerequisi
     @Override
     @EntityGraph(attributePaths = "studyModule")
     List<EctsPrerequisite> findAll();
-
-    List<EctsPrerequisite> findEctsPrerequisitesByStudyModule_ModuleNumber(String moduleNumber);
 }

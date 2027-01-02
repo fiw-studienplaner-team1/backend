@@ -13,6 +13,4 @@ public interface PrerequisiteRepository extends JpaRepository<Prerequisite, Long
 	@Override
 	@EntityGraph(attributePaths = {"successorModule", "predecessorModule"})
 	List<Prerequisite> findAll();
-
-	List<Prerequisite> findBySuccessorModule_ModuleNumber(String moduleNumber);
 }

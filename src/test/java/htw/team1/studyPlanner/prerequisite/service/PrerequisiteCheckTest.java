@@ -39,7 +39,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 
 // Testet die Pruefung geplanter Aenderungen (POST /prerequisites/check) ohne Datenbank.
-// Die Regeln selbst (wann ist eine Voraussetzung erfuellt?) testet der PrerequisiteServiceTest.
+// Die Regeln selbst (wann ist eine Voraussetzung erfuellt?) testet der PrerequisiteCheckerTest.
 @ExtendWith(MockitoExtension.class)
 class PrerequisiteCheckTest
 {

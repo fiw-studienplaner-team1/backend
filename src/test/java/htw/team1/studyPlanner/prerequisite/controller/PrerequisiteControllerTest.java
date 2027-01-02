@@ -225,89 +225,6 @@ public class PrerequisiteControllerTest
 				() -> prerequisiteRepository.saveAndFlush(prerequisite));
 	}
 
-	// --- GET /prerequisites/{moduleId}?semesterPlanId=... (Pruefung) ---
-
-	@Test
-	void getAllPrerequisitesOfModule_withNothingEnrolled_shouldReturnAllAsOpenAndNotFulfilled() throws Exception {
-		mockMvc.perform(get("/prerequisites/" + testm1.getId()).param("semesterPlanId", planSose26.getId().toString()))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.moduleNumber").value("B1"))
-				.andExpect(jsonPath("$.modulePrerequisites", hasSize(2)))
-				.andExpect(jsonPath("$.modulePrerequisites[*].enrollmentStatus", everyItem(org.hamcrest.Matchers.is("OFFEN"))))
-				.andExpect(jsonPath("$.modulePrerequisites[*].fulfilled", everyItem(org.hamcrest.Matchers.is(false))))
-				.andExpect(jsonPath("$.ectsPrerequisites", hasSize(0)));
-	}
-
-	@Test
-	void getAllPrerequisitesOfModule_withPredecessorEnrolledEarlier_shouldReturnFulfilled() throws Exception {
-		enroll(testm3, planWise25);
-
-		mockMvc.perform(get("/prerequisites/" + testm1.getId()).param("semesterPlanId", planSose26.getId().toString()))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.modulePrerequisites[?(@.moduleNumber == 'B3')].moduleName").value("TestmodulDrei"))
-				.andExpect(jsonPath("$.modulePrerequisites[?(@.moduleNumber == 'B3')].enrollmentStatus").value("BELEGT"))
-				.andExpect(jsonPath("$.modulePrerequisites[?(@.moduleNumber == 'B3')].fulfilled").value(true))
-				.andExpect(jsonPath("$.modulePrerequisites[?(@.moduleNumber == 'B2')].enrollmentStatus").value("OFFEN"))
-				.andExpect(jsonPath("$.modulePrerequisites[?(@.moduleNumber == 'B2')].fulfilled").value(false));
-	}
-
-	@Test
-	void getAllPrerequisitesOfModule_withPredecessorInSameSemester_shouldReturnNotFulfilled() throws Exception {
-		enroll(testm3, planSose26);
-
-		mockMvc.perform(get("/prerequisites/" + testm1.getId()).param("semesterPlanId", planSose26.getId().toString()))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.modulePrerequisites[?(@.moduleNumber == 'B3')].fulfilled").value(false));
-	}
-
-	@Test
-	void getAllPrerequisitesOfModule_withPassedExam_shouldReturnStatusBestanden() throws Exception {
-		Enrollment enrollment = enroll(testm3, planWise25);
-		passExam(enrollment);
-
-		mockMvc.perform(get("/prerequisites/" + testm1.getId()).param("semesterPlanId", planSose26.getId().toString()))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.modulePrerequisites[?(@.moduleNumber == 'B3')].enrollmentStatus").value("BESTANDEN"))
-				.andExpect(jsonPath("$.modulePrerequisites[?(@.moduleNumber == 'B3')].fulfilled").value(true));
-	}
-
-	@Test
-	void getAllPrerequisitesOfModule_withEctsPrerequisite_shouldReturnAchievedEcts() throws Exception {
-		ectsPrerequisite(testm1, 6, PrerequisiteMode.NOTWENDIG);
-		enroll(testm3, planWise25);   // 6 ECTS im Semester davor
-
-		mockMvc.perform(get("/prerequisites/" + testm1.getId()).param("semesterPlanId", planSose26.getId().toString()))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.ectsPrerequisites", hasSize(1)))
-				.andExpect(jsonPath("$.ectsPrerequisites[0].minimumEcts").value(6))
-				.andExpect(jsonPath("$.ectsPrerequisites[0].achievedEcts").value(6))
-				.andExpect(jsonPath("$.ectsPrerequisites[0].fulfilled").value(true));
-	}
-
-	@Test
-	void getAllPrerequisitesOfModule_withNoValidModuleId_shouldReturnNotFound() throws Exception {
-		mockMvc.perform(get("/prerequisites/999999").param("semesterPlanId", planSose26.getId().toString()))
-				.andExpect(status().isNotFound());
-	}
-
-	@Test
-	void getAllPrerequisitesOfModule_withNoValidSemesterPlanId_shouldReturnNotFound() throws Exception {
-		mockMvc.perform(get("/prerequisites/" + testm1.getId()).param("semesterPlanId", "999999"))
-				.andExpect(status().isNotFound());
-	}
-
-	@Test
-	void getAllPrerequisitesOfModule_withSemesterPlanOfOtherStudent_shouldReturnNotFound() throws Exception {
-		User otherStudent = JwtTestSupport.createUser(userRepository);
-		SemesterPlan otherPlan = new SemesterPlan();
-		otherPlan.setUser(otherStudent);
-		otherPlan.setSemester(sose26);
-		otherPlan = semesterPlanRepository.save(otherPlan);
-
-		mockMvc.perform(get("/prerequisites/" + testm1.getId()).param("semesterPlanId", otherPlan.getId().toString()))
-				.andExpect(status().isNotFound());
-	}
-
 	// --- POST /prerequisites/check ---
 
 	private ResultActions postCheck(String changes) throws Exception {
@@ -356,6 +273,20 @@ public class PrerequisiteControllerTest
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$", hasSize(1)))
 				.andExpect(jsonPath("$[0].modulePrerequisites[?(@.moduleNumber == 'B3')].fulfilled").value(true));
+	}
+
+	@Test
+	void checkPlannedChanges_withEctsPrerequisite_shouldReturnAchievedEcts() throws Exception {
+		ectsPrerequisite(testm1, 6, PrerequisiteMode.NOTWENDIG);
+		enroll(testm3, planWise25);   // 6 ECTS im Semester davor
+		enroll(testm1, planSose26);
+
+		postCheck("")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[1].ectsPrerequisites", hasSize(1)))
+				.andExpect(jsonPath("$[1].ectsPrerequisites[0].minimumEcts").value(6))
+				.andExpect(jsonPath("$[1].ectsPrerequisites[0].achievedEcts").value(6))
+				.andExpect(jsonPath("$[1].ectsPrerequisites[0].fulfilled").value(true));
 	}
 
 	@Test

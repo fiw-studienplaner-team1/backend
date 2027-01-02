@@ -16,7 +16,6 @@ import htw.team1.studyPlanner.exception.InvalidRequestException;
 import htw.team1.studyPlanner.exception.ResourceNotFoundException;
 import htw.team1.studyPlanner.module.entity.StudyModule;
 import htw.team1.studyPlanner.module.repository.ModuleRepository;
-import htw.team1.studyPlanner.prerequisite.dto.AllPrerequisitesOfModuleResponseDTO;
 import htw.team1.studyPlanner.prerequisite.dto.EctsPrerequisiteResponseDTO;
 import htw.team1.studyPlanner.prerequisite.dto.EnrollmentPrerequisitesResponseDTO;
 import htw.team1.studyPlanner.prerequisite.dto.PlannedChangeDTO;
@@ -59,33 +58,6 @@ public class PrerequisiteService
 		return prerequisiteRepository.findAll().stream()
 				.map(PrerequisiteService::prerequisiteToResponse)
 				.toList();
-	}
-
-	// Alle Voraussetzungen eines Moduls, jeweils mit Status und ob sie fuer den Zielplan erfuellt sind
-	@Transactional(readOnly = true)
-	public AllPrerequisitesOfModuleResponseDTO findAllPrerequisitesOfModule(Long userId, Long moduleId, Long semesterPlanId)
-	{
-		StudyModule studyModule = moduleRepository.findById(moduleId)
-				.orElseThrow(() -> new ResourceNotFoundException("Modul " + moduleId + " nicht gefunden."));
-		String moduleNumber = studyModule.getModuleNumber();
-
-		List<SemesterPlan> plans = semesterPlanRepository.findByUserIdOrderBySemesterStartDateAsc(userId);
-		Semester targetSemester = findPlanOrThrow(plans, semesterPlanId).getSemester();
-		PrerequisiteChecker checker = new PrerequisiteChecker(loadPlannedModules(userId, plans));
-
-		List<PrerequisiteResponseDTO> predecessorModules =
-				prerequisiteRepository.findBySuccessorModule_ModuleNumber(moduleNumber)
-						.stream()
-						.map(p -> checker.checkModulePrerequisite(p, targetSemester))
-						.toList();
-		List<EctsPrerequisiteResponseDTO> ectsPrerequisites =
-				ectsPrerequisiteRepository
-						.findEctsPrerequisitesByStudyModule_ModuleNumber(moduleNumber)
-						.stream()
-						.map(e -> checker.checkEctsPrerequisite(e, moduleId, targetSemester))
-						.toList();
-
-		return new AllPrerequisitesOfModuleResponseDTO(moduleId, moduleNumber, ectsPrerequisites, predecessorModules);
 	}
 
 	// Prueft alle Plaene der Studentin so, als waeren die geplanten Aenderungen schon ausgefuehrt. Speichert nichts.

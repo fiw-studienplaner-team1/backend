@@ -2,7 +2,6 @@ package htw.team1.studyPlanner.prerequisite.controller;
 
 import java.util.List;
 
-import htw.team1.studyPlanner.prerequisite.dto.AllPrerequisitesOfModuleResponseDTO;
 import htw.team1.studyPlanner.prerequisite.dto.EnrollmentPrerequisitesResponseDTO;
 import htw.team1.studyPlanner.prerequisite.dto.PrerequisiteCheckRequestDTO;
 import org.slf4j.Logger;
@@ -34,18 +33,6 @@ public class PrerequisiteController {
 		List<PrerequisitePredecessorAndSuccessorResponseDTO> prerequisites = this.prerequisiteService.findAllPrerequisites();
 		return ResponseEntity.status(HttpStatus.OK)
 				.body(prerequisites);
-	}
-
-	@GetMapping("/prerequisites/{moduleId}")
-	public ResponseEntity<AllPrerequisitesOfModuleResponseDTO> getAllPrerequisitesOfModule(@AuthenticationPrincipal Long userId,
-																										   @PathVariable Long moduleId,
-																						   @RequestParam Long semesterPlanId)
-	{
-		LOG.info("Alle Voraussetzungen von diesem Modul {} werden geladen", moduleId);
-
-		AllPrerequisitesOfModuleResponseDTO allPrerequisites = this.prerequisiteService.findAllPrerequisitesOfModule(userId, moduleId, semesterPlanId);
-		return ResponseEntity.status(HttpStatus.OK)
-				.body(allPrerequisites);
 	}
 
 	// POST /prerequisites/check - prueft alle Plaene der Studentin mit geplanten Aenderungen, speichert nichts
