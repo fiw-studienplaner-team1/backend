@@ -3,6 +3,7 @@ package htw.team1.studyPlanner.user.entity;
 import htw.team1.studyPlanner.enums.Role;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotEmpty;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -49,6 +50,12 @@ public class User
     // Zeitpunkt, zu dem die E-Mail-Adresse bestaetigt wurde. Leer = noch nicht bestaetigt, Login nicht erlaubt
     @Column(name = "email_verified_at")
     private LocalDateTime emailVerifiedAt;
+
+    // Allgemeines ECTS-Ziel pro Semester. Gilt fuer alle Semesterplaene ohne eigenes Ziel.
+    // DB-Standardwert 30, weil schon Konten in der Datenbank stehen.
+    @Column(name = "target_ects", nullable = false)
+    @ColumnDefault("30")
+    private int targetEcts = 30;
 
     // Rollen des Kontos, mindestens eine.
     // EAGER: Die Rollen werden immer sofort zusammen mit dem User geladen.
@@ -128,6 +135,16 @@ public class User
     public void setEmailVerifiedAt(LocalDateTime emailVerifiedAt)
     {
         this.emailVerifiedAt = emailVerifiedAt;
+    }
+
+    public int getTargetEcts()
+    {
+        return targetEcts;
+    }
+
+    public void setTargetEcts(int targetEcts)
+    {
+        this.targetEcts = targetEcts;
     }
 
     public Set<Role> getRoles()
