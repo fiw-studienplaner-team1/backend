@@ -10,7 +10,14 @@ public record PrerequisiteResponseDTO(
         PrerequisiteMode prerequisiteMode,  // NOTWENDIG oder EMPFOHLEN oder NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT
         String moduleName,
         EnrollmentStatus enrollmentStatus,
-        boolean fulfilled
+        String semesterLabel,               // Semester, in dem das Modul liegt (zB "SoSe 2027"), null wenn nicht eingeplant
+        boolean fulfilled,
+        boolean newlyBroken                 // notwendig und faellt erst durch die geplanten Aenderungen weg
 )
 {
+    public PrerequisiteResponseDTO withNewlyBroken(boolean newlyBroken)
+    {
+        return new PrerequisiteResponseDTO(moduleId, moduleNumber, prerequisiteMode, moduleName, enrollmentStatus,
+                semesterLabel, fulfilled, newlyBroken);
+    }
 }

@@ -3,6 +3,8 @@ package htw.team1.studyPlanner.prerequisite.controller;
 import java.util.List;
 
 import htw.team1.studyPlanner.prerequisite.dto.AllPrerequisitesOfModuleResponseDTO;
+import htw.team1.studyPlanner.prerequisite.dto.EnrollmentPrerequisitesResponseDTO;
+import htw.team1.studyPlanner.prerequisite.dto.PrerequisiteCheckRequestDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.*;
@@ -45,5 +47,15 @@ public class PrerequisiteController {
 		return ResponseEntity.status(HttpStatus.OK)
 				.body(allPrerequisites);
 	}
-	
+
+	// POST /prerequisites/check - prueft alle Plaene der Studentin mit geplanten Aenderungen, speichert nichts
+	// 200 OK | 400 Aenderung unvollstaendig oder doppelt | 404 Plan, Belegung oder Modul unbekannt oder fremd
+	@PostMapping("/prerequisites/check")
+	public ResponseEntity<List<EnrollmentPrerequisitesResponseDTO>> checkPlannedChanges(@AuthenticationPrincipal Long userId,
+																						 @RequestBody PrerequisiteCheckRequestDTO request)
+	{
+		LOG.info("Voraussetzungen aller Semesterplaene werden geprueft");
+
+		return ResponseEntity.ok(this.prerequisiteService.checkPlannedChanges(userId, request));
+	}
 }

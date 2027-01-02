@@ -1,8 +1,11 @@
 package htw.team1.studyPlanner.prerequisite.service;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import htw.team1.studyPlanner.enums.EnrollmentStatus;
 import htw.team1.studyPlanner.enums.PrerequisiteMode;
@@ -28,13 +31,16 @@ class PrerequisiteChecker
 	PrerequisiteResponseDTO checkModulePrerequisite(Prerequisite prerequisite, Semester targetSemester)
 	{
 		StudyModule predecessor = prerequisite.getPredecessorModule();
+		Optional<PlannedModule> enrollment = relevantEnrollmentOf(predecessor.getId());
 		return new PrerequisiteResponseDTO(
 				predecessor.getId(),
 				predecessor.getModuleNumber(),
 				prerequisite.getPrerequisiteMode(),
 				predecessor.getName(),
-				moduleStatusOf(predecessor.getId()),
-				isModulePrerequisiteFulfilled(prerequisite, targetSemester));
+				enrollment.map(PlannedModule::status).orElse(EnrollmentStatus.OFFEN),
+				enrollment.map(p -> p.semester().getSemesterLabel()).orElse(null),
+				isModulePrerequisiteFulfilled(prerequisite, targetSemester),
+				false);
 	}
 
 	// Prueft eine ECTS-Voraussetzung fuer ein Modul, das im Zielsemester liegt (oder liegen soll)
@@ -45,21 +51,23 @@ class PrerequisiteChecker
 				ectsPrerequisite.getMinimumEcts(),
 				ectsPrerequisite.getPrerequisiteMode(),
 				achieved,
-				achieved >= ectsPrerequisite.getMinimumEcts());
+				achieved >= ectsPrerequisite.getMinimumEcts(),
+				false);
 	}
 
-	// Status eines Moduls bei der Studentin, ueber alle seine Belegungen zusammengefasst
-	private EnrollmentStatus moduleStatusOf(Long moduleId)
+	// Die Belegung, die fuer ein Modul zaehlt, wenn es mehrere gibt (z. B. nach nicht bestandenem Versuch wiederholt):
+	// die bestandene, sonst die frueheste belegte, sonst die letzte nicht bestandene. Leer, wenn nicht eingeplant.
+	private Optional<PlannedModule> relevantEnrollmentOf(Long moduleId)
 	{
-		List<EnrollmentStatus> statuses = plannedModules.stream()
-				.filter(p -> p.isModule(moduleId))
-				.map(PlannedModule::status)
-				.toList();
+		Comparator<PlannedModule> byStart = Comparator.comparing(PlannedModule::startDate);
+		return withStatus(moduleId, EnrollmentStatus.BESTANDEN).min(byStart)
+				.or(() -> withStatus(moduleId, EnrollmentStatus.BELEGT).min(byStart))
+				.or(() -> withStatus(moduleId, EnrollmentStatus.NICHT_BESTANDEN).max(byStart));
+	}
 
-		if (statuses.contains(EnrollmentStatus.BESTANDEN)) return EnrollmentStatus.BESTANDEN;
-		if (statuses.contains(EnrollmentStatus.BELEGT)) return EnrollmentStatus.BELEGT;
-		if (statuses.contains(EnrollmentStatus.NICHT_BESTANDEN)) return EnrollmentStatus.NICHT_BESTANDEN;
-		return EnrollmentStatus.OFFEN;
+	private Stream<PlannedModule> withStatus(Long moduleId, EnrollmentStatus status)
+	{
+		return plannedModules.stream().filter(p -> p.isModule(moduleId) && p.status() == status);
 	}
 
 	// Modul-Voraussetzung erfuellt, wenn eine Belegung des Vorgaengers bestanden ist (egal in welchem Semester)
@@ -92,7 +100,7 @@ class PrerequisiteChecker
 	// Liegt das Modul vor dem Zielsemester (bzw. im selben, wenn der Modus das erlaubt)?
 	private static boolean isEarlyEnough(PlannedModule plannedModule, Semester targetSemester, PrerequisiteMode mode)
 	{
-		LocalDate start = plannedModule.semester().getStartDate();
+		LocalDate start = plannedModule.startDate();
 		LocalDate targetStart = targetSemester.getStartDate();
 		return start.isBefore(targetStart) || (mode.isSameSemesterAllowed() && start.isEqual(targetStart));
 	}
