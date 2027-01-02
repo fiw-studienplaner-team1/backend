@@ -212,6 +212,25 @@ class PrerequisiteCheckTest
         assertTrue(ects.newlyBroken());
     }
 
+    // Nur die Grenze auf Antrag gilt als notwendig, die regulaere (hoehere) ist empfohlen
+    @Test
+    void check_withBachelorThesisLimits_shouldOnlyReportLimitWithApplicationAsNewlyBroken()
+    {
+        requiresEcts(fachpraktikum, 10, PrerequisiteMode.NOTWENDIG_AUF_ANTRAG);
+        requiresEcts(fachpraktikum, 16, PrerequisiteMode.EMPFOHLEN);
+        Long programming = enroll(prog1, wise25, EnrollmentStatus.BELEGT);
+        Long project = enroll(seProjekt, wise25, EnrollmentStatus.BELEGT);
+        Long thesis = enroll(fachpraktikum, wise26, EnrollmentStatus.BELEGT);
+
+        var withApplication = find(check(remove(programming)), thesis).ectsPrerequisites();   // noch 10 ECTS
+        assertTrue(withApplication.get(0).fulfilled());
+        assertFalse(withApplication.get(1).fulfilled());
+        assertFalse(withApplication.get(1).newlyBroken());
+
+        var tooFew = find(check(remove(project)), thesis).ectsPrerequisites();                // noch 6 ECTS
+        assertTrue(tooFew.get(0).newlyBroken());
+    }
+
     // --- Einplanen ---
 
     @Test
@@ -376,10 +395,15 @@ class PrerequisiteCheckTest
 
     private void requiresEcts(StudyModule module, int minimumEcts)
     {
+        requiresEcts(module, minimumEcts, PrerequisiteMode.NOTWENDIG);
+    }
+
+    private void requiresEcts(StudyModule module, int minimumEcts, PrerequisiteMode mode)
+    {
         EctsPrerequisite ectsPrerequisite = new EctsPrerequisite();
         ectsPrerequisite.setStudyModule(module);
         ectsPrerequisite.setMinimumEcts(minimumEcts);
-        ectsPrerequisite.setPrerequisiteMode(PrerequisiteMode.NOTWENDIG);
+        ectsPrerequisite.setPrerequisiteMode(mode);
         ectsPrerequisites.add(ectsPrerequisite);
     }
 }

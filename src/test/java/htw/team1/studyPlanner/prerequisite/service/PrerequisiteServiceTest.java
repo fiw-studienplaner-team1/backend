@@ -277,7 +277,7 @@ class PrerequisiteServiceTest
     }
 
     @Test
-    void findAllPrerequisitesOfModule_withBachelorThesisBetween141And150Ects_shouldOnlyFulfillNotwendig()
+    void findAllPrerequisitesOfModule_withBachelorThesisBetween141And150Ects_shouldOnlyFulfillAufAntrag()
     {
         givenBachelorThesisPrerequisites();
         enrollFiller(145, wise25, EnrollmentStatus.BESTANDEN);
@@ -422,7 +422,7 @@ class PrerequisiteServiceTest
     private void givenBachelorThesisPrerequisites()
     {
         givenEctsPrerequisites(bachelorarbeit,
-                ects(bachelorarbeit, 141, PrerequisiteMode.NOTWENDIG),
+                ects(bachelorarbeit, 141, PrerequisiteMode.NOTWENDIG_AUF_ANTRAG),
                 ects(bachelorarbeit, 151, PrerequisiteMode.EMPFOHLEN));
     }
 }

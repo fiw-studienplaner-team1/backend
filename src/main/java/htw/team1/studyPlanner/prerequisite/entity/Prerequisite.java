@@ -4,7 +4,7 @@ import htw.team1.studyPlanner.module.entity.StudyModule;
 import htw.team1.studyPlanner.enums.PrerequisiteMode;
 import jakarta.persistence.*;
 
-//TODO erweitern um nicht-Modul-Vorraussetzungen
+// Modul als Voraussetzung fuer ein anderes Modul. ECTS-Voraussetzungen stehen in EctsPrerequisite.
 @Entity
 @Table(name="module_prerequisites", uniqueConstraints={
 	    @UniqueConstraint(
@@ -23,8 +23,6 @@ public class Prerequisite
     @JoinColumn(name="fk_successor_module_number", referencedColumnName="module_number", nullable=false)
 	private StudyModule successorModule;
 
-	// TODO nullable=false lockern, wenn nicht-Modul-Voraussetzungen dazukommen;
-	// dann muessen auch die Mapper im PrerequisiteService und die DTOs null behandeln
 	@ManyToOne
 	@JoinColumn(name="fk_predecessor_module_number", referencedColumnName="module_number", nullable=false)
 	private StudyModule predecessorModule;
