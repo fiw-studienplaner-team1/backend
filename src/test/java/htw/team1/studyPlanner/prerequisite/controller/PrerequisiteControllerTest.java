@@ -7,8 +7,10 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -273,6 +275,42 @@ public class PrerequisiteControllerTest
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$", hasSize(1)))
 				.andExpect(jsonPath("$[0].modulePrerequisites[?(@.moduleNumber == 'B3')].fulfilled").value(true));
+	}
+
+	// Ein Versuch aendert nichts am Plan, aber am Status des Vorgaengers. Die naechste Pruefung muss das beruecksichtigen.
+	@Test
+	void checkPlannedChanges_afterExamAttemptCreatedUpdatedAndDeleted_shouldReturnNewState() throws Exception {
+		Enrollment predecessor = enroll(testm3, planWise25);
+		enroll(testm1, planSose26);
+		expectPredecessorOfB1("BELEGT", true);
+
+		// Nicht bestanden eingetragen
+		mockMvc.perform(post("/semesterplans/" + planWise25.getId() + "/enrollments/" + predecessor.getId() + "/exam-attempts")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"passed\": false}"))
+				.andExpect(status().is2xxSuccessful());
+		expectPredecessorOfB1("NICHT_BESTANDEN", false);
+
+		// Auf bestanden geaendert
+		Long attemptId = examAttemptRepository.findAll().get(0).getId();
+		mockMvc.perform(put("/exam-attempts/" + attemptId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"passed\": true}"))
+				.andExpect(status().isOk());
+		expectPredecessorOfB1("BESTANDEN", true);
+
+		// Geloescht: wieder nur belegt
+		mockMvc.perform(delete("/exam-attempts/" + attemptId)).andExpect(status().is2xxSuccessful());
+		expectPredecessorOfB1("BELEGT", true);
+	}
+
+	// Aktueller Stand der Voraussetzung B3 (notwendig) von B1
+	private void expectPredecessorOfB1(String enrollmentStatus, boolean fulfilled) throws Exception {
+		String predecessor = "$[?(@.moduleNumber == 'B1')].modulePrerequisites[?(@.moduleNumber == 'B3')]";
+		postCheck("")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath(predecessor + ".enrollmentStatus").value(enrollmentStatus))
+				.andExpect(jsonPath(predecessor + ".fulfilled").value(fulfilled));
 	}
 
 	@Test
