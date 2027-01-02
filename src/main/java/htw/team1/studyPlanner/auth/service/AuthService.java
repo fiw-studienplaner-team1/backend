@@ -21,10 +21,8 @@ import org.springframework.stereotype.Service;
 import htw.team1.studyPlanner.enums.Cycle;
 import htw.team1.studyPlanner.enums.Role;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.Year;
-import java.util.Locale;
 import java.util.Set;
 
 @Service
@@ -36,13 +34,15 @@ public class AuthService
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final EmailVerificationService emailVerificationService;
+    private final InvitationService invitationService;
 
     public AuthService(UserRepository userRepository,
                        StudentRepository studentRepository,
                        SemesterService semesterService,
                        PasswordEncoder passwordEncoder,
                        JwtUtil jwtUtil,
-                       EmailVerificationService emailVerificationService)
+                       EmailVerificationService emailVerificationService,
+                       InvitationService invitationService)
     {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
@@ -50,19 +50,16 @@ public class AuthService
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
         this.emailVerificationService = emailVerificationService;
+        this.invitationService = invitationService;
     }
 
     // Liefert bewusst kein JWT: Anmelden geht erst, wenn die E-Mail-Adresse bestaetigt ist
     @Transactional
     public void register(RegisterRequestDTO req)
     {
-        if (!req.password().equals(req.passwordRepeat()))
-            throw new InvalidRequestException("Passwörter stimmen nicht überein");
-        // BCrypt verarbeitet hoechstens 72 Bytes (Umlaute/Emojis zaehlen mehrfach)
-        if (req.password().getBytes(StandardCharsets.UTF_8).length > 72)
-            throw new InvalidRequestException("Das Passwort ist zu lang.");
+        CredentialRules.validatePassword(req.password(), req.passwordRepeat());
         validateMatriculationSemester(req.matriculationCycle(), req.matriculationYear());
-        String email = normalizeEmail(req.email());
+        String email = CredentialRules.normalizeEmail(req.email());
         if (userRepository.existsByEmailAddress(email))
             throw new ConflictException("E-Mail ist bereits registriert");
 
@@ -82,7 +79,7 @@ public class AuthService
     @Transactional
     public AuthResponseDTO login(LoginRequestDTO req)
     {
-        User user = userRepository.findByEmailAddress(normalizeEmail(req.email()))
+        User user = userRepository.findByEmailAddress(CredentialRules.normalizeEmail(req.email()))
                 .filter(u -> u.getArchivedAt() == null)
                 .filter(u -> passwordEncoder.matches(req.password(), u.getPassword())) //checked gehashte passwoerter
                 .orElseThrow(() -> new BadCredentialsException("Ungueltige Zugangsdaten")); //bewusst nicht eindeutige nachricht
@@ -95,11 +92,13 @@ public class AuthService
 
     // Schickt den Bestaetigungslink erneut. Bei unbekannten, archivierten oder schon bestaetigten Konten
     // passiert nichts, auch kein Fehler: Die Antwort soll nicht verraten, ob es das Konto gibt.
+    // Eingeladene bekommen auch keinen: Sie wuerden sonst bestaetigt, ohne ein Passwort festgelegt zu haben.
     @Transactional
     public void resendVerification(ResendVerificationRequestDTO req)
     {
-        userRepository.findByEmailAddress(normalizeEmail(req.email()))
+        userRepository.findByEmailAddress(CredentialRules.normalizeEmail(req.email()))
                 .filter(u -> u.getArchivedAt() == null)
+                .filter(u -> !invitationService.hasOpenInvitation(u))
                 .ifPresent(emailVerificationService::resend);
     }
 
@@ -113,9 +112,5 @@ public class AuthService
         {
             throw new InvalidRequestException("Der Studienbeginn darf nicht in der Zukunft liegen.");
         }
-    }
-    // Vereinheitlicht die E-Mail (ohne Leerzeichen am Rand, nur Kleinbuchstaben), damit Anna@x.de und anna@x.de dasselbe Konto sind
-    private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

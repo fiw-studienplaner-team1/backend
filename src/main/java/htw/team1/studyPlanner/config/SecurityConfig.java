@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -15,6 +16,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
+@EnableMethodSecurity  // Aktiviert @PreAuthorize in den Controllern
 public class SecurityConfig
 {
 
@@ -47,9 +49,10 @@ public class SecurityConfig
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(request -> request
-                        // Registrierung, Login und E-Mail-Bestaetigung sind ohne Token erreichbar
+                        // Registrierung, Login, E-Mail-Bestaetigung und das Annehmen einer Einladung sind ohne Token erreichbar
                         .requestMatchers("/auth/login", "/auth/register",
-                                "/auth/verify-email", "/auth/resend-verification").permitAll()
+                                "/auth/verify-email", "/auth/resend-verification",
+                                "/auth/accept-invitation").permitAll()
                         // Swagger-Dokumentation
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // alles andere nur mit gueltigem Token

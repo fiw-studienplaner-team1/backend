@@ -95,6 +95,12 @@ public class User
         return password;
     }
 
+    // Nur den BCrypt-Hash uebergeben, niemals das Klartext-Passwort
+    public void setPassword(String password)
+    {
+        this.password = password;
+    }
+
     public LocalDateTime getCreatedAt()
     {
         return createdAt;

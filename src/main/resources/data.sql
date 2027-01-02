@@ -37,9 +37,12 @@ INSERT INTO user_roles (fk_user_id, role, assigned_at)
 SELECT id, 'STUDENT', NOW() FROM users WHERE id NOT IN (SELECT fk_user_id FROM user_roles);
 
 -- Testkonten und Konten aus der Zeit vor der E-Mail-Bestaetigung gelten als bestaetigt, sonst schlaegt ihr Login fehl.
--- Neu registrierte Konten haben immer eine Zeile in email_verification_tokens und bleiben deshalb unbestaetigt.
+-- Neu registrierte Konten haben immer eine Zeile in email_verification_tokens, eingeladene eine in invitation_tokens.
+-- Beide bleiben deshalb unbestaetigt.
 UPDATE users SET email_verified_at = created_at
-WHERE email_verified_at IS NULL AND id NOT IN (SELECT fk_user_id FROM email_verification_tokens);
+WHERE email_verified_at IS NULL
+  AND id NOT IN (SELECT fk_user_id FROM email_verification_tokens)
+  AND id NOT IN (SELECT fk_user_id FROM invitation_tokens);
 
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Programmierung 1','Prog1','B11',1,6,'PFLICHT',6,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
 INSERT INTO modules (name, short_name, module_number, recommended_semester, ects, module_type, weekly_hours, cycle, module_form, gradable) VALUES ('Rechnerarchitektur/Betriebssysteme','RABS','B12',1,5,'PFLICHT',4,'WISE','SL_PCÜ', true) ON CONFLICT DO NOTHING;
