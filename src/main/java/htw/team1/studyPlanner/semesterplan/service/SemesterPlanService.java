@@ -17,6 +17,7 @@ import htw.team1.studyPlanner.semester.service.SemesterService;
 import htw.team1.studyPlanner.semesterplan.dto.LockSemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanResponseDTO;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanTargetEctsRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanTypeRequestDTO;
 import htw.team1.studyPlanner.semesterplan.entity.SemesterPlan;
 import htw.team1.studyPlanner.semesterplan.repository.SemesterPlanRepository;
@@ -147,7 +148,7 @@ public class SemesterPlanService
         LOG.info("Semesterplan {} fuer {} angelegt", saved.getId(), semester.getSemesterLabel());
 
         // 5. Als Response-DTO zurueckgeben (neuer Plan, noch keine Belegungen)
-        return toResponse(saved, List.of());
+        return toResponse(saved, List.of(), generalTargetEcts(userId));
     }
 
     // In welchem Semester wird der neue Plan angelegt?
@@ -220,16 +221,19 @@ public class SemesterPlanService
         Map<Long, SemesterPlan> planBySemesterId = semesterPlans.stream()
                 .collect(Collectors.toMap(plan -> plan.getSemester().getId(), Function.identity()));
 
+        // Allgemeines ECTS-Ziel, gilt fuer alle Plaene ohne eigenes Ziel und fuer Luecken
+        int generalTargetEcts = generalTargetEcts(userId);
+
         List<SemesterPlanResponseDTO> result = new ArrayList<>();
         for (Semester semester : semestersInRange)
         {
             SemesterPlan semesterPlan = planBySemesterId.get(semester.getId());
             if (semesterPlan == null)
             {
-                result.add(toGapResponse(semester));
+                result.add(toGapResponse(semester, generalTargetEcts));
             } else
             {
-                result.add(toResponse(semesterPlan, findEnrollmentsOfSemesterPlan(semesterPlan, allEnrollments, enrollmentIdsWithAttempts)));
+                result.add(toResponse(semesterPlan, findEnrollmentsOfSemesterPlan(semesterPlan, allEnrollments, enrollmentIdsWithAttempts), generalTargetEcts));
             }
         }
         return result;
@@ -289,6 +293,26 @@ public class SemesterPlanService
         return toResponseWithEnrollments(saved);
     }
 
+    // Sperrt oder entsperrt alle Semesterplaene der Studentin auf einmal.
+    // Entweder aendern sich alle oder keiner: saveAll laeuft in einer Transaktion.
+    public List<SemesterPlanResponseDTO> setAllLocked(Long userId, LockSemesterPlanRequestDTO request)
+    {
+        // 1. Body mit locked vorhanden, sonst 400 Bad Request
+        if (request == null || request.locked() == null)
+        {
+            throw new InvalidRequestException("locked fehlt im Request-Body.");
+        }
+
+        // 2. Sperrstatus bei allen Plaenen setzen und zusammen speichern
+        List<SemesterPlan> semesterPlans = semesterPlanRepository.findByUserIdOrderBySemesterStartDateAsc(userId);
+        semesterPlans.forEach(semesterPlan -> semesterPlan.setLocked(request.locked()));
+        semesterPlanRepository.saveAll(semesterPlans);
+        LOG.info("{} Semesterplaene: locked = {}", semesterPlans.size(), request.locked());
+
+        // 3. Alle Plaene zurueckgeben, wie beim GET
+        return getSemesterPlans(userId);
+    }
+
     // Kennzeichnet einen Semesterplan der Studentin als regulaeres, Urlaubs- oder Auslandssemester.
     public SemesterPlanResponseDTO setSemesterPlanType(Long userId, Long semesterPlanId, SemesterPlanTypeRequestDTO request)
     {
@@ -324,6 +348,34 @@ public class SemesterPlanService
         LOG.info("Semesterplan {} ({}): semesterPlanType = {}", semesterPlanId, label, saved.getSemesterPlanType());
 
         // 6. Als Response-DTO zurueckgeben, inkl. seiner aktuellen Belegungen
+        return toResponseWithEnrollments(saved);
+    }
+
+    // Setzt das eigene ECTS-Ziel eines Semesterplans. null setzt es zurueck, dann gilt das allgemeine Ziel.
+    // Bewusst auch bei gesperrten Plaenen erlaubt: Die Sperre schuetzt die Module, nicht das Ziel.
+    public SemesterPlanResponseDTO setTargetEcts(Long userId, Long semesterPlanId, SemesterPlanTargetEctsRequestDTO request)
+    {
+        // 1. Body vorhanden und Wert null oder 0 bis 50, sonst 400 Bad Request
+        if (request == null)
+        {
+            throw new InvalidRequestException("Request-Body fehlt.");
+        }
+        Integer targetEcts = request.targetEcts();
+        if (targetEcts != null && (targetEcts < 0 || targetEcts > 50))
+        {
+            throw new InvalidRequestException("targetEcts muss zwischen 0 und 50 liegen.");
+        }
+
+        // 2. Plan der Studentin suchen, sonst 404 Not Found (auch bei Plaenen anderer Studentinnen)
+        SemesterPlan semesterPlan = semesterPlanRepository.findByIdAndUserId(semesterPlanId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Semesterplan " + semesterPlanId + " nicht gefunden."));
+
+        // 3. ECTS-Ziel setzen und speichern
+        semesterPlan.setTargetEcts(targetEcts);
+        SemesterPlan saved = semesterPlanRepository.save(semesterPlan);
+
+        // 4. Als Response-DTO zurueckgeben, inkl. seiner aktuellen Belegungen
         return toResponseWithEnrollments(saved);
     }
 
@@ -384,9 +436,10 @@ public class SemesterPlanService
 
     // Luecke: Semester ohne Plan zwischen erstem und letztem Plan. id ist null, weil es keinen Plan gibt;
     // ueber semesterId kann das Frontend die Luecke per POST /semesterplans wieder fuellen.
-    private static SemesterPlanResponseDTO toGapResponse(Semester semester)
+    private static SemesterPlanResponseDTO toGapResponse(Semester semester, int generalTargetEcts)
     {
-        return new SemesterPlanResponseDTO(null, semester.getId(), semester.getSemesterLabel(), List.of(), false, SemesterPlanType.REGULAER);
+        return new SemesterPlanResponseDTO(null, semester.getId(), semester.getSemesterLabel(), List.of(), false,
+                SemesterPlanType.REGULAER, null, generalTargetEcts);
     }
 
     // Laedt die Belegungen eines einzelnen Plans und wandelt ihn damit in das Response-DTO um.
@@ -405,19 +458,31 @@ public class SemesterPlanService
                 .map(enrollment -> EnrollmentService.toResponse(enrollment,
                         enrollmentIdsWithAttempts.contains(enrollment.getId())))
                 .toList();
-        return toResponse(semesterPlan, enrollmentDtos);
+        return toResponse(semesterPlan, enrollmentDtos, generalTargetEcts(semesterPlan.getUser().getId()));
     }
 
     // Wandelt die Entity in das Response-DTO um (POST: Belegungen leer, GET: mit Belegungen)
-    private static SemesterPlanResponseDTO toResponse(SemesterPlan semesterPlan, List<EnrollmentResponseDTO> enrollments)
+    private static SemesterPlanResponseDTO toResponse(SemesterPlan semesterPlan, List<EnrollmentResponseDTO> enrollments,
+                                                      int generalTargetEcts)
     {
+        Integer ownTargetEcts = semesterPlan.getTargetEcts();
         return new SemesterPlanResponseDTO(
                 semesterPlan.getId(),
                 semesterPlan.getSemester().getId(),
                 semesterPlan.getSemester().getSemesterLabel(),
                 enrollments,
                 semesterPlan.isLocked(),
-                semesterPlan.getSemesterPlanType()
+                semesterPlan.getSemesterPlanType(),
+                ownTargetEcts,
+                ownTargetEcts != null ? ownTargetEcts : generalTargetEcts
         );
+    }
+
+    // Allgemeines ECTS-Ziel des Kontos
+    private int generalTargetEcts(Long userId)
+    {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Konto nicht gefunden."))
+                .getTargetEcts();
     }
 }

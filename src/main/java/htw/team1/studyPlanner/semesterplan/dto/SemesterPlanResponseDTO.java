@@ -9,10 +9,14 @@ import java.util.List;
 // und GET (alle Plaene mit ihren Belegungen) zurueckgegeben.
 // TODO: Im FE-Refinement anpassen: JSON-Feld modules -> enrollments (Eintraege sind Belegungen, id = Belegungs-ID),
 //  hier und im Frontend plan.modules (Interface Semesterplan). Nur gemeinsam aendern, sonst bricht die Planansicht.
+// targetEcts: eigenes ECTS-Ziel des Plans, null = keins. effectiveTargetEcts: das geltende Ziel
+// (das eigene, sonst das allgemeine des Kontos).
 public record SemesterPlanResponseDTO(Long id, Long semesterId, String semesterLabel,
                                       List<EnrollmentResponseDTO> modules,
                                       boolean locked,
-                                      SemesterPlanType semesterPlanType)
+                                      SemesterPlanType semesterPlanType,
+                                      Integer targetEcts,
+                                      int effectiveTargetEcts)
 {
 }
 
