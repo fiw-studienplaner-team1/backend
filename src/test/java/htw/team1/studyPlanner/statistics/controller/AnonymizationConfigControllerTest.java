@@ -13,12 +13,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.web.FilterChainProxy;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Instant;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -163,5 +166,31 @@ class AnonymizationConfigControllerTest
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"minGroupSize\": 11}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getConfig_WithoutToken_ShouldReturnUnauthorized() throws Exception
+    {
+        mockMvcWithoutToken().perform(get("/admin/anonymization-config"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void updateConfig_WithoutToken_ShouldReturnUnauthorizedAndKeepOldValue() throws Exception
+    {
+        mockMvcWithoutToken().perform(put("/admin/anonymization-config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"minGroupSize\": 5}"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(configRepository.findById(1L).orElseThrow().getMinGroupSize()).isEqualTo(3);
+    }
+
+    // Eigenes MockMvc ohne Default-Token, aber mit den echten Security-Filtern
+    private MockMvc mockMvcWithoutToken()
+    {
+        return MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean(FilterChainProxy.class))
+                .build();
     }
 }
