@@ -638,6 +638,23 @@ class SemesterPlanControllerTest {
         assertThat(semesterplanRepository.findById(plan.getId()).orElseThrow().isLocked()).isFalse();
     }
 
+    @Test
+    void setLocked_WhenAllPlansWereLocked_ShouldUnlockOnlyThisPlan() throws Exception
+    {
+        SemesterPlan first = createPlan(winter);
+        createPlan(semestersAfter(winter, 1));
+        putAllLocked("{\"locked\": true}").andExpect(status().isOk());
+
+        mockMvc.perform(put("/semesterplans/" + first.getId() + "/locked")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"locked\": false}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].locked", contains(false, true)));
+    }
+
     // ---------- Plan leeren: POST /semesterplans/clear-enrollments ----------
 
     @Test
@@ -1151,6 +1168,23 @@ class SemesterPlanControllerTest {
         putTargetEcts(otherPlan.getId(), "{\"targetEcts\": 10}").andExpect(status().isNotFound());
 
         assertThat(semesterplanRepository.findById(otherPlan.getId()).orElseThrow().getTargetEcts()).isNull();
+    }
+
+    // ---------- Ohne Anmeldung ----------
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/semesterplans/locked", "/semesterplans/1/target-ects"})
+    void putEndpoints_WithoutToken_ShouldReturnUnauthorized(String path) throws Exception
+    {
+        // Eigenes MockMvc ohne Token, das aus setUp schickt immer eins mit
+        MockMvc withoutToken = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean(FilterChainProxy.class))
+                .build();
+
+        withoutToken.perform(put(path)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isUnauthorized());
     }
 
     // Studierendenprofil fuer testUser mit diesem Startsemester
