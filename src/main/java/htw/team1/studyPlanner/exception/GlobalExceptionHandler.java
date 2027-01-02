@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.Instant;
 import java.util.stream.Collectors;
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 //   400 Bad Request  InvalidRequestException, kaputtes JSON, falscher Typ in der URL, Validierungsfehler
 //   401 Unauthorized bei falschen Login-Daten
 //   403 Forbidden    EmailNotVerifiedException (Login vor der E-Mail-Bestaetigung)
+//   403 Forbidden    AccessDeniedException (eingeloggt, aber nicht die berechtigende Rolle)
 //   404 Not Found    ResourceNotFoundException
 //   409 Conflict     ConflictException, DataIntegrityViolationException (gleichzeitige Doppel-Anfrage)
 //   410 Gone         LinkExpiredException
@@ -60,6 +62,13 @@ public class GlobalExceptionHandler
     {
         LOG.warn("Datenbank-Constraint verletzt bei {}: {}", request.getRequestURI(), ex.getMostSpecificCause().getMessage());
         return build(HttpStatus.CONFLICT, "Die Daten wurden gerade geaendert. Bitte neu laden.", request);
+    }
+
+    // 403 Forbidden: eingeloggt, aber ohne die passende Rolle (@PreAuthorize)
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request)
+    {
+        return build(HttpStatus.FORBIDDEN, "Keine Berechtigung fuer diese Aktion.", request);
     }
 
     // 400 Bad Request: fehlender oder nicht lesbarer Request-Body (z. B. leerer PUT-Body beim Verschieben)
