@@ -20,7 +20,7 @@ public class SemesterPlan
     @Column(name = "id")
     private Long id;
 
-    // Gewuenschte ECTS
+    // Gewuenschte ECTS, null = kein eigenes Ziel, es gilt das allgemeine Ziel des Kontos (User.targetEcts)
     @Column(name = "target_ects")
     private Integer targetEcts;
 

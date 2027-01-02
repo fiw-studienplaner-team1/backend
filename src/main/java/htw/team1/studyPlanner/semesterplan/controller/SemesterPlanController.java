@@ -4,6 +4,7 @@ import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanResponseDTO;
 import htw.team1.studyPlanner.enrollment.dto.ClearEnrollmentsResponseDTO;
 import htw.team1.studyPlanner.semesterplan.dto.LockSemesterPlanRequestDTO;
+import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanTargetEctsRequestDTO;
 import htw.team1.studyPlanner.semesterplan.dto.SemesterPlanTypeRequestDTO;
 import htw.team1.studyPlanner.semesterplan.service.SemesterPlanService;
 import org.slf4j.Logger;
@@ -128,6 +129,19 @@ public class SemesterPlanController
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(plan);
+    }
+
+    // PUT /semesterplans/{semesterPlanId}/target-ects - setzt das eigene ECTS-Ziel eines Semesterplans
+    // null setzt es zurueck, dann gilt das allgemeine Ziel. Auch bei gesperrten Plaenen erlaubt.
+    // 200 OK | 400 Body fehlt oder Wert nicht zwischen 0 und 50 | 401 nicht angemeldet | 404 Plan unbekannt
+    @PutMapping("/{semesterPlanId}/target-ects")
+    public ResponseEntity<SemesterPlanResponseDTO> setTargetEcts(@AuthenticationPrincipal Long userId,
+                                                                 @PathVariable Long semesterPlanId,
+                                                                 @RequestBody SemesterPlanTargetEctsRequestDTO request)
+    {
+        LOG.info("ECTS-Ziel von Semesterplan {} wird gesetzt", semesterPlanId);
+
+        return ResponseEntity.ok(this.semesterPlanService.setTargetEcts(userId, semesterPlanId, request));
     }
 
     // POST /semesterplans/clear-enrollments - entfernt in allen ungesperrten Plaenen der Studentin

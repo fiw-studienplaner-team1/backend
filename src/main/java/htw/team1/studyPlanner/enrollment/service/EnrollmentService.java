@@ -46,9 +46,8 @@ public class EnrollmentService
         this.examAttemptRepository = examAttemptRepository;
     }
 
-    //TODO: hat Keine ECTS/SWS-Validierung
-    //Wenn ein Modul in einen Plan eingeplant wird, wird nicht geprueft, ob die ECTS- oder SWS-Grenze ueberschritten wird.
-    // Die Entity hat targetEcts und targetWeeklyHours, aber diese werden nie geprueft.
+    // Das ECTS-Ziel wird beim Einplanen bewusst nicht geprueft: Ueberschreiten ist erlaubt,
+    // das Frontend markiert es nur.
 
     // Schreibt ein Modul in einen Semesterplan der eingeloggten Userin ein (legt eine Belegung an)
     public EnrollmentResponseDTO enrollToSemesterPlan(Long userId, Long semesterPlanId, EnrollmentRequestDTO request)

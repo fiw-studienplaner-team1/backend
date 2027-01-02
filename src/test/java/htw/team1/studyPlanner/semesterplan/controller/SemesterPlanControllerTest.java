@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -978,6 +979,117 @@ class SemesterPlanControllerTest {
                         .content("{\"semesterId\": " + past.getId() + "}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.semesterLabel", is("SoSe 2015")));
+    }
+
+    // ---------- Eigenes ECTS-Ziel: PUT /semesterplans/{id}/target-ects ----------
+
+    private ResultActions putTargetEcts(Long semesterPlanId, String body) throws Exception
+    {
+        return mockMvc.perform(put("/semesterplans/" + semesterPlanId + "/target-ects")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    private void setGeneralTargetEcts(int targetEcts)
+    {
+        testUser.setTargetEcts(targetEcts);
+        testUser = userRepository.saveAndFlush(testUser);
+    }
+
+    @Test
+    void createPlan_WhenNoTargetGiven_ShouldUseGeneralTargetEcts() throws Exception
+    {
+        mockMvc.perform(post("/semesterplans"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.targetEcts", nullValue()))
+                .andExpect(jsonPath("$.effectiveTargetEcts", is(30)));
+    }
+
+    @Test
+    void getPlans_WhenGeneralTargetChanged_ShouldOnlyAffectPlansWithoutOwnTargetAndGaps() throws Exception
+    {
+        // WiSe 2030/31 mit eigenem Ziel, SoSe 2031 ist eine Luecke, WiSe 2031/32 ohne eigenes Ziel
+        SemesterPlan ownTarget = createPlan(winter);
+        semesterService.getOrCreateFollowingSemester(winter);
+        createPlan(semestersAfter(winter, 2));
+        putTargetEcts(ownTarget.getId(), "{\"targetEcts\": 10}").andExpect(status().isOk());
+
+        setGeneralTargetEcts(25);
+
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[*].effectiveTargetEcts", contains(10, 25, 25)))
+                .andExpect(jsonPath("$[*].targetEcts", contains(is(10), nullValue(), nullValue())));
+    }
+
+    // 0 und 50 sind die Grenzen und noch erlaubt
+    @ParameterizedTest
+    @ValueSource(ints = {0, 22, 50})
+    void setTargetEcts_WithValidValue_ShouldSaveAndReturnIt(int value) throws Exception
+    {
+        SemesterPlan plan = createPlan(winter);
+
+        putTargetEcts(plan.getId(), "{\"targetEcts\": " + value + "}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targetEcts", is(value)))
+                .andExpect(jsonPath("$.effectiveTargetEcts", is(value)));
+
+        mockMvc.perform(get("/semesterplans"))
+                .andExpect(jsonPath("$[0].targetEcts", is(value)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"targetEcts\": null}", "{}"})
+    void setTargetEcts_WithNull_ShouldResetToGeneralTarget(String body) throws Exception
+    {
+        setGeneralTargetEcts(25);
+        SemesterPlan plan = createPlan(winter);
+        putTargetEcts(plan.getId(), "{\"targetEcts\": 10}").andExpect(status().isOk());
+
+        putTargetEcts(plan.getId(), body)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targetEcts", nullValue()))
+                .andExpect(jsonPath("$.effectiveTargetEcts", is(25)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"targetEcts\": -1}", "{\"targetEcts\": 51}", ""})
+    void setTargetEcts_WithInvalidBody_ShouldReturnBadRequestAndKeepValue(String body) throws Exception
+    {
+        SemesterPlan plan = createPlan(winter);
+        putTargetEcts(plan.getId(), "{\"targetEcts\": 10}").andExpect(status().isOk());
+
+        putTargetEcts(plan.getId(), body).andExpect(status().isBadRequest());
+
+        SemesterPlan saved = semesterplanRepository.findById(plan.getId()).orElseThrow();
+        assertThat(saved.getTargetEcts()).isEqualTo(10);
+    }
+
+    @Test
+    void setTargetEcts_WhenPlanIsLocked_ShouldStillSaveAndKeepLock() throws Exception
+    {
+        SemesterPlan plan = createPlan(winter);
+        plan.setLocked(true);
+        semesterplanRepository.save(plan);
+
+        putTargetEcts(plan.getId(), "{\"targetEcts\": 10}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targetEcts", is(10)))
+                .andExpect(jsonPath("$.locked", is(true)));
+    }
+
+    @Test
+    void setTargetEcts_WhenPlanBelongsToOtherAccount_ShouldReturnNotFoundAndKeepValue() throws Exception
+    {
+        SemesterPlan otherPlan = new SemesterPlan();
+        otherPlan.setUser(otherUser);
+        otherPlan.setSemester(winter);
+        otherPlan = semesterplanRepository.save(otherPlan);
+
+        putTargetEcts(otherPlan.getId(), "{\"targetEcts\": 10}").andExpect(status().isNotFound());
+
+        assertThat(semesterplanRepository.findById(otherPlan.getId()).orElseThrow().getTargetEcts()).isNull();
     }
 
     // Studierendenprofil fuer testUser mit diesem Startsemester
